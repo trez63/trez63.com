@@ -3300,6 +3300,168 @@
         }
       ],
       "category": "sim"
+    },
+    "codon-cluade": {
+      "title": "Codon",
+      "engine": "Claude",
+      "description": "A sequence bench for DNA: paste raw or FASTA sequence to find and translate open reading frames in all six frames, map common restriction enzymes on a plasmid ring, run a virtual digest on a gel, plot GC content and search motifs with IUPAC wildcards.",
+      "source_file": "Codon-Cluade.html",
+      "first_published": "2026-11-22",
+      "last_updated": "2026-11-22",
+      "version": 1,
+      "sha": "e7f0376eac5b",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-11-22",
+          "sha": "e7f0376eac5b"
+        }
+      ],
+      "category": "edu"
+    },
+    "daily-build-2026-11-28-griddle": {
+      "title": "Griddle",
+      "engine": "Claude",
+      "description": "A nonogram maker and player: turn a photo, a word or your own doodle into a picture-logic puzzle that is guaranteed solvable without guessing, then fill it in with hints, mistake checks, undo, print and save.",
+      "source_file": "Daily Build 2026-11-28 — Griddle-claude.html",
+      "first_published": "2026-11-28",
+      "last_updated": "2026-11-28",
+      "version": 1,
+      "sha": "40a80329a1db",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-11-28",
+          "sha": "40a80329a1db"
+        }
+      ],
+      "category": "game"
+    },
+    "glyph": {
+      "title": "Glyph",
+      "engine": "Claude",
+      "description": "A handwriting font maker: draw each letter on a pad with a finger or mouse and it compiles them into a real TrueType font as you go, with a live typed preview, spacing controls and a .ttf download.",
+      "source_file": "Glyph-Claude.html",
+      "first_published": "2026-11-23",
+      "last_updated": "2026-11-23",
+      "version": 1,
+      "sha": "e36e872a7086",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-11-23",
+          "sha": "e36e872a7086"
+        }
+      ],
+      "category": "art"
+    },
+    "heddle": {
+      "title": "Heddle",
+      "engine": "Claude",
+      "description": "A weaving draft studio: edit the threading, tie-up and treadling grids and paint warp and weft colours to see the woven cloth rendered live, then export a PNG or a WIF file other loom software can open.",
+      "source_file": "Heddle-Claude.html",
+      "first_published": "2026-11-25",
+      "last_updated": "2026-11-25",
+      "version": 1,
+      "sha": "347233ce46b2",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-11-25",
+          "sha": "347233ce46b2"
+        }
+      ],
+      "category": "art"
+    },
+    "exposure-lab-muse-2026-11-28": {
+      "title": "Exposure Lab",
+      "engine": "Muse",
+      "description": "An exposure triangle trainer: pick a lighting condition, then balance aperture, shutter speed and ISO while a scene, histogram and meters show the brightness, depth of field, motion blur and grain you get, and keep the combinations you like.",
+      "source_file": "exposure-lab-muse-2026-11-28.html",
+      "first_published": "2026-11-28",
+      "last_updated": "2026-11-28",
+      "version": 1,
+      "sha": "867ad5cf3263",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-11-28",
+          "sha": "867ad5cf3263"
+        }
+      ],
+      "category": "edu"
+    },
+    "focus-sprint": {
+      "title": "Focus Sprint",
+      "engine": "Muse",
+      "description": "A Pomodoro timer with a task queue: set focus and break lengths, work through tasks sprint by sprint, log each distraction, and see the day's focus minutes, sprints and finished tasks in a log you can save.",
+      "source_file": "focus-sprint-muse.html",
+      "first_published": "2026-11-27",
+      "last_updated": "2026-11-27",
+      "version": 1,
+      "sha": "50f2e05cad0f",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-11-27",
+          "sha": "50f2e05cad0f"
+        }
+      ],
+      "category": "focus"
+    },
+    "lattice-pulse-grok-2026-11-28": {
+      "title": "Lattice Pulse",
+      "engine": "Grok",
+      "description": "A cellular automaton step sequencer: paint cells on a grid where columns are steps and rows are pitches, press play, and the pattern evolves each bar under Conway, HighLife, Seeds or other rules in the scale and tempo you choose.",
+      "source_file": "lattice-pulse-grok-2026-11-28.html",
+      "first_published": "2026-11-28",
+      "last_updated": "2026-11-28",
+      "version": 1,
+      "sha": "2ca911cc3603",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-11-28",
+          "sha": "2ca911cc3603"
+        }
+      ],
+      "category": "audio"
+    },
+    "regex-lab": {
+      "title": "Regex Lab",
+      "engine": "Muse",
+      "description": "A live regular-expression tester: type a pattern and sample text to see matches and capture groups highlighted, preview a replacement, load ready-made patterns from a library, and keep your own alongside a cheat sheet.",
+      "source_file": "regex-lab-muse.html",
+      "first_published": "2026-11-27",
+      "last_updated": "2026-11-27",
+      "version": 1,
+      "sha": "9f1ac300909d",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-11-27",
+          "sha": "9f1ac300909d"
+        }
+      ],
+      "category": "dev"
+    },
+    "roboslam-gemini-2026-11-28": {
+      "title": "RoboSLAM",
+      "engine": "Gemini",
+      "description": "A robot localisation simulator: send a rover around an arena with noisy odometry and LiDAR, drop landmarks or trigger a wheel slip, and watch an extended Kalman filter correct the drift as its uncertainty ellipses shrink on loop closure.",
+      "source_file": "roboslam-gemini-2026-11-28.html",
+      "first_published": "2026-11-28",
+      "last_updated": "2026-11-28",
+      "version": 1,
+      "sha": "605862ebaa45",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-11-28",
+          "sha": "605862ebaa45"
+        }
+      ],
+      "category": "sim"
     }
   },
   "generated": "2026-11-28"

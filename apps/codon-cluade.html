@@ -1,0 +1,409 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Daily Build 2026-11-22 — Codon</title>
+<style>
+:root{--bg:#0f1216;--panel:#171b21;--line:#2a313b;--ink:#e8ecf1;--mute:#8d98a6;--accent:#5ac8fa;
+ --fwd:#4cc38a;--rev:#f0a35e;--gc:#8b7cf6;--cut:#ff6b7a;--hit:#ffd166;--gel:#0b0e12;--band:#d8e6ff;
+ --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+:root[data-theme="light"]{--bg:#f4f6f9;--panel:#fff;--line:#d9dfe7;--ink:#1a2027;--mute:#5d6977;--accent:#0a7bc2;
+ --fwd:#1f9d63;--rev:#d97a1a;--gc:#6a5ae0;--cut:#d6324a;--hit:#b8860b;--gel:#1a2027;--band:#eaf2ff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:var(--sat) var(--sar) var(--sab) var(--sal);overflow-x:hidden}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+h1{font-size:22px;margin:0;letter-spacing:.5px}
+.tag{color:var(--mute);font-size:13px;margin-right:auto}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+button,.btn{min-height:44px;min-width:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;font-size:15px;cursor:pointer;touch-action:manipulation}
+button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+main{display:grid;gap:14px;padding:14px 16px 28px;max-width:1240px;margin:0 auto}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.map-card{position:sticky;top:12px;align-self:start}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h2{font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0 0 10px}
+canvas{display:block;width:100%;touch-action:none;border-radius:10px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px}
+.stat b{display:block;font-size:22px;font-weight:600}.stat span{color:var(--mute);font-size:12px}
+textarea,input[type=text]{width:100%;font:16px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
+textarea{min-height:120px;resize:vertical;word-break:break-all}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.row label{color:var(--mute);font-size:13px}
+input[type=range]{flex:1;min-width:120px;height:44px;accent-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:44px;padding:0 12px;border-radius:22px;font-size:14px;display:flex;align-items:center;gap:6px}
+.chip small{color:var(--mute);font-size:12px}
+.chip[aria-pressed="true"] small{color:#fff}
+.chip.absent{opacity:.45}
+.list{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
+.orf{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;border-radius:10px;padding:8px 12px}
+.orf.sel{border-color:var(--accent)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;word-break:break-all;line-height:1.6}
+.aa{margin-top:10px;padding:10px;border-radius:10px;background:var(--bg)}
+.gel{display:grid;grid-template-columns:140px 1fr;gap:12px;align-items:start}
+.gel svg{width:140px;height:240px;background:var(--gel);border-radius:8px}
+.frags{font-size:14px}.frags div{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--line)}
+.mute{color:var(--mute)}.small{font-size:13px}
+#toast{position:fixed;left:50%;bottom:calc(20px + var(--sab));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.overlay[hidden]{display:none}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:560px;width:100%;max-height:90vh;overflow:auto}
+.sheet h2{margin:0 0 8px;font-size:18px}.sheet p{margin:8px 0}
+kbd{font:13px ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Codon</h1><span class="tag">plasmid &amp; sequence lab — ORFs, digests, gels, all offline</span>
+  <div class="actions">
+    <button id="bDemo" title="Load demo plasmid">Demo</button>
+    <button id="bSave" title="Save (Ctrl/Cmd+S)">Save</button>
+    <button id="bOpen" title="Open (Ctrl/Cmd+O)">Open</button>
+    <button id="bTheme" title="Theme (T)">Theme</button>
+    <button id="bHelp" title="Help (Ctrl/Cmd+/)">?</button>
+  </div>
+</header>
+<main>
+  <section class="card map-card">
+    <canvas id="map" aria-label="Plasmid map"></canvas>
+    <div class="legend"><span><i style="background:var(--fwd)"></i>ORF, forward</span><span><i style="background:var(--rev)"></i>ORF, reverse</span><span><i style="background:var(--gc)"></i>GC content</span><span><i style="background:var(--cut)"></i>cut site</span><span><i style="background:var(--hit)"></i>motif hit</span></div>
+    <div class="row"><button id="bCirc" aria-pressed="true" title="Circular / linear (C)">Circular</button><button id="bRC" title="Reverse complement (R)">Rev-comp</button><button id="bClear">Clear</button></div>
+  </section>
+  <section class="side">
+    <div class="card"><div class="stats" id="stats"></div></div>
+    <div class="card"><h2>Sequence <span class="mute">(paste FASTA or raw DNA)</span></h2>
+      <textarea id="seq" spellcheck="false" placeholder="ATGC…"></textarea>
+    </div>
+    <div class="card"><h2>Find motif <span class="mute">(IUPAC codes OK, both strands)</span></h2>
+      <input type="text" id="find" placeholder="e.g. GGATCC or TATAWAW"><div id="findOut" class="small mute" style="margin-top:6px"></div>
+    </div>
+    <div class="card"><h2>Open reading frames</h2>
+      <div class="row"><label>min length <b id="minLbl"></b> aa</label><input type="range" id="minOrf" min="20" max="300" step="10" value="100"></div>
+      <div class="list" id="orfs"></div><div id="aa" class="aa mono" hidden></div>
+    </div>
+    <div class="card"><h2>Restriction digest <span class="mute">(tap enzymes to add to the gel)</span></h2>
+      <div class="chips" id="enz"></div>
+      <div class="gel" style="margin-top:12px"><svg id="gel" viewBox="0 0 140 240"></svg><div class="frags" id="frags"></div></div>
+    </div>
+  </section>
+</main>
+<div id="help" class="overlay" hidden><div class="sheet">
+  <h2>Codon</h2>
+  <p>A single-file molecular-biology bench. Paste any DNA (raw or FASTA) and Codon finds open reading frames in all six frames, translates them, maps 22 common restriction enzymes, runs a virtual digest onto a log-scale agarose gel, plots a GC-content ring and finds motifs with IUPAC wildcards on both strands. Tap an ORF on the map or in the list to see its protein.</p>
+  <div class="keys">
+    <kbd>Ctrl/⌘ /</kbd><span>toggle this help</span><kbd>Esc</kbd><span>close help / deselect</span>
+    <kbd>T</kbd><span>dark / light theme</span><kbd>C</kbd><span>circular / linear</span>
+    <kbd>R</kbd><span>reverse-complement the sequence</span><kbd>F</kbd><span>focus motif search</span>
+    <kbd>D</kbd><span>clear the digest</span><kbd>Ctrl/⌘ S</kbd><span>save .json</span><kbd>Ctrl/⌘ O</kbd><span>open .json</span>
+  </div>
+  <p class="small mute">Every action is also a button, so phones need no keyboard. Save downloads a JSON snapshot of sequence and settings; Open restores it. Save works when this file is opened directly (embedded viewers may block downloads). The demo plasmid is synthetic: two real human insulin chains plus made-up backbone, so nothing here is a claim about any real vector.</p>
+  <button id="bHelpClose">Close</button>
+</div></div>
+<div id="toast" role="status"></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const APP='Codon', VERSION=1;
+/* ---------- pure sequence logic ---------- */
+const COMP={A:'T',T:'A',G:'C',C:'G',N:'N'};
+const AA='FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG';
+const IDX={T:0,C:1,A:2,G:3};
+const MASS={G:57.05,A:71.08,S:87.08,P:97.12,V:99.13,T:101.1,C:103.14,L:113.16,I:113.16,N:114.1,D:115.09,Q:128.13,K:128.17,E:129.12,M:131.19,H:137.14,F:147.18,R:156.19,Y:163.18,W:186.21};
+const IUPAC={A:'A',C:'C',G:'G',T:'T',U:'T',R:'[AG]',Y:'[CT]',S:'[GC]',W:'[AT]',K:'[GT]',M:'[AC]',B:'[CGT]',D:'[AGT]',H:'[ACT]',V:'[ACG]',N:'[ACGT]'};
+// name, recognition site (all palindromic), cut offset on the top strand
+const ENZYMES=[['EcoRI','GAATTC',1],['BamHI','GGATCC',1],['HindIII','AAGCTT',1],['NotI','GCGGCCGC',2],['XhoI','CTCGAG',1],['XbaI','TCTAGA',1],['SpeI','ACTAGT',1],['PstI','CTGCAG',5],['KpnI','GGTACC',5],['SacI','GAGCTC',5],['SalI','GTCGAC',1],['SmaI','CCCGGG',3],['NcoI','CCATGG',1],['NdeI','CATATG',2],['NheI','GCTAGC',1],['BglII','AGATCT',1],['EcoRV','GATATC',3],['ClaI','ATCGAT',2],['SphI','GCATGC',5],['PvuII','CAGCTG',3],['ScaI','AGTACT',3],['ApaI','GGGCCC',5]];
+const LADDER=[10000,8000,6000,5000,4000,3000,2500,2000,1500,1000,750,500,250];
+
+const clean=t=>t.replace(/^>.*$/gm,'').toUpperCase().replace(/U/g,'T').replace(/[^ACGTN]/g,'');
+const revcomp=s=>{let o='';for(let i=s.length-1;i>=0;i--)o+=COMP[s[i]];return o};
+const codon=c=>{const a=IDX[c[0]],b=IDX[c[1]],d=IDX[c[2]];return a===undefined||b===undefined||d===undefined?'X':AA[a*16+b*4+d]};
+const translate=s=>{let p='';for(let i=0;i+3<=s.length;i+=3)p+=codon(s.substr(i,3));return p};
+const protMass=p=>{let m=18.02;for(const a of p)m+=MASS[a]||110;return m};
+
+// ORFs in all six frames. Positions are forward-strand, 0-based, end exclusive; end may exceed len when wrapping a circle.
+function findOrfs(s,minAa,circ){
+  const len=s.length,out=[];
+  for(const strand of [1,-1]){
+    const t=strand===1?s:revcomp(s), scan=circ?t+t:t;
+    for(let f=0;f<3;f++){
+      let start=-1;
+      for(let i=f;i+3<=scan.length;i+=3){
+        if(start<0&&i>=len)break;                      // wrapped past origin with no open ORF: done
+        const a=codon(scan.substr(i,3));
+        if(start<0){if(a==='M')start=i;continue}
+        if(a==='*'){
+          const nAa=(i-start)/3, end=i+3;
+          if(nAa>=minAa&&end-start<=len){
+            const aa=translate(scan.slice(start,end-3));
+            const o=strand===1?{s:start,e:end}:{s:len-end,e:len-start};  // map reverse coords onto forward strand
+            out.push({start:o.s,end:o.e,strand,frame:f+1,aa,len:nAa});
+          }
+          start=-1;
+        }
+      }
+    }
+  }
+  out.sort((a,b)=>b.len-a.len);
+  return out.map((o,i)=>({...o,id:i+1}));
+}
+function findSites(s,circ){
+  const len=s.length,res={};
+  for(const [name,site,off] of ENZYMES){
+    const scan=circ?s+s.slice(0,site.length-1):s, cuts=[];
+    let i=scan.indexOf(site);
+    while(i>=0){cuts.push((i+off)%len);i=scan.indexOf(site,i+1)}
+    res[name]=cuts.sort((a,b)=>a-b);
+  }
+  return res;
+}
+function fragments(cuts,len,circ){
+  const c=[...new Set(cuts)].sort((a,b)=>a-b);
+  if(!c.length)return circ?[{size:len,from:0,to:len,uncut:true}]:[{size:len,from:0,to:len}];
+  const out=[];
+  if(circ)for(let i=0;i<c.length;i++){const a=c[i],b=c[(i+1)%c.length];out.push({size:(b-a+len)%len||len,from:a,to:b})}
+  else{const pts=[0,...c,len];for(let i=0;i<pts.length-1;i++)if(pts[i+1]>pts[i])out.push({size:pts[i+1]-pts[i],from:pts[i],to:pts[i+1]})}
+  return out.sort((a,b)=>b.size-a.size);
+}
+const ICOMP={A:'T',T:'A',U:'A',G:'C',C:'G',R:'Y',Y:'R',K:'M',M:'K',B:'V',V:'B',D:'H',H:'D',S:'S',W:'W',N:'N'};
+function findMotif(s,q,circ){
+  q=q.toUpperCase().replace(/[^ACGTURYSWKMBDHVN]/g,'');
+  if(q.length<2)return {hits:[],q};
+  const pat=[...q].map(c=>IUPAC[c]).join(''), rc=[...q].reverse().map(c=>IUPAC[ICOMP[c]]).join('');
+  const scan=circ?s+s.slice(0,q.length-1):s, hits=[];
+  for(const [re,strand] of [[new RegExp('(?='+pat+')','g'),1],[new RegExp('(?='+rc+')','g'),-1]]){
+    let m;while((m=re.exec(scan))){hits.push({pos:m.index%s.length,strand});if(m.index>=scan.length)break;re.lastIndex=m.index+1}
+  }
+  const seen=new Set();
+  return {hits:hits.filter(h=>{const k=h.pos+':'+h.strand;if(seen.has(k))return false;seen.add(k);return true}),q};
+}
+function gcTrack(s,circ,samples=360){
+  const len=s.length,pre=new Float64Array(len+1);
+  for(let i=0;i<len;i++)pre[i+1]=pre[i]+((s[i]==='G'||s[i]==='C')?1:0);
+  const w=Math.max(10,Math.round(len/120)),out=[];
+  for(let k=0;k<samples;k++){
+    const p=Math.floor(k/samples*len);let a=p-Math.floor(w/2),b=a+w;
+    let gc;
+    if(circ){a=((a%len)+len)%len;b=a+w;gc=b<=len?pre[b]-pre[a]:(pre[len]-pre[a])+pre[b-len]}
+    else{a=Math.max(0,a);b=Math.min(len,b);gc=pre[b]-pre[a]}
+    out.push(gc/Math.max(1,circ?w:b-a));
+  }
+  return out;
+}
+/* ---------- demo plasmid (synthetic) ---------- */
+function demoSeq(){
+  let x=20261122;const rnd=()=>(x=(x*1103515245+12345)&0x7fffffff)/0x7fffffff;
+  const keep=['GAATTC','GGATCC','TCTAGA','CTCGAG','AAGCTT','CATATG','CCATGG','GCGGCCGC','GGTACC'];   // sites the backbone must not steal
+  const rb=n=>{let o='';for(let i=0;i<n;i++)o+='ACGT'[Math.floor(rnd()*4)];
+    for(let k=0;k<5;k++)for(const s of keep)while(o.includes(s))o=o.replace(s,s.slice(0,2)+(s[2]==='A'?'C':'A')+s.slice(3));return o};
+  const CO={};'TCAG'.split('').forEach((a,i)=>'TCAG'.split('').forEach((b,j)=>'TCAG'.split('').forEach((d,k)=>{(CO[AA[i*16+j*4+k]]??=[]).push(a+b+d)})));
+  const rt=p=>[...p].map(a=>{const c=CO[a];return c[Math.floor(rnd()*c.length)]}).join('');   // mixed codon usage, like real genes
+  // human preproinsulin: signal peptide, B chain, RR, C-peptide, KR, A chain (110 aa)
+  const preproinsulin='ALWMRLLPLLALLALWGPDPAAA'+'FVNQHLCGSHLVEALYLVCGERGFFYTPKT'+'RR'+'EAEDLQVGQVELGGGPGAGSLQPLALEGSLQ'+'KR'+'GIVEQCCTSICSLYQLENYCN';
+  const aa='ACDEFGHIKLMNPQRSTVWY', rp=n=>{let o='';for(let i=0;i<n;i++)o+=aa[Math.floor(rnd()*20)];return o};
+  const marker=rt('M'+rp(140))+'TAA';                           // synthetic selection marker, reverse strand
+  return rb(180)+'TTGACA'+rb(17)+'TATAAT'+rb(30)+'AGGAGG'+rb(6)+   // -35 / -10 / Shine-Dalgarno-like motifs
+    'CATATG'+rt(preproinsulin)+'TGA'+rb(40)+'GAATTCGGATCCTCTAGACTCGAGAAGCTT'+rb(60)+  // NdeI supplies the ATG, then an MCS
+    'CCATGG'+rt('M'+rp(118))+'TAA'+rb(300)+'GCGGCCGC'+rb(420)+revcomp(marker)+rb(500)+'GGTACC'+rb(350);
+}
+/* ---------- state ---------- */
+const state={seq:'',circ:true,minOrf:100,sel:[],find:'',selOrf:null};
+let orfs=[],sites={},motif={hits:[],q:''},gc=[];
+const toast=(m,ms=2400)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ms)};
+
+function analyze(){
+  const s=state.seq;
+  orfs=s.length>=3?findOrfs(s,state.minOrf,state.circ):[];
+  sites=s.length?findSites(s,state.circ):{};
+  motif=s.length?findMotif(s,state.find,state.circ):{hits:[],q:''};
+  gc=s.length?gcTrack(s,state.circ):[];
+  if(state.selOrf&&!orfs.some(o=>o.start===state.selOrf.start&&o.strand===state.selOrf.strand))state.selOrf=null;
+  renderAll();
+}
+function renderAll(){renderStats();renderOrfs();renderEnzymes();renderGel();renderFind();draw()}
+function renderStats(){
+  const s=state.seq,len=s.length,gcN=len?[...s].filter(c=>c==='G'||c==='C').length:0;
+  const uniq=Object.values(sites).filter(c=>c.length===1).length;
+  $('#stats').innerHTML=[[len.toLocaleString(),'bp '+(state.circ?'circular':'linear')],[(len?100*gcN/len:0).toFixed(1)+'%','GC content'],[orfs.length,'ORFs ≥ '+state.minOrf+' aa'],[uniq,'single cutters']]
+    .map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+}
+function renderOrfs(){
+  $('#minLbl').textContent=state.minOrf;
+  const box=$('#orfs');
+  box.innerHTML=orfs.length?'':'<div class="mute small">No ORFs at this minimum length.</div>';
+  for(const o of orfs){
+    const b=document.createElement('button');b.className='orf'+(state.selOrf&&o.id===state.selOrf.id?' sel':'');
+    b.innerHTML=`<span><b style="color:${o.strand>0?'var(--fwd)':'var(--rev)'}">ORF ${o.id}</b> <span class="mute small">${o.strand>0?'→':'←'} frame ${o.frame}</span></span><span class="small">${o.start+1}–${(o.end-1)%state.seq.length+1} · ${o.len} aa</span>`;
+    b.onclick=()=>{state.selOrf=state.selOrf&&state.selOrf.id===o.id?null:o;renderOrfs();draw()};
+    box.appendChild(b);
+  }
+  const aa=$('#aa'),o=state.selOrf;aa.hidden=!o;
+  if(o)aa.innerHTML=`<div class="mute small" style="font-family:inherit">ORF ${o.id}: ${o.len} aa, ≈${(protMass(o.aa)/1000).toFixed(1)} kDa, ${o.strand>0?'forward':'reverse'} strand</div>${o.aa.replace(/(.{10})/g,'$1 ')}*`;
+}
+function renderEnzymes(){
+  const box=$('#enz');box.innerHTML='';
+  for(const [name,site] of ENZYMES){
+    const n=(sites[name]||[]).length, b=document.createElement('button');
+    b.className='chip'+(n?'':' absent');b.setAttribute('aria-pressed',state.sel.includes(name));b.title=site;
+    b.innerHTML=`${name}<small>${n?n+'×':'—'}</small>`;
+    b.onclick=()=>{state.sel=state.sel.includes(name)?state.sel.filter(x=>x!==name):[...state.sel,name];renderEnzymes();renderGel();draw()};
+    box.appendChild(b);
+  }
+}
+function renderGel(){
+  const len=state.seq.length, cuts=state.sel.flatMap(n=>sites[n]||[]);
+  const fr=len?fragments(cuts,len,state.circ):[];
+  const y=bp=>18+(Math.log10(10000)-Math.log10(Math.min(10000,Math.max(100,bp))))/2*205;
+  let svg=`<text x="35" y="11" fill="#9aa" font-size="8" text-anchor="middle">ladder</text><text x="100" y="11" fill="#9aa" font-size="8" text-anchor="middle">digest</text>`;
+  for(const b of LADDER)svg+=`<rect x="14" y="${y(b)-1}" width="42" height="2" fill="#8fa3c7" opacity=".8"/><text x="12" y="${y(b)+3}" fill="#9aa" font-size="6" text-anchor="end">${b>=1000?b/1000+'k':b}</text>`;
+  for(const f of fr)if(!f.uncut)svg+=`<rect x="80" y="${y(f.size)-1.5}" width="42" height="3" fill="var(--band)" opacity="${.45+.55*Math.min(1,f.size/3000)}"/>`;
+  $('#gel').innerHTML=svg;
+  $('#frags').innerHTML=!len?'':!state.sel.length?'<div class="mute small" style="border:0">Select one or more enzymes to run a digest.</div>':
+    `<div class="mute small" style="border:0">${state.sel.join(' + ')}: ${fr[0].uncut?'no cut — stays supercoiled':fr.length+' fragment'+(fr.length>1?'s':'')}</div>`+
+    fr.filter(f=>!f.uncut).map(f=>`<div><span>${f.from+1}–${f.to===0?len:f.to}</span><b>${f.size.toLocaleString()} bp</b></div>`).join('');
+}
+function renderFind(){
+  $('#findOut').textContent=!motif.q?'':motif.hits.length?`${motif.hits.length} hit${motif.hits.length>1?'s':''}: `+motif.hits.slice(0,12).map(h=>(h.pos+1)+(h.strand<0?'↓':'↑')).join(', ')+(motif.hits.length>12?' …':''):'no hits on either strand';
+}
+/* ---------- map drawing ---------- */
+const cv=$('#map'),ctx=cv.getContext('2d');
+let geo={size:0,R:0};
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function posAngle(p){const len=state.seq.length||1,gap=state.circ?0:0.28;return -Math.PI/2+gap/2+(2*Math.PI-gap)*(p/len)}
+function draw(){
+  const size=Math.min(cv.parentElement.clientWidth-28,560),dpr=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(size*dpr)){cv.width=cv.height=Math.round(size*dpr);cv.style.height=size+'px'}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,size,size);
+  const c=size/2,R=Math.max(size*0.26,Math.min(size*0.36,size/2-84)),u=Math.min(1,R/150);geo={size,R,c,u};   // u shrinks the inner rings on tiny screens
+  const len=state.seq.length, ink=css('--ink'),mute=css('--mute'),line=css('--line');
+  ctx.lineCap='round';ctx.textBaseline='middle';
+  if(!len){ctx.fillStyle=mute;ctx.font='15px sans-serif';ctx.textAlign='center';ctx.fillText('Paste a sequence or tap Demo',c,c);return}
+  // GC ring
+  const base=R-62*u,amp=14*u;
+  ctx.beginPath();gc.forEach((g,k)=>{const a=posAngle(k/gc.length*len),r=base+Math.max(-amp,Math.min(amp,(g-.5)*4*amp));ctx[k?'lineTo':'moveTo'](c+r*Math.cos(a),c+r*Math.sin(a))});
+  if(state.circ)ctx.closePath();ctx.strokeStyle=css('--gc');ctx.lineWidth=1.5;ctx.stroke();
+  ctx.globalAlpha=.18;ctx.fillStyle=css('--gc');if(state.circ)ctx.fill();ctx.globalAlpha=1;
+  ctx.beginPath();ctx.arc(c,c,base,posAngle(0),posAngle(len));ctx.strokeStyle=line;ctx.lineWidth=1;ctx.stroke();
+  // backbone + ticks
+  ctx.beginPath();ctx.arc(c,c,R,posAngle(0),posAngle(len));ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.stroke();
+  const step=[100,200,500,1000,2000,5000,10000,20000,50000].find(s=>len/s<=12)||100000;
+  ctx.font='10px sans-serif';ctx.fillStyle=mute;ctx.strokeStyle=mute;ctx.lineWidth=1;
+  for(let p=0;p<len;p+=step){const a=posAngle(p);
+    ctx.beginPath();ctx.moveTo(c+(R-4)*Math.cos(a),c+(R-4)*Math.sin(a));ctx.lineTo(c+(R+4)*Math.cos(a),c+(R+4)*Math.sin(a));ctx.stroke();
+    if(!state.circ||p)tangentLabel(a,R+10,p?p.toLocaleString():'1',mute);}
+  // ORFs
+  for(const o of orfs){const r=o.strand>0?R-11*u:R-25*u,selected=state.selOrf&&state.selOrf.id===o.id;
+    sector(posAngle(o.start),posAngle(o.end),r,selected?12:9,o.strand,css(o.strand>0?'--fwd':'--rev'),selected?ink:null);
+    const m=posAngle((o.start+o.end)/2);ctx.fillStyle=ink;ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText(o.id,c+(R-40*u)*Math.cos(m),c+(R-40*u)*Math.sin(m));}
+  // motif hits
+  ctx.strokeStyle=css('--hit');ctx.lineWidth=2;
+  for(const h of motif.hits){const a=posAngle(h.pos);ctx.beginPath();ctx.moveTo(c+(R-46*u)*Math.cos(a),c+(R-46*u)*Math.sin(a));ctx.lineTo(c+(R-52*u)*Math.cos(a),c+(R-52*u)*Math.sin(a));ctx.stroke()}
+  // cut sites: unique cutters and selected enzymes get labels, spread apart so an MCS stays readable
+  const labels=[];
+  for(const [name] of ENZYMES){const cuts=sites[name]||[],on=state.sel.includes(name),show=on||cuts.length===1;
+    for(const p of cuts){const a=posAngle(p);ctx.strokeStyle=on?css('--cut'):mute;ctx.lineWidth=on?2.5:1;
+      ctx.beginPath();ctx.moveTo(c+(R+2)*Math.cos(a),c+(R+2)*Math.sin(a));ctx.lineTo(c+(R+6)*Math.cos(a),c+(R+6)*Math.sin(a));ctx.stroke();
+      if(show)labels.push({a,la:a,text:name+(on?' '+(p+1):''),on});}}
+  labels.sort((x,y)=>x.a-y.a);const sep=12/(R+17);
+  for(let pass=0;pass<4;pass++)for(let i=1;i<labels.length;i++)if(labels[i].la<labels[i-1].la+sep)labels[i].la=labels[i-1].la+sep;
+  for(const l of labels){const col=l.on?css('--cut'):ink;ctx.strokeStyle=col;ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(c+(R+6)*Math.cos(l.a),c+(R+6)*Math.sin(l.a));ctx.lineTo(c+(R+14)*Math.cos(l.la),c+(R+14)*Math.sin(l.la));ctx.stroke();
+    labelAt(l.la,R+17,l.text,col,false,l.on?'bold 11px sans-serif':'11px sans-serif');}
+  // centre
+  ctx.textAlign='center';ctx.fillStyle=ink;ctx.font='600 15px sans-serif';ctx.fillText(len.toLocaleString()+' bp',c,c-8);
+  ctx.fillStyle=mute;ctx.font='11px sans-serif';ctx.fillText(state.circ?'circular':'linear',c,c+10);
+}
+function tangentLabel(a,r,text,color){   // small number running along the ring, never upside down
+  const {c}=geo;ctx.save();ctx.translate(c+r*Math.cos(a),c+r*Math.sin(a));ctx.rotate(a+Math.PI/2+(Math.sin(a)>0?Math.PI:0));
+  ctx.textAlign='center';ctx.fillStyle=color;ctx.font='9px sans-serif';ctx.fillText(text,0,0);ctx.restore();
+}
+function labelAt(a,r,text,color,inside,font='10px sans-serif'){
+  const {c}=geo;ctx.save();ctx.translate(c+r*Math.cos(a),c+r*Math.sin(a));
+  let rot=a,flip=Math.cos(a)<0;if(flip)rot+=Math.PI;ctx.rotate(rot);
+  ctx.textAlign=(flip!==inside)?'right':'left';   // text reads left-to-right on both halves of the ring
+  ctx.fillStyle=color;ctx.font=font;ctx.fillText(text,0,0);ctx.restore();
+}
+// annular arc with an arrowhead pointing in the direction of transcription
+function sector(a1,a2,r,t,dir,fill,stroke){
+  const {c}=geo,h=Math.min(0.09,(a2-a1)*0.5);t*=geo.u;
+  ctx.beginPath();
+  if(dir>0){ctx.arc(c,c,r+t/2,a1,a2-h);ctx.lineTo(c+r*Math.cos(a2),c+r*Math.sin(a2));ctx.arc(c,c,r-t/2,a2-h,a1,true)}
+  else{ctx.arc(c,c,r+t/2,a2,a1+h,true);ctx.lineTo(c+r*Math.cos(a1),c+r*Math.sin(a1));ctx.arc(c,c,r-t/2,a1+h,a2)}
+  ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke()}
+}
+cv.addEventListener('pointerdown',e=>{
+  const b=cv.getBoundingClientRect(),x=e.clientX-b.left-geo.c,y=e.clientY-b.top-geo.c,r=Math.hypot(x,y),len=state.seq.length;
+  const u=geo.u;if(!len||r<geo.R-34*u||r>geo.R-2)return;
+  let a=Math.atan2(y,x);
+  const hit=orfs.find(o=>{const a1=posAngle(o.start),a2=posAngle(o.end),band=o.strand>0?Math.abs(r-(geo.R-11*u))<8*u:Math.abs(r-(geo.R-25*u))<8*u;
+    if(!band)return false;for(const aa of [a,a+2*Math.PI,a-2*Math.PI])if(aa>=a1&&aa<=a2)return true;return false});
+  if(hit){state.selOrf=state.selOrf&&state.selOrf.id===hit.id?null:hit;renderOrfs();draw();$('#aa').scrollIntoView({block:'nearest',behavior:'smooth'})}
+});
+/* ---------- controls ---------- */
+const seqBox=$('#seq');let deb;
+seqBox.addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>{state.seq=clean(seqBox.value);state.selOrf=null;analyze()},150)});
+$('#find').addEventListener('input',e=>{state.find=e.target.value;motif=state.seq?findMotif(state.seq,state.find,state.circ):{hits:[],q:''};renderFind();draw()});
+$('#minOrf').addEventListener('input',e=>{state.minOrf=+e.target.value;analyze()});
+function setSeq(s){state.seq=clean(s);seqBox.value=state.seq;state.selOrf=null;analyze()}
+function toggleCirc(){state.circ=!state.circ;$('#bCirc').setAttribute('aria-pressed',state.circ);$('#bCirc').textContent=state.circ?'Circular':'Linear';analyze()}
+function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('codon-theme',t)}catch(e){}draw()}
+const theme=()=>document.documentElement.dataset.theme||'dark';
+$('#bCirc').onclick=toggleCirc;
+$('#bRC').onclick=()=>{setSeq(revcomp(state.seq));toast('Reverse-complemented')};
+$('#bClear').onclick=()=>{setSeq('');state.sel=[];state.find='';$('#find').value='';analyze()};
+$('#bDemo').onclick=()=>{state.sel=['EcoRI','NotI'];state.find='GGATCC';$('#find').value=state.find;setSeq(demoSeq());state.selOrf=orfs[0]||null;renderOrfs();draw();toast('Demo plasmid loaded')};
+$('#bTheme').onclick=()=>setTheme(theme()==='dark'?'light':'dark');
+const help=$('#help'),showHelp=v=>{help.hidden=!v};
+$('#bHelp').onclick=()=>showHelp(help.hidden);$('#bHelpClose').onclick=()=>showHelp(false);help.onclick=e=>{if(e.target===help)showHelp(false)};
+// Save / Open
+function save(){
+  const data={app:APP,version:VERSION,saved:new Date().toISOString(),seq:state.seq,circular:state.circ,minOrf:state.minOrf,enzymes:state.sel,find:state.find,theme:theme()};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+  a.download=`codon-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('Saved '+a.download);
+}
+function restore(d){
+  if(!d||d.app!==APP)throw new Error('Not a Codon file (missing "app": "Codon").');
+  if(d.version!==VERSION)throw new Error(`Unsupported Codon version ${d.version}.`);
+  if(typeof d.seq!=='string')throw new Error('File has no sequence.');
+  state.circ=!!d.circular;$('#bCirc').setAttribute('aria-pressed',state.circ);$('#bCirc').textContent=state.circ?'Circular':'Linear';
+  state.minOrf=+d.minOrf||100;$('#minOrf').value=state.minOrf;
+  state.sel=Array.isArray(d.enzymes)?d.enzymes.filter(n=>ENZYMES.some(e=>e[0]===n)):[];
+  state.find=typeof d.find==='string'?d.find:'';$('#find').value=state.find;
+  if(d.theme==='light'||d.theme==='dark')setTheme(d.theme);
+  setSeq(d.seq);
+}
+$('#bSave').onclick=save;$('#bOpen').onclick=()=>$('#file').click();
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{restore(JSON.parse(r.result));toast('Opened '+f.name)}catch(err){toast('Could not open: '+err.message,4000)}};
+  r.onerror=()=>toast('Could not read file',4000);r.readAsText(f);e.target.value=''});
+// Keyboard map: Ctrl/Cmd+/ help · Esc · T theme · C circular · R revcomp · F find · D clear digest · Ctrl/Cmd+S save · Ctrl/Cmd+O open
+document.addEventListener('keydown',e=>{
+  const mod=e.ctrlKey||e.metaKey, typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable;
+  if(mod&&e.key==='/'){e.preventDefault();showHelp(help.hidden);return}
+  if(e.key==='Escape'){if(!help.hidden)showHelp(false);else if(state.selOrf){state.selOrf=null;renderOrfs();draw()}return}
+  if(mod&&!e.altKey&&(e.key==='s'||e.key==='o')){e.preventDefault();e.key==='s'?save():$('#file').click();return}
+  if(typing||mod||e.altKey)return;
+  const k=e.key.toLowerCase();
+  if(k==='t')setTheme(theme()==='dark'?'light':'dark');
+  else if(k==='c')toggleCirc();
+  else if(k==='r')$('#bRC').click();
+  else if(k==='f'){e.preventDefault();$('#find').focus()}
+  else if(k==='d'){state.sel=[];renderEnzymes();renderGel();draw()}
+});
+window.addEventListener('resize',draw);
+// boot
+(()=>{let t=null;try{t=localStorage.getItem('codon-theme')}catch(e){}
+  setTheme(t||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));
+  $('#bDemo').click();})();
+</script>
+</body>
+</html>
+
+</body></html>

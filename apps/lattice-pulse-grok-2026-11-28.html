@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Build 2026-11-28 — Lattice Pulse</title>
+<style>
+:root {
+  --bg: #0f1419;
+  --fg: #e6edf3;
+  --accent: #58a6ff;
+  --accent2: #3fb950;
+  --panel: #161b22;
+  --border: #30363d;
+  --cell-dead: #21262d;
+  --cell-live: #58a6ff;
+  --playhead: rgba(63,185,80,0.35);
+  --shadow: rgba(0,0,0,0.4);
+}
+[data-theme="light"] {
+  --bg: #f6f8fa;
+  --fg: #1f2328;
+  --accent: #0969da;
+  --accent2: #1a7f37;
+  --panel: #ffffff;
+  --border: #d0d7de;
+  --cell-dead: #f6f8fa;
+  --cell-live: #0969da;
+  --playhead: rgba(26,127,55,0.25);
+  --shadow: rgba(0,0,0,0.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+body { display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+header { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 1rem; background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+h1 { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.02em; }
+.controls { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.6rem 1rem; background: var(--panel); border-bottom: 1px solid var(--border); align-items: center; flex-shrink: 0; }
+button, select, input[type="range"] { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.7rem; cursor: pointer; }
+button:hover, select:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button.accent { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+label { display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; }
+#canvas-wrap { flex: 1; position: relative; min-height: 0; display: flex; }
+canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+#status { position: absolute; bottom: 0.5rem; left: 0.5rem; background: var(--panel); border: 1px solid var(--border); padding: 0.3rem 0.6rem; border-radius: 6px; font-size: 0.75rem; opacity: 0.9; pointer-events: none; }
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; z-index: 100; padding: 1rem; }
+.overlay.open { display: flex; }
+.modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; max-width: 520px; width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: 0 8px 32px var(--shadow); }
+.modal h2 { margin-bottom: 0.75rem; }
+.modal ul { margin: 0.5rem 0 1rem 1.2rem; line-height: 1.5; }
+.modal kbd { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.8em; }
+.file-actions { display: flex; gap: 0.5rem; }
+input[type="file"] { display: none; }
+@media (max-width: 600px) {
+  .controls { gap: 0.35rem; padding: 0.5rem; }
+  button, select { padding: 0.45rem 0.55rem; font-size: 0.85rem; }
+  h1 { font-size: 1rem; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Lattice Pulse</h1>
+  <div>
+    <button id="themeBtn" title="Toggle theme (T)">Theme</button>
+    <button id="helpBtn" title="Help (?)">?</button>
+  </div>
+</header>
+<div class="controls">
+  <button id="playBtn" class="primary">Play</button>
+  <button id="stepBtn">Step</button>
+  <button id="randBtn">Random</button>
+  <button id="clearBtn">Clear</button>
+  <label>Tempo <input type="range" id="tempo" min="60" max="240" value="120"></label>
+  <label>Rules <select id="rules">
+    <option value="conway">Conway</option>
+    <option value="highlife">HighLife</option>
+    <option value="daynight">Day & Night</option>
+    <option value="seeds">Seeds</option>
+    <option value="maze">Maze</option>
+  </select></label>
+  <label>Scale <select id="scale">
+    <option value="pentatonic">Pentatonic</option>
+    <option value="major">Major</option>
+    <option value="minor">Minor</option>
+    <option value="dorian">Dorian</option>
+    <option value="whole">Whole Tone</option>
+  </select></label>
+  <div class="file-actions">
+    <button id="saveBtn">Save</button>
+    <button id="openBtn">Open</button>
+    <input type="file" id="fileInput" accept=".json">
+  </div>
+</div>
+<div id="canvas-wrap">
+  <canvas id="grid"></canvas>
+  <div id="status">Ready · Space to play</div>
+</div>
+<div id="helpOverlay" class="overlay">
+  <div class="modal">
+    <h2>Lattice Pulse</h2>
+    <p>A cellular automata sequencer. Columns are steps in a loop; rows are pitches. Live cells sound when the playhead reaches their column. The pattern evolves by the chosen ruleset each bar.</p>
+    <ul>
+      <li><kbd>Space</kbd> Play / Pause</li>
+      <li><kbd>S</kbd> Step evolution once</li>
+      <li><kbd>R</kbd> Randomize pattern</li>
+      <li><kbd>C</kbd> Clear grid</li>
+      <li><kbd>T</kbd> Toggle theme</li>
+      <li><kbd>?</kbd> or <kbd>H</kbd> Toggle this help</li>
+    </ul>
+    <p>Click or tap cells to toggle them. Drag to paint. Use Save / Open to keep patterns as JSON.</p>
+    <button id="closeHelp" class="primary" style="margin-top:0.5rem">Close</button>
+  </div>
+</div>
+<script>
+const COLS = 16, ROWS = 12;
+const SCALES = {
+  pentatonic: [0,2,4,7,9],
+  major: [0,2,4,5,7,9,11],
+  minor: [0,2,3,5,7,8,10],
+  dorian: [0,2,3,5,7,9,10],
+  whole: [0,2,4,6,8,10]
+};
+const RULES = {
+  conway: {b:[3],s:[2,3]},
+  highlife: {b:[3,6],s:[2,3]},
+  daynight: {b:[3,6,7,8],s:[3,4,6,7,8]},
+  seeds: {b:[2],s:[]},
+  maze: {b:[3],s:[1,2,3,4,5]}
+};
+let grid = Array.from({length: ROWS}, () => Array(COLS).fill(0));
+let next = Array.from({length: ROWS}, () => Array(COLS).fill(0));
+let playing = false, step = 0, evolveCounter = 0;
+let tempo = 120, scaleName = 'pentatonic', ruleName = 'conway';
+let theme = localStorage.getItem('lp-theme') || 'dark';
+let audioCtx, masterGain;
+const canvas = document.getElementById('grid');
+const ctx = canvas.getContext('2d');
+const statusEl = document.getElementById('status');
+const helpOverlay = document.getElementById('helpOverlay');
+
+function setTheme(t) {
+  theme = t;
+  document.documentElement.setAttribute('data-theme', t);
+  localStorage.setItem('lp-theme', t);
+  document.getElementById('themeBtn').textContent = t === 'dark' ? 'Light' : 'Dark';
+}
+setTheme(theme);
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+window.addEventListener('resize', resize);
+resize();
+
+function cellSize() {
+  const w = canvas.width / (window.devicePixelRatio || 1);
+  const h = canvas.height / (window.devicePixelRatio || 1);
+  return { cw: w / COLS, ch: h / ROWS, w, h };
+}
+
+function draw() {
+  const {cw, ch, w, h} = cellSize();
+  ctx.clearRect(0, 0, w, h);
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      ctx.fillStyle = grid[r][c] ? 'var(--cell-live)' : 'var(--cell-dead)';
+      // CSS vars don't work directly in canvas; resolve
+      ctx.fillStyle = grid[r][c] ? getComputedStyle(document.documentElement).getPropertyValue('--cell-live').trim() : getComputedStyle(document.documentElement).getPropertyValue('--cell-dead').trim();
+      ctx.fillRect(c * cw + 1, r * ch + 1, cw - 2, ch - 2);
+    }
+  }
+  if (playing) {
+    const ph = getComputedStyle(document.documentElement).getPropertyValue('--playhead').trim();
+    ctx.fillStyle = ph;
+    ctx.fillRect(step * cw, 0, cw, h);
+  }
+  statusEl.textContent = `${playing ? 'Playing' : 'Paused'} · Step ${step+1}/${COLS} · ${ruleName} · ${scaleName} · ${tempo} BPM`;
+}
+
+function countNeighbors(r, c) {
+  let n = 0;
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    if (!dr && !dc) continue;
+    const nr = (r + dr + ROWS) % ROWS, nc = (c + dc + COLS) % COLS;
+    n += grid[nr][nc];
+  }
+  return n;
+}
+
+function evolve() {
+  const rule = RULES[ruleName];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const n = countNeighbors(r, c);
+    const live = grid[r][c];
+    next[r][c] = live ? (rule.s.includes(n) ? 1 : 0) : (rule.b.includes(n) ? 1 : 0);
+  }
+  [grid, next] = [next, grid];
+  draw();
+}
+
+function noteForRow(r) {
+  const intervals = SCALES[scaleName];
+  const base = 48; // C3
+  const oct = Math.floor(r / intervals.length);
+  const idx = r % intervals.length;
+  return base + intervals[idx] + oct * 12;
+}
+
+function freq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+
+function playNote(midi, when, dur = 0.18) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(freq(midi), when);
+  gain.gain.setValueAtTime(0, when);
+  gain.gain.linearRampToValueAtTime(0.18, when + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.001, when + dur);
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start(when);
+  osc.stop(when + dur + 0.05);
+}
+
+function ensureAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.35;
+  masterGain.connect(audioCtx.destination);
+}
+
+function schedule() {
+  if (!playing || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const beat = 60 / tempo / 2; // eighth notes
+  for (let r = 0; r < ROWS; r++) if (grid[r][step]) playNote(noteForRow(r), now, beat * 0.9);
+  evolveCounter++;
+  if (evolveCounter >= COLS) { evolve(); evolveCounter = 0; }
+  step = (step + 1) % COLS;
+  draw();
+  setTimeout(schedule, beat * 1000);
+}
+
+function togglePlay() {
+  ensureAudio();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  playing = !playing;
+  document.getElementById('playBtn').textContent = playing ? 'Pause' : 'Play';
+  if (playing) schedule();
+  else draw();
+}
+
+function randomize(density = 0.28) {
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = Math.random() < density ? 1 : 0;
+  // seed a few interesting structures
+  grid[4][3] = grid[4][4] = grid[4][5] = grid[5][3] = grid[6][4] = 1;
+  draw();
+}
+
+function clearGrid() {
+  for (let r = 0; r < ROWS; r++) grid[r].fill(0);
+  draw();
+}
+
+function getCell(e) {
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+  const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+  const {cw, ch} = cellSize();
+  const c = Math.floor(x / cw), r = Math.floor(y / ch);
+  return (r >= 0 && r < ROWS && c >= 0 && c < COLS) ? {r, c} : null;
+}
+
+let painting = false, paintVal = 1;
+canvas.addEventListener('pointerdown', e => {
+  painting = true;
+  const cell = getCell(e);
+  if (cell) { paintVal = 1 - grid[cell.r][cell.c]; grid[cell.r][cell.c] = paintVal; draw(); }
+});
+canvas.addEventListener('pointermove', e => {
+  if (!painting) return;
+  const cell = getCell(e);
+  if (cell) { grid[cell.r][cell.c] = paintVal; draw(); }
+});
+window.addEventListener('pointerup', () => painting = false);
+canvas.addEventListener('touchstart', e => e.preventDefault(), {passive: false});
+
+document.getElementById('playBtn').onclick = togglePlay;
+document.getElementById('stepBtn').onclick = () => { evolve(); };
+document.getElementById('randBtn').onclick = () => randomize();
+document.getElementById('clearBtn').onclick = clearGrid;
+document.getElementById('tempo').oninput = e => { tempo = +e.target.value; draw(); };
+document.getElementById('rules').onchange = e => { ruleName = e.target.value; };
+document.getElementById('scale').onchange = e => { scaleName = e.target.value; draw(); };
+
+document.getElementById('themeBtn').onclick = () => setTheme(theme === 'dark' ? 'light' : 'dark');
+document.getElementById('helpBtn').onclick = () => helpOverlay.classList.toggle('open');
+document.getElementById('closeHelp').onclick = () => helpOverlay.classList.remove('open');
+
+document.getElementById('saveBtn').onclick = () => {
+  const data = { grid, ruleName, scaleName, tempo, theme };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'lattice-pulse.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+document.getElementById('openBtn').onclick = () => document.getElementById('fileInput').click();
+document.getElementById('fileInput').onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (data.grid && data.grid.length === ROWS) {
+        grid = data.grid.map(row => row.slice());
+        ruleName = data.ruleName || 'conway';
+        scaleName = data.scaleName || 'pentatonic';
+        tempo = data.tempo || 120;
+        if (data.theme) setTheme(data.theme);
+        document.getElementById('rules').value = ruleName;
+        document.getElementById('scale').value = scaleName;
+        document.getElementById('tempo').value = tempo;
+        draw();
+      }
+    } catch (err) { alert('Invalid file'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+};
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { e.preventDefault(); togglePlay(); }
+  else if (k === 's') evolve();
+  else if (k === 'r') randomize();
+  else if (k === 'c') clearGrid();
+  else if (k === 't') setTheme(theme === 'dark' ? 'light' : 'dark');
+  else if (k === '?' || k === 'h') helpOverlay.classList.toggle('open');
+});
+
+// Demo seed: a pleasing evolving pattern
+randomize(0.22);
+grid[2][1]=grid[2][2]=grid[3][2]=grid[3][3]=grid[4][1]=1;
+grid[7][8]=grid[7][9]=grid[8][9]=grid[9][8]=grid[9][9]=1;
+grid[5][12]=grid[6][12]=grid[6][13]=grid[7][13]=1;
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Regex Lab</title>
+    <style>
+      /* ---------- Palette & base ---------- */
+      :root {
+        --bg: #0a0e0c;
+        --panel: #101713;
+        --panel-2: #151e19;
+        --border: #223129;
+        --ink: #e9f3ec;
+        --muted: #8fa695;
+        --green: #4ade80;
+        --green-dim: rgba(74, 222, 128, 0.16);
+        --amber: #fbbf24;
+        --amber-dim: rgba(251, 191, 36, 0.22);
+        --red: #f87171;
+        --red-dim: rgba(248, 113, 113, 0.12);
+        --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+        --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.5;
+      }
+      .wrap { max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; }
+
+      /* ---------- Header ---------- */
+      header { margin-bottom: 18px; }
+      h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: 0.04em; font-weight: 800; }
+      h1 .dot { color: var(--green); }
+      .subtitle { color: var(--muted); margin: 0 0 14px; }
+      .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .key-hint { color: var(--muted); font-size: 13px; width: 100%; margin-top: 2px; }
+
+      /* ---------- Buttons & chips (all >= 44px tall) ---------- */
+      button {
+        font: inherit; cursor: pointer; min-height: 44px;
+        background: var(--panel-2); color: var(--ink);
+        border: 1px solid var(--border); border-radius: 10px;
+        padding: 8px 16px;
+      }
+      button.primary { background: var(--green); border-color: var(--green); color: #06130b; font-weight: 700; }
+      button.danger-armed { border-color: var(--red); color: var(--red); }
+      .chip {
+        font-family: var(--mono); font-size: 15px; min-width: 48px;
+        padding: 8px 12px; border-radius: 999px;
+      }
+      .chip[aria-pressed="true"] { background: var(--green-dim); border-color: var(--green); color: var(--green); font-weight: 700; }
+      .lib-chip { font-family: var(--sans); border-radius: 999px; }
+
+      /* ---------- Cards ---------- */
+      .card {
+        background: var(--panel); border: 1px solid var(--border);
+        border-radius: 14px; padding: 16px; margin-bottom: 16px;
+      }
+      .card h2 { font-size: 17px; margin: 0 0 12px; font-weight: 700; }
+      .card h2 .num { color: var(--green); }
+      label.field-label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+
+      /* ---------- Inputs ---------- */
+      input[type="text"], textarea {
+        width: 100%; font-family: var(--mono); font-size: 15px;
+        background: var(--bg); color: var(--ink);
+        border: 1px solid var(--border); border-radius: 10px;
+        padding: 12px; min-height: 44px;
+      }
+      textarea { line-height: 1.55; resize: vertical; }
+      input[type="text"]:focus, textarea:focus { outline: 2px solid var(--green); outline-offset: 0; border-color: var(--green); }
+      .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+      .row .spacer { flex: 1; }
+
+      /* ---------- Error, hints, stats ---------- */
+      .error-box {
+        display: none; margin-top: 10px; padding: 10px 12px;
+        background: var(--red-dim); border: 1px solid var(--red);
+        border-radius: 10px; color: var(--red); font-size: 14px; word-break: break-word;
+      }
+      .error-box.show { display: block; }
+      .hint { color: var(--muted); font-size: 14px; margin-top: 10px; }
+      .hint:empty { display: none; }
+      .stats { margin-top: 12px; font-size: 15px; }
+      .stats .count { color: var(--green); font-weight: 800; font-size: 18px; }
+
+      /* ---------- Preview boxes & marks ---------- */
+      .preview {
+        margin-top: 10px; background: var(--panel-2); border: 1px solid var(--border);
+        border-radius: 10px; padding: 12px; font-family: var(--mono); font-size: 14.5px;
+        white-space: pre-wrap; word-break: break-word; min-height: 52px;
+      }
+      .preview .placeholder { color: var(--muted); font-family: var(--sans); }
+      mark { background: var(--green-dim); color: var(--green); border-radius: 3px; padding: 0 1px; }
+      mark.grp { background: var(--amber-dim); color: var(--amber); }
+
+      /* ---------- Match list ---------- */
+      .match-list { max-height: 260px; overflow-y: auto; }
+      .mrow {
+        display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline;
+        padding: 8px 4px; border-bottom: 1px solid var(--border); font-size: 14px;
+      }
+      .mrow:last-child { border-bottom: none; }
+      .mnum { color: var(--muted); font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+      .mtext { font-family: var(--mono); color: var(--green); word-break: break-all; }
+      .mgroups { font-family: var(--mono); color: var(--amber); font-size: 13px; word-break: break-all; }
+      .more-line { color: var(--muted); font-size: 14px; padding: 8px 4px 0; }
+      .empty-note { color: var(--muted); font-size: 14px; }
+
+      /* ---------- Library & cheat sheet ---------- */
+      .lib-desc { color: var(--muted); font-size: 14px; margin-top: 10px; min-height: 21px; }
+      details.card summary { cursor: pointer; font-size: 17px; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+      table.cheat { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+      table.cheat td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+      table.cheat tr:last-child td { border-bottom: none; }
+      table.cheat td.tok { font-family: var(--mono); color: var(--green); white-space: nowrap; width: 42%; }
+      table.cheat td.def { color: var(--ink); }
+
+      /* ---------- Saved patterns ---------- */
+      .saved-row {
+        display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center;
+        padding: 10px 4px; border-bottom: 1px solid var(--border);
+      }
+      .saved-row:last-child { border-bottom: none; }
+      .saved-name { font-weight: 700; }
+      .saved-pat { font-family: var(--mono); color: var(--muted); font-size: 13.5px; word-break: break-all; flex: 1 1 200px; }
+      .saved-row button { padding: 6px 14px; }
+
+      /* ---------- Footer & toast ---------- */
+      footer { color: var(--muted); font-size: 13.5px; text-align: center; margin-top: 24px; }
+      .toast {
+        position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+        background: var(--panel-2); color: var(--ink); border: 1px solid var(--green);
+        border-radius: 10px; padding: 12px 18px; font-size: 14.5px;
+        max-width: calc(100vw - 32px); text-align: center;
+        opacity: 0; pointer-events: none; z-index: 50;
+      }
+      .toast.show { opacity: 1; }
+      @media (prefers-reduced-motion: no-preference) {
+        .toast { transition: opacity 0.2s ease; }
+      }
+      @media (max-width: 560px) {
+        .wrap { padding: 14px 10px 40px; }
+        .card { padding: 13px; }
+        h1 { font-size: 24px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- ================= Header ================= -->
+      <header>
+        <h1>REGEX<span class="dot">·</span>LAB</h1>
+        <p class="subtitle">A live regular-expression tester — type a pattern, watch it match.</p>
+        <div class="btn-row">
+          <button type="button" class="primary" id="btnSave">Save JSON</button>
+          <button type="button" id="btnOpen">Open JSON</button>
+          <button type="button" id="btnReset">Reset sample</button>
+          <span class="key-hint">Keys: S save · O open (ignored while typing)</span>
+        </div>
+        <input type="file" id="fileInput" accept=".json,application/json" hidden />
+      </header>
+
+      <!-- ================= 1 · Pattern ================= -->
+      <section class="card">
+        <h2><span class="num">1 ·</span> Pattern</h2>
+        <label class="field-label" for="patternInput">Regular expression (no slashes needed)</label>
+        <input type="text" id="patternInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. \d+(\.\d+)?" />
+        <div class="error-box" id="errorBox" role="alert"></div>
+        <div class="row" id="flagRow" role="group" aria-label="Flags">
+          <button type="button" class="chip" data-flag="g" aria-pressed="true">g</button>
+          <button type="button" class="chip" data-flag="i" aria-pressed="false">i</button>
+          <button type="button" class="chip" data-flag="m" aria-pressed="false">m</button>
+          <button type="button" class="chip" data-flag="s" aria-pressed="false">s</button>
+          <button type="button" class="chip" data-flag="u" aria-pressed="false">u</button>
+          <span class="spacer"></span>
+          <button type="button" id="btnCopyPattern">Copy pattern</button>
+        </div>
+      </section>
+
+      <!-- ================= 2 · Test text ================= -->
+      <section class="card">
+        <h2><span class="num">2 ·</span> Test text</h2>
+        <label class="field-label" for="testText">Text to search</label>
+        <textarea id="testText" rows="6" spellcheck="false"></textarea>
+        <div class="stats" id="statsLine"></div>
+        <div class="hint" id="textHint"></div>
+        <div class="preview" id="highlightBox" aria-label="Highlighted matches"></div>
+      </section>
+
+      <!-- ================= 3 · Matches & groups ================= -->
+      <section class="card">
+        <h2><span class="num">3 ·</span> Matches &amp; groups</h2>
+        <div class="match-list" id="matchList"></div>
+      </section>
+
+      <!-- ================= 4 · Replace preview ================= -->
+      <section class="card">
+        <h2><span class="num">4 ·</span> Replace preview</h2>
+        <label class="field-label" for="replaceInput">Replacement — $1, $2… insert capture groups, $&amp; inserts the whole match</label>
+        <input type="text" id="replaceInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. [$1]" />
+        <div class="hint" id="replaceHint"></div>
+        <div class="preview" id="replaceBox"></div>
+        <div class="row">
+          <button type="button" id="btnCopyReplaced">Copy replaced text</button>
+        </div>
+      </section>
+
+      <!-- ================= 5 · Pattern library ================= -->
+      <section class="card">
+        <h2><span class="num">5 ·</span> Pattern library</h2>
+        <div class="row" id="libRow" style="margin-top:0"></div>
+        <div class="lib-desc" id="libDesc">Tap a chip to load a ready-made pattern.</div>
+      </section>
+
+      <!-- ================= Cheat sheet ================= -->
+      <details class="card">
+        <summary>Cheat sheet — the tokens you'll actually use</summary>
+        <table class="cheat">
+          <tr><td class="tok">\d</td><td class="def">digit</td></tr>
+          <tr><td class="tok">\D</td><td class="def">non-digit</td></tr>
+          <tr><td class="tok">\w</td><td class="def">word char (letter, digit, underscore)</td></tr>
+          <tr><td class="tok">\W</td><td class="def">non-word char</td></tr>
+          <tr><td class="tok">\s</td><td class="def">whitespace</td></tr>
+          <tr><td class="tok">\S</td><td class="def">non-whitespace</td></tr>
+          <tr><td class="tok">.</td><td class="def">any char except newline (any char at all with the s flag)</td></tr>
+          <tr><td class="tok">^ $</td><td class="def">start / end of string (start / end of each line with the m flag)</td></tr>
+          <tr><td class="tok">\b</td><td class="def">word boundary</td></tr>
+          <tr><td class="tok">*</td><td class="def">0 or more</td></tr>
+          <tr><td class="tok">+</td><td class="def">1 or more</td></tr>
+          <tr><td class="tok">?</td><td class="def">0 or 1 (optional)</td></tr>
+          <tr><td class="tok">{n,m}</td><td class="def">between n and m repeats</td></tr>
+          <tr><td class="tok">[abc]</td><td class="def">set — any of a, b, c</td></tr>
+          <tr><td class="tok">[^abc]</td><td class="def">negated set — anything except a, b, c</td></tr>
+          <tr><td class="tok">[0-9]</td><td class="def">range — a digit</td></tr>
+          <tr><td class="tok">[a-z]</td><td class="def">range — a lowercase letter</td></tr>
+          <tr><td class="tok">(…)</td><td class="def">capture group — reuse it as $1 in the replacement</td></tr>
+          <tr><td class="tok">(?:…)</td><td class="def">non-capturing group</td></tr>
+          <tr><td class="tok">a|b</td><td class="def">alternation — a or b</td></tr>
+          <tr><td class="tok">(?&lt;name&gt;…)</td><td class="def">named group — reuse it as $&lt;name&gt;</td></tr>
+          <tr><td class="tok">\.</td><td class="def">literal dot — escape . * + ? ( ) [ ] { } ^ $ | \ with a backslash to match them literally</td></tr>
+        </table>
+      </details>
+
+      <!-- ================= 6 · Your patterns ================= -->
+      <section class="card">
+        <h2><span class="num">6 ·</span> Your patterns</h2>
+        <label class="field-label" for="keepName">Name the current pattern and keep it here</label>
+        <div class="row" style="margin-top:0">
+          <input type="text" id="keepName" placeholder="Pattern name" style="flex:1 1 200px" maxlength="60" />
+          <button type="button" id="btnKeep">Keep pattern</button>
+        </div>
+        <div id="savedList" style="margin-top:8px"></div>
+      </section>
+
+      <footer>Runs entirely offline · patterns are real JavaScript RegExp · nothing is uploaded anywhere</footer>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      "use strict";
+
+      /* ================= Constants: defaults & library ================= */
+      var STORAGE_KEY = "regex-lab";
+      var MAX_MATCHES = 500;
+      var LIST_LIMIT = 50;
+      var MAX_SAVED = 30;
+
+      var DEFAULT_PATTERN = "[\\w.+-]+@[\\w-]+\\.[\\w.]+";
+      var DEFAULT_TEXT = [
+        "Order #1042 shipped on 2026-11-20 to ada@example.com — tracking at https://shop.example.com/track/1042.",
+        "Call the warehouse at (415) 555-0132 if it has not arrived by 2026-12-01 at 09:30.",
+        "Server 10.0.4.21 replied in 42ms; the backup at 192.168.1.10 is healthy.",
+        "Brand colour is #FF6B35, the alt is #1E90FF, and the invoice total is $1,250.00.",
+        "Ship to zip 94107, username @ada_lovelace, SKU ABC-1234."
+      ].join("\n");
+
+      var LIBRARY = [
+        { name: "Email",      pattern: "[\\w.+-]+@[\\w-]+\\.[\\w.]+",                          flags: "g",  desc: "Email addresses, like ada@example.com." },
+        { name: "URL",        pattern: "https?://[^\\s]+",                                     flags: "gi", desc: "http:// and https:// links." },
+        { name: "US phone",   pattern: "\\(\\\\?\\d{3}\\)?[-.\\s]?\\d{3}[-.\\s]?\\d{4}",        flags: "g",  desc: "US phone numbers, like (415) 555-0132." },
+        { name: "Date",       pattern: "\\d{4}-\\d{2}-\\d{2}",                                 flags: "g",  desc: "ISO dates, like 2026-11-20." },
+        { name: "Time",       pattern: "\\b\\d{2}:\\d{2}\\b",                                  flags: "g",  desc: "24-hour times, like 09:30." },
+        { name: "Hex colour", pattern: "#[0-9a-fA-F]{6}\\b",                                    flags: "g",  desc: "#RRGGBB colour codes, like #FF6B35." },
+        { name: "IPv4",       pattern: "\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b",                     flags: "g",  desc: "IPv4 addresses, like 192.168.1.10." },
+        { name: "Dollars",    pattern: "\\$\\d[\\d,]*(\\.\\d{2})?",                            flags: "g",  desc: "Dollar amounts, like $1,250.00." },
+        { name: "Numbers",    pattern: "-?\\d+(\\.\\d+)?",                                      flags: "g",  desc: "Integers and decimals, with an optional minus sign." },
+        { name: "ZIP code",   pattern: "\\b\\d{5}(-\\d{4})?\\b",                               flags: "g",  desc: "5-digit ZIP codes, with an optional +4." },
+        { name: "@mention",   pattern: "@[\\w.]+",                                              flags: "g",  desc: "@usernames, like @ada_lovelace." },
+        { name: "SKU",        pattern: "\\b[A-Z]{3}-\\d{4}\\b",                                flags: "g",  desc: "SKUs, like ABC-1234." }
+      ];
+
+      /* ================= State & DOM refs ================= */
+      var state = {
+        pattern: DEFAULT_PATTERN,
+        flags: "g",
+        testText: DEFAULT_TEXT,
+        replacement: "",
+        saved: []
+      };
+      var lastReplaced = "";
+      var armedDelete = null; // name of saved entry armed for delete confirmation
+
+      var el = {};
+      ["patternInput", "errorBox", "testText", "statsLine", "textHint", "highlightBox",
+       "matchList", "replaceInput", "replaceHint", "replaceBox", "libRow", "libDesc",
+       "keepName", "savedList", "toast", "fileInput"].forEach(function (id) {
+        el[id] = document.getElementById(id);
+      });
+      var flagChips = Array.prototype.slice.call(document.querySelectorAll("#flagRow .chip"));
+
+      /* ================= Small helpers ================= */
+      function esc(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+      var toastTimer = null;
+      function toast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.toast.classList.remove("show"); }, 2600);
+      }
+      function flagsString() {
+        return "gimsuy".split("").filter(function (f) { return state.flags.indexOf(f) !== -1; }).join("");
+      }
+      function copyText(text, okMsg) {
+        function done() { toast(okMsg); }
+        function fallback() {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); done(); }
+          catch (e) { toast("Copy failed — select and copy manually"); }
+          document.body.removeChild(ta);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, fallback);
+        } else { fallback(); }
+      }
+
+      /* ================= Matching engine ================= */
+      // Compile the user's regex; returns { re } or { error }.
+      function compile() {
+        if (state.pattern === "") return { empty: true };
+        try { return { re: new RegExp(state.pattern, flagsString()) }; }
+        catch (e) { return { error: e.message }; }
+      }
+      // Collect matches with a global clone; zero-length matches advance
+      // lastIndex by one so the loop always terminates.
+      function collectMatches(re, text) {
+        var f = re.flags;
+        if (f.indexOf("g") === -1) f += "g";
+        var global = new RegExp(re.source, f);
+        var out = [], m;
+        while ((m = global.exec(text)) !== null) {
+          out.push(m);
+          if (m[0].length === 0) global.lastIndex += 1;
+          if (out.length >= MAX_MATCHES) break;
+        }
+        return out;
+      }
+      // Build the highlighted preview HTML: matches in green, group 1 in amber.
+      function buildHighlight(text, matches) {
+        var html = "", pos = 0, i, m, start, str, g1, gi;
+        for (i = 0; i < matches.length; i++) {
+          m = matches[i]; start = m.index; str = m[0];
+          html += esc(text.slice(pos, start));
+          if (str.length > 0) {
+            g1 = m.length > 1 ? m[1] : undefined;
+            gi = g1 ? str.indexOf(g1) : -1;
+            if (gi >= 0) {
+              html += "<mark>" + esc(str.slice(0, gi)) + "<mark class=\"grp\">" + esc(g1) +
+                      "</mark>" + esc(str.slice(gi + g1.length)) + "</mark>";
+            } else {
+              html += "<mark>" + esc(str) + "</mark>";
+            }
+          }
+          pos = start + str.length;
+        }
+        html += esc(text.slice(pos));
+        return html;
+      }
+
+      /* ================= Rendering ================= */
+      function render() {
+        var c = compile();
+
+        // Error box
+        if (c.error) {
+          el.errorBox.textContent = "Invalid pattern: " + c.error;
+          el.errorBox.classList.add("show");
+        } else {
+          el.errorBox.classList.remove("show");
+        }
+
+        // Empty-pattern / empty-text hints
+        if (c.empty) {
+          el.textHint.textContent = "Type a pattern above — or tap a library chip to start.";
+        } else if (state.testText === "") {
+          el.textHint.textContent = "Paste or type some test text below.";
+        } else {
+          el.textHint.textContent = "";
+        }
+
+        if (c.empty || c.error) {
+          el.statsLine.textContent = "";
+          el.highlightBox.innerHTML = state.testText
+            ? esc(state.testText)
+            : "<span class=\"placeholder\">Matches will light up here.</span>";
+          el.matchList.innerHTML = "<div class=\"empty-note\">No matches to show.</div>";
+          el.replaceBox.innerHTML = "<span class=\"placeholder\">The replaced text will appear here.</span>";
+          el.replaceHint.textContent = "";
+          lastReplaced = "";
+          return;
+        }
+
+        var matches = collectMatches(c.re, state.testText);
+        var withGroups = matches.filter(function (m) {
+          return m.length > 1 && m.slice(1).some(function (g) { return g !== undefined; });
+        }).length;
+
+        // Stats line
+        el.statsLine.innerHTML = "<span class=\"count\">" + matches.length + "</span> " +
+          (matches.length === 1 ? "match" : "matches") +
+          (withGroups > 0 ? " · " + withGroups + " with capture groups" : "");
+
+        // Highlighted preview
+        el.highlightBox.innerHTML = state.testText
+          ? buildHighlight(state.testText, matches)
+          : "<span class=\"placeholder\">Matches will light up here.</span>";
+
+        // Match list (first 50)
+        if (matches.length === 0) {
+          el.matchList.innerHTML = "<div class=\"empty-note\">No matches in this text.</div>";
+        } else {
+          var html = "";
+          matches.slice(0, LIST_LIMIT).forEach(function (m, i) {
+            html += "<div class=\"mrow\"><span class=\"mnum\">#" + (i + 1) + " @" + m.index +
+              "</span><span class=\"mtext\">" + esc(m[0]) + "</span>";
+            if (m.length > 1) {
+              var parts = [];
+              for (var gi = 1; gi < m.length; gi++) {
+                parts.push("$" + gi + " = " + (JSON.stringify(m[gi]) || "undefined"));
+              }
+              html += "<span class=\"mgroups\">" + esc(parts.join(" · ")) + "</span>";
+            }
+            html += "</div>";
+          });
+          if (matches.length > LIST_LIMIT) {
+            html += "<div class=\"more-line\">…and " + (matches.length - LIST_LIMIT) +
+              " more (all are highlighted above)</div>";
+          }
+          el.matchList.innerHTML = html;
+        }
+
+        // Replace preview — user's regex and flags exactly as given.
+        if (state.replacement === "") {
+          el.replaceBox.innerHTML = "<span class=\"placeholder\">Type a replacement above to see the result here.</span>";
+          el.replaceHint.textContent = "";
+          lastReplaced = "";
+        } else {
+          lastReplaced = state.testText.replace(c.re, state.replacement);
+          el.replaceBox.textContent = lastReplaced;
+          if (flagsString().indexOf("g") !== -1) {
+            el.replaceHint.textContent = "All " + matches.length +
+              (matches.length === 1 ? " match" : " matches") + " replaced.";
+          } else {
+            el.replaceHint.textContent = "Only the first match was replaced — add the g flag to replace them all.";
+          }
+        }
+      }
+
+      /* ================= Saved patterns list ================= */
+      function renderSaved() {
+        if (state.saved.length === 0) {
+          el.savedList.innerHTML = "<div class=\"empty-note\">Nothing kept yet — name a pattern above and tap “Keep pattern”.</div>";
+          return;
+        }
+        el.savedList.innerHTML = "";
+        state.saved.forEach(function (entry) {
+          var row = document.createElement("div");
+          row.className = "saved-row";
+
+          var name = document.createElement("span");
+          name.className = "saved-name";
+          name.textContent = entry.name;
+
+          var pat = document.createElement("span");
+          pat.className = "saved-pat";
+          pat.textContent = "/" + entry.pattern + "/" + entry.flags;
+
+          var loadBtn = document.createElement("button");
+          loadBtn.type = "button";
+          loadBtn.textContent = "Load";
+          loadBtn.addEventListener("click", function () {
+            state.pattern = entry.pattern;
+            state.flags = entry.flags;
+            state.replacement = entry.replacement || "";
+            syncInputs();
+            update();
+            toast("Loaded “" + entry.name + "”");
+          });
+
+          var delBtn = document.createElement("button");
+          delBtn.type = "button";
+          var armed = armedDelete === entry.name;
+          delBtn.textContent = armed ? "Sure?" : "Delete";
+          if (armed) delBtn.classList.add("danger-armed");
+          delBtn.addEventListener("click", function () {
+            if (armedDelete === entry.name) {
+              state.saved = state.saved.filter(function (s) { return s.name !== entry.name; });
+              armedDelete = null;
+              renderSaved();
+              autosave();
+              toast("Deleted “" + entry.name + "”");
+            } else {
+              armedDelete = entry.name;
+              renderSaved();
+              setTimeout(function () {
+                if (armedDelete === entry.name) { armedDelete = null; renderSaved(); }
+              }, 3000);
+            }
+          });
+
+          row.appendChild(name); row.appendChild(pat);
+          row.appendChild(loadBtn); row.appendChild(delBtn);
+          el.savedList.appendChild(row);
+        });
+      }
+
+      /* ================= Persistence: autosave / restore ================= */
+      function snapshot() {
+        return {
+          app: "regex-lab", version: 1,
+          saved: state.saved,
+          current: {
+            pattern: state.pattern, flags: flagsString(),
+            testText: state.testText, replacement: state.replacement
+          }
+        };
+      }
+      function autosave() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot())); } catch (e) { /* storage unavailable */ }
+      }
+      function restore() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var data = JSON.parse(raw);
+          if (!data || data.app !== "regex-lab" || data.version !== 1) return;
+          if (data.current) {
+            if (typeof data.current.pattern === "string") state.pattern = data.current.pattern;
+            if (typeof data.current.flags === "string") state.flags = data.current.flags;
+            if (typeof data.current.testText === "string") state.testText = data.current.testText;
+            if (typeof data.current.replacement === "string") state.replacement = data.current.replacement;
+          }
+          if (Array.isArray(data.saved)) {
+            state.saved = data.saved.filter(function (s) {
+              return s && typeof s.name === "string" && typeof s.pattern === "string" &&
+                     typeof s.flags === "string";
+            }).slice(0, MAX_SAVED);
+          }
+        } catch (e) { /* corrupt storage — keep defaults */ }
+      }
+
+      /* ================= JSON file: validation, save, open ================= */
+      function validFlags(f) {
+        if (typeof f !== "string") return false;
+        var seen = {};
+        for (var i = 0; i < f.length; i++) {
+          if ("gimsuy".indexOf(f[i]) === -1 || seen[f[i]]) return false;
+          seen[f[i]] = true;
+        }
+        return true;
+      }
+      function compiles(pattern, flags) {
+        try { new RegExp(pattern, flags); return true; } catch (e) { return false; }
+      }
+      function checkPatternFields(obj, label) {
+        if (typeof obj.pattern !== "string" || obj.pattern.length === 0) return label + " pattern is missing or empty";
+        if (obj.pattern.length > 1000) return label + " pattern is over 1000 characters";
+        var flags = obj.flags === undefined ? "" : obj.flags;
+        if (!validFlags(flags)) return label + " flags are invalid";
+        if (!compiles(obj.pattern, flags)) return label + " pattern does not compile";
+        if (obj.replacement !== undefined &&
+            (typeof obj.replacement !== "string" || obj.replacement.length > 1000)) {
+          return label + " replacement is invalid";
+        }
+        return null;
+      }
+      // Full validation before anything is applied. Returns { data } or { reason }.
+      function validateFile(data) {
+        if (!data || typeof data !== "object" || Array.isArray(data)) return { reason: "not a JSON object" };
+        if (data.app !== "regex-lab") return { reason: "app is not \"regex-lab\"" };
+        if (data.version !== 1) return { reason: "version is not 1" };
+        if (data.current !== undefined) {
+          if (!data.current || typeof data.current !== "object" || Array.isArray(data.current)) {
+            return { reason: "current is not an object" };
+          }
+          var err = checkPatternFields(data.current, "current");
+          if (err) return { reason: err };
+          if (data.current.testText !== undefined &&
+              (typeof data.current.testText !== "string" || data.current.testText.length > 50000)) {
+            return { reason: "current testText is invalid" };
+          }
+        }
+        if (data.saved !== undefined) {
+          if (!Array.isArray(data.saved)) return { reason: "saved is not an array" };
+          if (data.saved.length > MAX_SAVED) return { reason: "saved has more than 30 patterns" };
+          for (var i = 0; i < data.saved.length; i++) {
+            var s = data.saved[i];
+            if (!s || typeof s !== "object" || Array.isArray(s)) return { reason: "saved entry " + (i + 1) + " is not an object" };
+            if (typeof s.name !== "string" || s.name.length === 0) return { reason: "saved entry " + (i + 1) + " has no name" };
+            if (s.name.length > 60) return { reason: "saved entry " + (i + 1) + " name is over 60 characters" };
+            var serr = checkPatternFields(s, "saved entry " + (i + 1));
+            if (serr) return { reason: serr };
+          }
+        }
+        return { data: data };
+      }
+      function saveJSON() {
+        var blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = "regex-lab.json";
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        toast("Saved regex-lab.json");
+      }
+      function openJSONFile(file) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var data;
+          try { data = JSON.parse(reader.result); }
+          catch (e) { toast("File rejected: not valid JSON — nothing changed"); return; }
+          var v = validateFile(data);
+          if (v.reason) { toast("File rejected: " + v.reason + " — nothing changed"); return; }
+          // Validation passed — only now is anything replaced.
+          if (v.data.current) {
+            state.pattern = v.data.current.pattern;
+            state.flags = v.data.current.flags || "";
+            state.testText = v.data.current.testText || "";
+            state.replacement = v.data.current.replacement || "";
+          }
+          if (v.data.saved) {
+            state.saved = v.data.saved.map(function (s) {
+              return { name: s.name, pattern: s.pattern, flags: s.flags || "", replacement: s.replacement || "" };
+            });
+          }
+          armedDelete = null;
+          syncInputs();
+          update();
+          toast("Loaded " + file.name);
+        };
+        reader.readAsText(file);
+      }
+
+      /* ================= Sync inputs & master update ================= */
+      function syncInputs() {
+        el.patternInput.value = state.pattern;
+        el.testText.value = state.testText;
+        el.replaceInput.value = state.replacement;
+        flagChips.forEach(function (chip) {
+          chip.setAttribute("aria-pressed", state.flags.indexOf(chip.dataset.flag) !== -1 ? "true" : "false");
+        });
+      }
+      function update() { render(); renderSaved(); autosave(); }
+
+      /* ================= Library chips ================= */
+      LIBRARY.forEach(function (item) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "lib-chip";
+        b.textContent = item.name;
+        b.addEventListener("click", function () {
+          state.pattern = item.pattern;
+          state.flags = item.flags;
+          el.libDesc.textContent = item.name + " — " + item.desc;
+          syncInputs();
+          update();
+        });
+        el.libRow.appendChild(b);
+      });
+
+      /* ================= Events ================= */
+      el.patternInput.addEventListener("input", function () { state.pattern = el.patternInput.value; update(); });
+      el.testText.addEventListener("input", function () { state.testText = el.testText.value; update(); });
+      el.replaceInput.addEventListener("input", function () { state.replacement = el.replaceInput.value; update(); });
+
+      flagChips.forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          var f = chip.dataset.flag;
+          var cur = flagsString();
+          state.flags = cur.indexOf(f) !== -1 ? cur.replace(f, "") : cur + f;
+          syncInputs();
+          update();
+        });
+      });
+
+      document.getElementById("btnCopyPattern").addEventListener("click", function () {
+        copyText(state.pattern, "Pattern copied");
+      });
+      document.getElementById("btnCopyReplaced").addEventListener("click", function () {
+        if (lastReplaced === "") { toast("Nothing to copy yet"); return; }
+        copyText(lastReplaced, "Replaced text copied");
+      });
+      document.getElementById("btnSave").addEventListener("click", saveJSON);
+      document.getElementById("btnOpen").addEventListener("click", function () { el.fileInput.click(); });
+      document.getElementById("btnReset").addEventListener("click", function () {
+        state.pattern = DEFAULT_PATTERN;
+        state.flags = "g";
+        state.testText = DEFAULT_TEXT;
+        state.replacement = "";
+        syncInputs();
+        update();
+        toast("Sample restored");
+      });
+      el.fileInput.addEventListener("change", function () {
+        if (el.fileInput.files.length > 0) openJSONFile(el.fileInput.files[0]);
+        el.fileInput.value = "";
+      });
+
+      // Keep pattern: needs a name and a compiling pattern; no duplicate names; cap 30.
+      document.getElementById("btnKeep").addEventListener("click", function () {
+        var name = el.keepName.value.trim();
+        if (name === "") { toast("Give the pattern a name first"); return; }
+        if (state.pattern === "") { toast("Type a pattern first"); return; }
+        if (!compiles(state.pattern, flagsString())) { toast("That pattern does not compile — fix it first"); return; }
+        var dupe = state.saved.some(function (s) { return s.name.toLowerCase() === name.toLowerCase(); });
+        if (dupe) { toast("A pattern named “" + name + "” is already kept"); return; }
+        if (state.saved.length >= MAX_SAVED) { toast("List is full (30 patterns) — delete one first"); return; }
+        state.saved.push({ name: name, pattern: state.pattern, flags: flagsString(), replacement: state.replacement });
+        el.keepName.value = "";
+        update();
+        toast("Kept “" + name + "”");
+      });
+
+      // Keyboard: S saves, O opens — one function each; ignored while typing
+      // or with Cmd/Ctrl/Alt held.
+      document.addEventListener("keydown", function (e) {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        var t = e.target;
+        if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+        if (e.key === "s" || e.key === "S") saveJSON();
+        else if (e.key === "o" || e.key === "O") el.fileInput.click();
+      });
+
+      /* ================= Init ================= */
+      restore();
+      syncInputs();
+      update();
+    </script>
+  </body>
+</html>

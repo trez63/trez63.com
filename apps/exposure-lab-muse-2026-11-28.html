@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Daily Build 2026-11-28 — Exposure Lab</title>
+    <style>
+      /* ===== Palette & base ===== */
+      :root{
+        --bg:#171310; --panel:#241c17; --panel2:#2e251f; --border:#3a2f28;
+        --text:#f3ead9; --muted:#b8a894; --red:#e5484d; --red-soft:#f07a7e;
+        --gold:#d9a441; --green:#7fb069;
+      }
+      *{ box-sizing:border-box; }
+      body{
+        margin:0; background:var(--bg); color:var(--text);
+        font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+        line-height:1.45; padding:20px 14px 40px;
+      }
+      .wrap{ max-width:880px; margin:0 auto; }
+      h1{ font-size:1.9rem; letter-spacing:.04em; margin:0 0 4px; font-weight:800; }
+      h1 .dot{ color:var(--red); }
+      .sub{ color:var(--muted); margin:0 0 18px; font-size:.98rem; }
+      h2{ font-size:1.05rem; margin:0 0 12px; letter-spacing:.02em; }
+      h3{ font-size:.92rem; margin:16px 0 8px; color:var(--muted); font-weight:600; }
+
+      /* ===== Panels & chips ===== */
+      .panel{ background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:16px; }
+      .chips{ display:flex; flex-wrap:wrap; gap:8px; }
+      button{
+        font:inherit; color:var(--text); background:var(--panel2); border:1px solid var(--border);
+        border-radius:8px; min-height:44px; padding:8px 14px; cursor:pointer;
+      }
+      button:focus-visible, input:focus-visible{ outline:2px solid var(--red-soft); outline-offset:2px; }
+      .chip{ border-radius:999px; }
+      .chip[aria-pressed="true"]{ border-color:var(--red); background:rgba(229,72,77,.16); }
+      .chip .ev{ color:var(--gold); font-size:.85em; }
+
+      /* ===== Stage ===== */
+      .stage-wrap{ position:relative; aspect-ratio:16/9; border-radius:8px; overflow:hidden; background:#000; }
+      .stage-wrap canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+      #birdCanvas{ pointer-events:none; }
+      .stage-tag{
+        position:absolute; top:10px; left:10px; z-index:3; background:rgba(23,19,16,.78);
+        border:1px solid var(--border); border-radius:999px; padding:4px 12px; font-size:.85rem;
+      }
+      .stage-tag b{ color:var(--gold); font-weight:600; }
+
+      /* ===== Readouts, meter, verdict ===== */
+      .stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px; }
+      .stat{ background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px 12px; }
+      .stat .k{ color:var(--muted); font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; }
+      .stat .v{ font-size:1.35rem; font-weight:700; font-variant-numeric:tabular-nums; }
+      .stat .v.gold{ color:var(--gold); }
+      #errVal.good{ color:var(--green); } #errVal.warn{ color:var(--gold); } #errVal.bad{ color:var(--red-soft); }
+      .meter-zone{ margin-top:16px; }
+      .meter{ position:relative; height:14px; border-radius:7px;
+        background:linear-gradient(90deg,#e5484d,#d9a441 25%,#7fb069 50%,#d9a441 75%,#e5484d); }
+      .needle{ position:absolute; top:-4px; width:3px; height:22px; background:#fff; border-radius:2px;
+        transform:translateX(-50%); transition:left .25s ease; box-shadow:0 0 4px rgba(0,0,0,.6); }
+      .meter-labels{ display:flex; justify-content:space-between; color:var(--muted); font-size:.8rem; margin-top:6px; }
+      .verdict{ font-size:1.12rem; font-weight:700; margin:14px 0 4px; }
+      .hint{ color:var(--muted); margin:0; font-size:.92rem; }
+      #histCanvas{ width:100%; height:56px; display:block; background:var(--panel); border-radius:6px; }
+      .effects{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px; }
+      .effect{ background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px 12px; }
+      .effect .k{ color:var(--muted); font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; }
+      .effect .v{ font-weight:600; margin-top:2px; }
+
+      /* ===== Sliders ===== */
+      .slider-block{ padding:12px 0; border-top:1px solid var(--border); }
+      .slider-block:first-of-type{ border-top:none; padding-top:0; }
+      .slider-head{ display:flex; justify-content:space-between; align-items:baseline; }
+      .slider-head label{ font-weight:700; font-size:1rem; }
+      .slider-head .val{ color:var(--gold); font-weight:700; font-size:1.15rem; font-variant-numeric:tabular-nums; }
+      input[type="range"]{ width:100%; min-height:44px; accent-color:var(--red); margin:2px 0; }
+      .caps{ display:flex; justify-content:space-between; color:var(--muted); font-size:.82rem; }
+      .note{ color:var(--muted); font-size:.9rem; margin:6px 0 0; }
+
+      /* ===== Keep a combo ===== */
+      .keep-row{ display:flex; gap:8px; flex-wrap:wrap; }
+      .keep-row input[type="text"]{
+        flex:1 1 220px; font:inherit; color:var(--text); background:var(--panel2);
+        border:1px solid var(--border); border-radius:8px; min-height:44px; padding:8px 12px;
+      }
+      #keepBtn{ background:var(--red); border-color:var(--red); color:#fff; font-weight:700; }
+      #keptList{ list-style:none; margin:12px 0 0; padding:0; }
+      #keptList li{
+        display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+        background:var(--panel2); border:1px solid var(--border); border-radius:8px;
+        padding:8px 10px; margin-bottom:8px;
+      }
+      #keptList .name{ font-weight:700; }
+      #keptList .meta{ color:var(--muted); font-size:.88rem; flex:1 1 auto; }
+      #keptList button{ min-height:44px; padding:6px 12px; }
+      .del-btn.armed{ background:var(--red); border-color:var(--red); color:#fff; }
+      .empty{ color:var(--muted); margin:12px 0 0; }
+
+      /* ===== Actions, footer, toast ===== */
+      .actions{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+      .actions button{ flex:1 1 120px; font-weight:600; }
+      footer{ color:var(--muted); font-size:.85rem; line-height:2; }
+      kbd{
+        background:var(--panel2); border:1px solid var(--border); border-bottom-width:2px;
+        border-radius:4px; padding:1px 6px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.8em; color:var(--text);
+      }
+      #toast{
+        position:fixed; left:50%; bottom:20px; transform:translateX(-50%) translateY(8px); z-index:50;
+        background:var(--panel2); border:1px solid var(--border); color:var(--text);
+        border-radius:999px; padding:10px 18px; font-size:.92rem; opacity:0; pointer-events:none;
+        transition:opacity .25s ease, transform .25s ease; max-width:92vw; text-align:center;
+      }
+      #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+      /* ===== Small screens & motion ===== */
+      @media (max-width:560px){
+        .stats,.effects{ grid-template-columns:1fr; }
+        h1{ font-size:1.55rem; }
+        .panel{ padding:13px; }
+      }
+      @media (prefers-reduced-motion: reduce){
+        .needle,#toast{ transition:none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>EXPOSURE LAB<span class="dot">.</span></h1>
+        <p class="sub">Pick the light, then balance aperture, shutter speed and ISO — and watch brightness, depth of field, motion blur and grain react live.</p>
+      </header>
+
+      <main>
+        <!-- Section 1: scenes -->
+        <section class="panel" aria-labelledby="h-scenes">
+          <h2 id="h-scenes">Pick the light</h2>
+          <div class="chips" id="sceneChips" role="group" aria-label="Lighting scenes"></div>
+        </section>
+
+        <!-- Stage + readouts -->
+        <section class="panel" aria-label="Scene preview and exposure readouts">
+          <div class="stage-wrap">
+            <canvas id="sceneCanvas" width="960" height="540"></canvas>
+            <canvas id="birdCanvas" width="960" height="540"></canvas>
+            <span class="stage-tag" id="stageTag"></span>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><div class="k">Your exposure</div><div class="v gold" id="evVal">EV 15.0</div></div>
+            <div class="stat"><div class="k">Error</div><div class="v" id="errVal">0.0 stops</div></div>
+            <div class="stat"><div class="k">Scene needs</div><div class="v" id="needVal">EV 15</div></div>
+          </div>
+
+          <div class="meter-zone">
+            <div class="meter"><div class="needle" id="meterNeedle"></div></div>
+            <div class="meter-labels"><span>−3 stops · too dark</span><span>spot on</span><span>+3 stops · blown out</span></div>
+          </div>
+
+          <p class="verdict" id="verdictText" aria-live="polite"></p>
+          <p class="hint" id="hintText"></p>
+
+          <h3>Histogram — where the tones live</h3>
+          <canvas id="histCanvas" width="720" height="56"></canvas>
+
+          <div class="effects">
+            <div class="effect"><div class="k">Depth of field</div><div class="v" id="dofVal"></div></div>
+            <div class="effect"><div class="k">Motion</div><div class="v" id="motionVal"></div></div>
+            <div class="effect"><div class="k">Grain</div><div class="v" id="grainVal"></div></div>
+          </div>
+        </section>
+
+        <!-- Section 2: sliders -->
+        <section class="panel" aria-labelledby="h-triangle">
+          <h2 id="h-triangle">Set the triangle</h2>
+
+          <div class="slider-block">
+            <div class="slider-head"><label for="apSlider">Aperture</label><span class="val" id="apVal"></span></div>
+            <input type="range" id="apSlider" min="0" max="7" step="1" value="7" />
+            <div class="caps"><span>f/1.4 · wide, shallow</span><span>f/16 · narrow, deep</span></div>
+            <p class="note">Wide aperture lets in more light but blurs the foreground tree and the mountains. Narrow aperture keeps everything sharp.</p>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-head"><label for="shSlider">Shutter speed</label><span class="val" id="shVal"></span></div>
+            <input type="range" id="shSlider" min="0" max="17" step="1" value="12" />
+            <div class="caps"><span>30″ · very long</span><span>1/4000 · freezes motion</span></div>
+            <p class="note">Slow shutter lets in more light but the bird streaks across the sky. Fast shutter freezes it — at the cost of light.</p>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-head"><label for="isoSlider">ISO</label><span class="val" id="isoVal"></span></div>
+            <input type="range" id="isoSlider" min="0" max="6" step="1" value="0" />
+            <div class="caps"><span>100 · clean</span><span>6400 · very grainy</span></div>
+            <p class="note">Raising ISO brightens the picture without touching aperture or shutter — but it adds grain. A free lunch with a cost.</p>
+          </div>
+        </section>
+
+        <!-- Section 3: presets -->
+        <section class="panel" aria-labelledby="h-presets">
+          <h2 id="h-presets">Try a classic combo</h2>
+          <div class="chips" id="presetChips"></div>
+        </section>
+
+        <!-- Section 4: kept combos -->
+        <section class="panel" aria-labelledby="h-keep">
+          <h2 id="h-keep">Keep a combo you like</h2>
+          <div class="keep-row">
+            <input type="text" id="comboName" maxlength="40" placeholder="Name this combo, e.g. Golden portrait" aria-label="Name for this combo" />
+            <button id="keepBtn" type="button">Keep</button>
+          </div>
+          <p class="empty" id="keptEmpty">No combos kept yet — dial in a look you like and keep it here.</p>
+          <ul id="keptList"></ul>
+        </section>
+
+        <!-- Actions -->
+        <div class="actions">
+          <button id="saveBtn" type="button">Save</button>
+          <button id="openBtn" type="button">Open</button>
+          <button id="resetBtn" type="button">Reset</button>
+          <input type="file" id="fileInput" accept=".json,application/json" hidden />
+        </div>
+      </main>
+
+      <footer>
+        Shortcuts:
+        <kbd>←</kbd> slower shutter · <kbd>→</kbd> faster shutter ·
+        <kbd>↑</kbd> wider aperture · <kbd>↓</kbd> narrower aperture ·
+        <kbd>I</kbd> ISO up · <kbd>S</kbd> save · <kbd>O</kbd> open · <kbd>R</kbd> reset
+      </footer>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      "use strict";
+      /* ===== Data: scenes, scales, presets ===== */
+      var W = 960, H = 540;
+      var APERTURES = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16];
+      var SHUTTERS = [30, 15, 8, 4, 2, 1, 0.5, 0.25, 0.125, 1/15, 1/30, 1/60, 1/125, 1/250, 1/500, 1/1000, 1/2000, 1/4000];
+      var SHUTTER_LABELS = ["30″","15″","8″","4″","2″","1″","1/2","1/4","1/8","1/15","1/30","1/60","1/125","1/250","1/500","1/1000","1/2000","1/4000"];
+      var ISOS = [100, 200, 400, 800, 1600, 3200, 6400];
+      var BG_BLUR = [7, 5, 4, 3, 2, 1, 0.5, 0];      // background blur px per aperture index
+      var FG_BLUR = [9, 7, 5, 4, 3, 2, 1, 0];       // foreground blur px per aperture index
+      var GRAIN_ALPHA = [0, 0.04, 0.08, 0.14, 0.22, 0.30, 0.40]; // per ISO index
+      var SCENES = {
+        sun:      { label:"Bright sun",     ev:15, sky:["#2f7fc4","#bfe3f2"], sun:[0.72,0.22,46,"#ffd94d"], far:"#7fa3c4", near:"#4c6e8a", ground:"#3d6b35", lake:["#5aa3c7","#2e6d8f"], lit:false },
+        golden:   { label:"Golden hour",    ev:12, sky:["#e8853d","#f7c873"], sun:[0.50,0.60,58,"#ff8f3d"], far:"#a86a4e", near:"#6e4030", ground:"#5a4a28", lake:["#d98a4e","#8a4f2a"], lit:true },
+        overcast: { label:"Overcast",       ev:12, sky:["#8d9aa1","#cfd8dc"], sun:[0.30,0.20,34,"#e8eeee"], far:"#7d8b91", near:"#55666d", ground:"#4a5d43", lake:["#7fa0ab","#4d6b75"], lit:false },
+        indoor:   { label:"Indoor window",  ev:8,  sky:["#3d4a63","#8a7f74"], sun:[0.78,0.30,30,"#f6cf87"], far:"#5a5a66", near:"#3c3c48", ground:"#33301f", lake:["#6b7a86","#3a4550"], lit:true },
+        night:    { label:"Night street",   ev:5,  sky:["#0a1026","#1d2b4d"], sun:[0.22,0.18,28,"#f4f1de"], far:"#232c47", near:"#141a2e", ground:"#1c2417", lake:["#22344f","#101a2c"], lit:true }
+      };
+      var SCENE_KEYS = ["sun", "golden", "overcast", "indoor", "night"];
+      var PRESETS = [
+        { name:"Sunny 16",      scene:"sun",      apIdx:7, shIdx:12, isoIdx:0 },
+        { name:"Portrait",      scene:"golden",   apIdx:1, shIdx:15, isoIdx:0 },
+        { name:"Landscape",     scene:"overcast", apIdx:6, shIdx:10, isoIdx:0 },
+        { name:"Sports",        scene:"sun",      apIdx:2, shIdx:17, isoIdx:0 },
+        { name:"Night",         scene:"night",    apIdx:2, shIdx:12, isoIdx:5 },
+        { name:"Long exposure", scene:"night",    apIdx:6, shIdx:3,  isoIdx:0 }
+      ];
+      var DEFAULTS = { scene:"sun", apIdx:7, shIdx:12, isoIdx:0 }; // f/16 · 1/125 · ISO 100 = EV 15, spot on for Bright sun
+      var STORE_KEY = "exposure-lab-v1";
+
+      /* ===== State ===== */
+      var state = { scene:DEFAULTS.scene, apIdx:DEFAULTS.apIdx, shIdx:DEFAULTS.shIdx, isoIdx:DEFAULTS.isoIdx, kept:[] };
+
+      /* ===== Elements ===== */
+      function $(id){ return document.getElementById(id); }
+      var sceneCanvas = $("sceneCanvas"), birdCanvas = $("birdCanvas"), histCanvas = $("histCanvas");
+      var ctx = sceneCanvas.getContext("2d", { willReadFrequently:true });
+      var bctx = birdCanvas.getContext("2d");
+      var hctx = histCanvas.getContext("2d");
+
+      /* ===== Exposure math ===== */
+      function evAt100(apIdx, shIdx){ return Math.log2((APERTURES[apIdx] * APERTURES[apIdx]) / SHUTTERS[shIdx]); }
+      // Higher ISO needs less light, so the effective EV drops: ISO 400 lowers it by 2 stops.
+      function evCurrent(){ return evAt100(state.apIdx, state.shIdx) - Math.log2(ISOS[state.isoIdx] / 100); }
+      function exposureError(){ return SCENES[state.scene].ev - evCurrent(); } // positive = too much light
+      function brightnessFor(err){ var b = Math.pow(2, err); return Math.min(5, Math.max(0.04, b)); }
+      function fmtShutter(shIdx){ return SHUTTER_LABELS[shIdx]; }
+      function fmtAperture(apIdx){ return "f/" + APERTURES[apIdx]; }
+      function fmtStops(err){ var r = Math.abs(err).toFixed(1); return (r === "0.0" ? "" : err > 0 ? "+" : "−") + r; }
+      function verdictFor(err){
+        if (err >= 2.5)  return "Blown out — far too much light.";
+        if (err > 1.5)   return Math.abs(err).toFixed(1) + " stops over — highlights will clip.";
+        if (err > 0.5)   return "A little over — watch the highlights.";
+        if (err >= -0.5) return "Spot on — nicely exposed.";
+        if (err > -1.5)  return "A little under — the shadows are muddy.";
+        if (err > -2.5)  return Math.abs(err).toFixed(1) + " stops under — too dark.";
+        return "Far too dark — open up or slow down.";
+      }
+      function dofLabel(apIdx){ return apIdx <= 2 ? "Shallow — background melts" : apIdx <= 4 ? "Moderate" : "Deep — everything sharp"; }
+      function motionLabel(shIdx){ var s = SHUTTERS[shIdx]; return s >= 1 ? "Long blur — bird streaks" : s >= 1/30 ? "Soft blur" : "Frozen sharp"; }
+      function grainLabel(isoIdx){ var v = ISOS[isoIdx]; return v <= 200 ? "Clean" : v <= 800 ? "A touch of grain" : v <= 3200 ? "Visible grain" : "Heavy grain"; }
+      function ghostCount(shIdx){ var s = SHUTTERS[shIdx]; return s >= 1 ? 6 : s >= 1/30 ? 3 : 1; }
+
+      /* ===== Layer painting (deterministic shapes) ===== */
+      function makeLayer(){ var c = document.createElement("canvas"); c.width = W; c.height = H; return c; }
+      var bgLayer = makeLayer(), midLayer = makeLayer(), fgLayer = makeLayer(), layerScene = null;
+      var seed = 1234567;
+      function srand(){ seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+      function ridge(c, pts, color){
+        c.fillStyle = color; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+        for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+        c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fill();
+      }
+      function snowCap(c, x, y){
+        c.fillStyle = "rgba(255,255,255,0.9)"; c.beginPath();
+        c.moveTo(x - 17, y + 24); c.lineTo(x, y); c.lineTo(x + 17, y + 24);
+        c.lineTo(x + 6, y + 15); c.lineTo(x, y + 22); c.lineTo(x - 7, y + 14);
+        c.closePath(); c.fill();
+      }
+      function paintBackground(sc){
+        var c = bgLayer.getContext("2d");
+        var g = c.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, sc.sky[0]); g.addColorStop(1, sc.sky[1]);
+        c.fillStyle = g; c.fillRect(0, 0, W, H);
+        var sx = sc.sun[0] * W, sy = sc.sun[1] * H, sr = sc.sun[2], scol = sc.sun[3];
+        if (state.scene === "night"){ // ~60 seeded stars
+          seed = 987654321;
+          c.fillStyle = "#ffffff";
+          for (var i = 0; i < 60; i++){
+            c.globalAlpha = 0.35 + srand() * 0.6;
+            c.beginPath(); c.arc(srand() * W, srand() * H * 0.5, 0.5 + srand() * 1.3, 0, 7); c.fill();
+          }
+          c.globalAlpha = 1;
+        }
+        var glow = c.createRadialGradient(sx, sy, sr * 0.4, sx, sy, sr * 3.2); // sun / moon with soft glow
+        glow.addColorStop(0, scol); glow.addColorStop(1, "rgba(255,255,255,0)");
+        c.globalAlpha = 0.55; c.fillStyle = glow;
+        c.beginPath(); c.arc(sx, sy, sr * 3.2, 0, 7); c.fill();
+        c.globalAlpha = 1; c.fillStyle = scol;
+        c.beginPath(); c.arc(sx, sy, sr, 0, 7); c.fill();
+        if (state.scene !== "night"){ // soft cloud ellipses
+          c.fillStyle = "rgba(255,255,255,0.5)";
+          var clouds = [[190, 88, 1], [530, 58, 0.7], [815, 165, 0.85], [390, 140, 0.55]];
+          for (var j = 0; j < clouds.length; j++){
+            var cx = clouds[j][0], cy = clouds[j][1], cs = clouds[j][2];
+            c.beginPath();
+            c.ellipse(cx, cy, 62 * cs, 15 * cs, 0, 0, 7);
+            c.ellipse(cx + 34 * cs, cy + 4 * cs, 44 * cs, 12 * cs, 0, 0, 7);
+            c.ellipse(cx - 36 * cs, cy + 5 * cs, 40 * cs, 11 * cs, 0, 0, 7);
+            c.fill();
+          }
+        }
+        ridge(c, [[0,332],[120,242],[240,300],[360,212],[480,292],[600,226],[720,306],[840,246],[960,316]], sc.far);
+        snowCap(c, 360, 212); snowCap(c, 600, 226);
+        ridge(c, [[0,382],[140,302],[300,362],[450,286],[620,372],[760,312],[960,386]], sc.near);
+        snowCap(c, 450, 286);
+      }
+      function pine(c, x, baseY, s, color){
+        c.fillStyle = "#3a2a1a"; c.fillRect(x - 3 * s, baseY - 14 * s, 6 * s, 14 * s);
+        c.fillStyle = color;
+        var wds = [46, 36, 25], i, y = baseY - 12 * s;
+        for (i = 0; i < 3; i++){
+          c.beginPath(); c.moveTo(x - wds[i] * s / 2, y); c.lineTo(x + wds[i] * s / 2, y); c.lineTo(x, y - 30 * s); c.closePath(); c.fill();
+          y -= 20 * s;
+        }
+      }
+      function paintMidground(sc){
+        var c = midLayer.getContext("2d");
+        c.clearRect(0, 0, W, H);
+        c.fillStyle = sc.ground; c.fillRect(0, 330, W, H - 330); // ground band
+        var lg = c.createLinearGradient(0, 385, 0, 505); // lake, lower third
+        lg.addColorStop(0, sc.lake[0]); lg.addColorStop(1, sc.lake[1]);
+        c.fillStyle = lg;
+        c.beginPath();
+        if (c.roundRect) c.roundRect(290, 385, 630, 120, 14); else c.rect(290, 385, 630, 120);
+        c.fill();
+        var rx = Math.min(880, Math.max(330, sc.sun[0] * W)); // sun-reflection streak
+        var rg = c.createLinearGradient(0, 385, 0, 505);
+        rg.addColorStop(0, "rgba(255,232,170,0.4)"); rg.addColorStop(1, "rgba(255,232,170,0)");
+        c.fillStyle = rg; c.fillRect(rx - 23, 385, 46, 120);
+        c.strokeStyle = "rgba(255,255,255,0.18)"; c.lineWidth = 2; // shimmer lines
+        var shimmer = [[350, 408, 90], [520, 432, 130], [430, 458, 80], [660, 420, 110], [740, 470, 90], [580, 486, 120]];
+        for (var i = 0; i < shimmer.length; i++){
+          c.beginPath(); c.moveTo(shimmer[i][0], shimmer[i][1]); c.lineTo(shimmer[i][0] + shimmer[i][2], shimmer[i][1]); c.stroke();
+        }
+        // cabin: walls, pitched roof, door, one window
+        c.fillStyle = "#74522f"; c.fillRect(110, 318, 92, 58);
+        c.fillStyle = "#4a3220"; c.beginPath(); c.moveTo(100, 318); c.lineTo(156, 282); c.lineTo(212, 318); c.closePath(); c.fill();
+        c.fillStyle = "#3c2817"; c.fillRect(128, 338, 20, 38);
+        c.fillStyle = sc.lit ? "#ffd76a" : "#2c3844"; c.fillRect(168, 332, 22, 20);
+        c.strokeStyle = "#3c2817"; c.lineWidth = 2; c.strokeRect(168, 332, 22, 20);
+        pine(c, 238, 390, 1, "#223d27");
+        pine(c, 905, 382, 0.85, "#223d27");
+      }
+      function paintForeground(){
+        var c = fgLayer.getContext("2d");
+        c.clearRect(0, 0, W, H);
+        c.strokeStyle = "#141a10"; c.fillStyle = "#141a10"; c.lineCap = "round";
+        c.beginPath(); c.moveTo(50, H); c.lineTo(80, H); c.lineTo(73, 398); c.lineTo(59, 398); c.closePath(); c.fill(); // trunk
+        c.lineWidth = 11; // branches as quadratic curves
+        var branches = [[66, 420, 110, 360, 152, 322], [65, 405, 40, 350, 26, 306], [66, 385, 95, 320, 122, 262], [66, 430, 130, 400, 178, 356]];
+        for (var i = 0; i < branches.length; i++){
+          var b = branches[i];
+          c.beginPath(); c.moveTo(b[0], b[1]); c.quadraticCurveTo(b[2], b[3], b[4], b[5]); c.stroke();
+        }
+        c.fillStyle = "#1c2a12"; // leaf blobs
+        var blobs = [[152, 312, 40], [120, 282, 46], [30, 296, 36], [88, 232, 42], [178, 346, 32], [60, 258, 34], [140, 240, 30]];
+        for (var j = 0; j < blobs.length; j++){
+          c.beginPath(); c.arc(blobs[j][0], blobs[j][1], blobs[j][2], 0, 7); c.fill();
+          c.beginPath(); c.arc(blobs[j][0] + 22, blobs[j][1] + 12, blobs[j][2] * 0.66, 0, 7); c.fill();
+        }
+        c.strokeStyle = "#16220f"; c.lineWidth = 3; // grass tufts along the bottom edge
+        for (var x = 10; x < W; x += 26){
+          var hgt = 12 + ((x * 7) % 13);
+          c.beginPath(); c.moveTo(x, H); c.lineTo(x - 4, H - hgt);
+          c.moveTo(x + 5, H); c.lineTo(x + 6, H - hgt - 4);
+          c.moveTo(x + 10, H); c.lineTo(x + 15, H - hgt + 2); c.stroke();
+        }
+      }
+      function ensureLayers(){
+        if (layerScene === state.scene) return;
+        var sc = SCENES[state.scene];
+        paintBackground(sc); paintMidground(sc); paintForeground();
+        layerScene = state.scene;
+      }
+
+      /* ===== Grain (pre-generated noise tile) ===== */
+      var noiseCanvas = makeLayer(); noiseCanvas.width = 128; noiseCanvas.height = 128;
+      (function makeNoise(){
+        var c = noiseCanvas.getContext("2d"), img = c.createImageData(128, 128);
+        for (var i = 0; i < img.data.length; i += 4){
+          var v = Math.floor(Math.random() * 256);
+          img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255;
+        }
+        c.putImageData(img, 0, 0);
+      })();
+
+      /* ===== Render: layers + exposure, readouts, histogram ===== */
+      function render(){
+        $("apSlider").value = state.apIdx; $("shSlider").value = state.shIdx; $("isoSlider").value = state.isoIdx;
+        ensureLayers();
+        var err = exposureError(), bright = brightnessFor(err), sc = SCENES[state.scene];
+        ctx.filter = "blur(" + BG_BLUR[state.apIdx] + "px) brightness(" + bright + ")";
+        ctx.drawImage(bgLayer, -8, -8, W + 16, H + 16);
+        ctx.filter = "brightness(" + bright + ")";
+        ctx.drawImage(midLayer, -8, -8, W + 16, H + 16);
+        ctx.filter = "blur(" + FG_BLUR[state.apIdx] + "px) brightness(" + bright + ")";
+        ctx.drawImage(fgLayer, -8, -8, W + 16, H + 16);
+        ctx.filter = "none";
+        var ga = GRAIN_ALPHA[state.isoIdx];
+        if (ga > 0){
+          ctx.save();
+          ctx.globalCompositeOperation = "overlay"; ctx.globalAlpha = ga;
+          ctx.fillStyle = ctx.createPattern(noiseCanvas, "repeat");
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        }
+        // readouts
+        $("stageTag").innerHTML = sc.label + " · <b>EV " + sc.ev + "</b>";
+        $("evVal").textContent = "EV " + evCurrent().toFixed(1);
+        var errEl = $("errVal");
+        errEl.textContent = fmtStops(err) + " stops";
+        errEl.className = "v " + (Math.abs(err) <= 0.5 ? "good" : Math.abs(err) <= 1.5 ? "warn" : "bad");
+        $("needVal").textContent = "EV " + sc.ev;
+        var clamped = Math.min(3, Math.max(-3, err));
+        $("meterNeedle").style.left = ((clamped + 3) / 6 * 100) + "%";
+        $("verdictText").textContent = verdictFor(err);
+        var targetSec = 64 / Math.pow(2, sc.ev), bestSh = 0, bestDist = Infinity; // at f/8, ISO 100
+        for (var si = 0; si < SHUTTERS.length; si++){
+          var dist = Math.abs(Math.log2(SHUTTERS[si] / targetSec));
+          if (dist < bestDist){ bestDist = dist; bestSh = si; }
+        }
+        $("hintText").textContent = "Correct for this light: EV " + sc.ev + " — try f/8 · " + fmtShutter(bestSh) + " · ISO 100, or any equal combo.";
+        $("dofVal").textContent = dofLabel(state.apIdx);
+        $("motionVal").textContent = motionLabel(state.shIdx);
+        $("grainVal").textContent = grainLabel(state.isoIdx);
+        $("apVal").textContent = fmtAperture(state.apIdx);
+        $("shVal").textContent = fmtShutter(state.shIdx);
+        $("isoVal").textContent = String(ISOS[state.isoIdx]);
+        var chips = $("sceneChips").children;
+        for (var i = 0; i < chips.length; i++) chips[i].setAttribute("aria-pressed", chips[i].dataset.scene === state.scene ? "true" : "false");
+        drawHistogram();
+        drawBird();
+      }
+      function drawHistogram(){
+        var data = ctx.getImageData(0, 0, W, H).data, bins = new Array(48).fill(0), max = 1, i, lum;
+        for (i = 0; i < data.length; i += 32){ // every 8th pixel
+          lum = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+          var b = Math.min(47, Math.floor(lum / 256 * 48));
+          bins[b]++; if (bins[b] > max) max = bins[b];
+        }
+        hctx.fillStyle = "#241c17"; hctx.fillRect(0, 0, histCanvas.width, histCanvas.height);
+        hctx.fillStyle = "#d9a441";
+        var bw = histCanvas.width / 48;
+        for (i = 0; i < 48; i++){
+          var h = bins[i] / max * (histCanvas.height - 4);
+          hctx.fillRect(i * bw + 0.5, histCanvas.height - h, bw - 1, h);
+        }
+      }
+
+      /* ===== Bird on the overlay canvas ===== */
+      var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var birdX = -40, lastBird = 0, lastFrame = 0;
+      function drawBird(){
+        bctx.clearRect(0, 0, W, H);
+        var ghosts = ghostCount(state.shIdx);
+        var by = 104 + Math.sin(birdX * 0.02) * 6;
+        for (var i = ghosts - 1; i >= 0; i--){
+          var x = birdX - i * 17;
+          bctx.globalAlpha = 0.92 / (i + 1);
+          bctx.strokeStyle = "#191920"; bctx.lineWidth = 2.6; bctx.lineCap = "round";
+          bctx.beginPath();
+          bctx.moveTo(x - 15, by);
+          bctx.quadraticCurveTo(x - 7, by - 9, x, by - 1);
+          bctx.quadraticCurveTo(x + 7, by - 9, x + 15, by);
+          bctx.stroke();
+        }
+        bctx.globalAlpha = 1;
+      }
+      function birdLoop(ts){
+        requestAnimationFrame(birdLoop);
+        if (ts - lastFrame < 33) return; // ~30 fps
+        var dt = Math.min(0.1, (ts - lastBird) / 1000 || 0);
+        lastBird = ts; lastFrame = ts;
+        birdX += 55 * dt;
+        if (birdX > W + 70) birdX = -70;
+        drawBird();
+      }
+
+      /* ===== Kept combos ===== */
+      var armedIdx = -1, armTimer = null;
+      function comboMeta(c){ return SCENES[c.scene].label + " · " + fmtAperture(c.apIdx) + " · " + fmtShutter(c.shIdx) + " · ISO " + ISOS[c.isoIdx]; }
+      function renderKept(){
+        var list = $("keptList");
+        list.innerHTML = "";
+        $("keptEmpty").style.display = state.kept.length ? "none" : "block";
+        state.kept.forEach(function(c, i){
+          var li = document.createElement("li");
+          var name = document.createElement("span"); name.className = "name"; name.textContent = c.name;
+          var meta = document.createElement("span"); meta.className = "meta"; meta.textContent = comboMeta(c);
+          var load = document.createElement("button"); load.type = "button"; load.textContent = "Load";
+          load.addEventListener("click", function(){ loadCombo(i); });
+          var del = document.createElement("button"); del.type = "button"; del.textContent = armedIdx === i ? "Sure?" : "Delete";
+          if (armedIdx === i) del.className = "del-btn armed";
+          del.addEventListener("click", function(){
+            if (armedIdx === i){ removeCombo(i); }
+            else {
+              armedIdx = i; renderKept();
+              clearTimeout(armTimer);
+              armTimer = setTimeout(function(){ armedIdx = -1; renderKept(); }, 3000);
+            }
+          });
+          li.appendChild(name); li.appendChild(meta); li.appendChild(load); li.appendChild(del);
+          list.appendChild(li);
+        });
+      }
+      function addCombo(name){
+        var n = (typeof name === "string" ? name : $("comboName").value).trim();
+        if (!n){ showToast("Name the combo first"); return false; }
+        if (state.kept.length >= 20){ showToast("20 combos max — delete one first"); return false; }
+        var dup = state.kept.some(function(c){ return c.name.toLowerCase() === n.toLowerCase(); });
+        if (dup){ showToast("That name is already kept"); return false; }
+        state.kept.push({ name:n, scene:state.scene, apIdx:state.apIdx, shIdx:state.shIdx, isoIdx:state.isoIdx });
+        $("comboName").value = "";
+        renderKept(); autosave(); showToast("Combo kept");
+        return true;
+      }
+      function findCombo(ref){
+        if (typeof ref === "number") return ref;
+        for (var i = 0; i < state.kept.length; i++) if (state.kept[i].name === ref) return i;
+        return -1;
+      }
+      function removeCombo(ref){
+        var i = findCombo(ref);
+        if (i < 0 || i >= state.kept.length) return false;
+        state.kept.splice(i, 1);
+        armedIdx = -1; clearTimeout(armTimer);
+        renderKept(); autosave(); showToast("Combo deleted");
+        return true;
+      }
+      function loadCombo(ref){
+        var i = findCombo(ref);
+        if (i < 0 || i >= state.kept.length) return false;
+        var c = state.kept[i];
+        state.scene = c.scene; state.apIdx = c.apIdx; state.shIdx = c.shIdx; state.isoIdx = c.isoIdx;
+        syncSliders(); render(); autosave(); showToast("Combo loaded");
+        return true;
+      }
+
+      /* ===== Save / Open / validation ===== */
+      function collectData(){
+        return {
+          version:1, scene:state.scene, apIdx:state.apIdx, shIdx:state.shIdx, isoIdx:state.isoIdx,
+          kept: state.kept.map(function(c){ return { name:c.name, scene:c.scene, apIdx:c.apIdx, shIdx:c.shIdx, isoIdx:c.isoIdx }; })
+        };
+      }
+      function isIntIn(v, lo, hi){ return typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi; }
+      function validCombo(c, seen){
+        if (!c || typeof c !== "object" || Array.isArray(c)) return false;
+        if (typeof c.name !== "string" || c.name.length < 1 || c.name.length > 40) return false;
+        if (SCENE_KEYS.indexOf(c.scene) === -1) return false;
+        if (!isIntIn(c.apIdx, 0, 7) || !isIntIn(c.shIdx, 0, 17) || !isIntIn(c.isoIdx, 0, 6)) return false;
+        var key = c.name.toLowerCase();
+        if (seen[key]) return false;
+        seen[key] = true;
+        return true;
+      }
+      function validateImport(data){
+        if (!data || typeof data !== "object" || Array.isArray(data)) return { ok:false };
+        if (data.version !== 1) return { ok:false };
+        if (SCENE_KEYS.indexOf(data.scene) === -1) return { ok:false };
+        if (!isIntIn(data.apIdx, 0, 7) || !isIntIn(data.shIdx, 0, 17) || !isIntIn(data.isoIdx, 0, 6)) return { ok:false };
+        if (!Array.isArray(data.kept) || data.kept.length > 20) return { ok:false };
+        var seen = {};
+        for (var i = 0; i < data.kept.length; i++) if (!validCombo(data.kept[i], seen)) return { ok:false };
+        return { ok:true, data:{
+          scene:data.scene, apIdx:data.apIdx, shIdx:data.shIdx, isoIdx:data.isoIdx,
+          kept: data.kept.map(function(c){ return { name:c.name, scene:c.scene, apIdx:c.apIdx, shIdx:c.shIdx, isoIdx:c.isoIdx }; })
+        }};
+      }
+      function applyData(data){
+        var v = validateImport(data);
+        if (!v.ok) return false;
+        state.scene = v.data.scene; state.apIdx = v.data.apIdx; state.shIdx = v.data.shIdx; state.isoIdx = v.data.isoIdx;
+        state.kept = v.data.kept;
+        armedIdx = -1;
+        syncSliders(); renderKept(); render();
+        return true;
+      }
+      function autosave(){
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(collectData())); } catch (e) { /* storage unavailable */ }
+      }
+      function doSave(){
+        var blob = new Blob([JSON.stringify(collectData(), null, 2)], { type:"application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = "exposure-lab.json";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+        showToast("Saved");
+      }
+      function doOpen(){ $("fileInput").click(); }
+      function resetAll(){
+        state.scene = DEFAULTS.scene; state.apIdx = DEFAULTS.apIdx; state.shIdx = DEFAULTS.shIdx; state.isoIdx = DEFAULTS.isoIdx;
+        syncSliders(); render(); autosave(); showToast("Reset to defaults");
+      }
+      function applyPreset(ref){
+        var p = typeof ref === "number" ? PRESETS[ref] : PRESETS.filter(function(x){ return x.name === ref; })[0];
+        if (!p) return false;
+        state.scene = p.scene; state.apIdx = p.apIdx; state.shIdx = p.shIdx; state.isoIdx = p.isoIdx;
+        syncSliders(); render(); autosave();
+        return true;
+      }
+
+      /* ===== Toast ===== */
+      var toastTimer = null;
+      function showToast(msg){
+        var t = $("toast");
+        t.textContent = msg; t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2500);
+      }
+
+      /* ===== UI construction & wiring ===== */
+      function syncSliders(){
+        $("apSlider").value = state.apIdx; $("shSlider").value = state.shIdx; $("isoSlider").value = state.isoIdx;
+      }
+      function buildChips(){
+        var box = $("sceneChips");
+        SCENE_KEYS.forEach(function(key){
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "chip"; b.dataset.scene = key;
+          b.setAttribute("aria-pressed", key === state.scene ? "true" : "false");
+          b.innerHTML = SCENES[key].label + " <span class=\"ev\">EV " + SCENES[key].ev + "</span>";
+          b.addEventListener("click", function(){
+            state.scene = key; render(); autosave();
+          });
+          box.appendChild(b);
+        });
+        var pb = $("presetChips");
+        PRESETS.forEach(function(p, i){
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "chip"; b.textContent = p.name;
+          b.addEventListener("click", function(){ applyPreset(i); showToast(p.name + " loaded"); });
+          pb.appendChild(b);
+        });
+      }
+      function changed(){ render(); autosave(); }
+      $("apSlider").addEventListener("input", function(){ state.apIdx = +this.value; changed(); });
+      $("shSlider").addEventListener("input", function(){ state.shIdx = +this.value; changed(); });
+      $("isoSlider").addEventListener("input", function(){ state.isoIdx = +this.value; changed(); });
+      $("keepBtn").addEventListener("click", function(){ addCombo(); });
+      $("comboName").addEventListener("keydown", function(e){ if (e.key === "Enter") addCombo(); });
+      $("saveBtn").addEventListener("click", doSave);
+      $("openBtn").addEventListener("click", doOpen);
+      $("resetBtn").addEventListener("click", resetAll);
+      $("fileInput").addEventListener("change", function(){
+        var f = this.files && this.files[0];
+        this.value = "";
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function(){
+          var data = null;
+          try { data = JSON.parse(String(reader.result)); } catch (e) { data = null; }
+          if (data && applyData(data)){ autosave(); showToast("Settings loaded"); }
+          else showToast("File rejected — current data kept");
+        };
+        reader.onerror = function(){ showToast("File rejected — current data kept"); };
+        reader.readAsText(f);
+      });
+
+      /* ===== Keyboard: one key, one function ===== */
+      document.addEventListener("keydown", function(e){
+        var t = e.target;
+        if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
+        var handled = true;
+        if (e.key === "ArrowLeft") state.shIdx = Math.max(0, state.shIdx - 1);        // shutter one stop slower
+        else if (e.key === "ArrowRight") state.shIdx = Math.min(17, state.shIdx + 1); // shutter one stop faster
+        else if (e.key === "ArrowUp") state.apIdx = Math.max(0, state.apIdx - 1);     // aperture one stop wider
+        else if (e.key === "ArrowDown") state.apIdx = Math.min(7, state.apIdx + 1);   // aperture one stop narrower
+        else if (e.key === "i" || e.key === "I") state.isoIdx = (state.isoIdx + 1) % ISOS.length; // ISO up, wraps
+        else if (e.key === "s" || e.key === "S") doSave();
+        else if (e.key === "o" || e.key === "O") doOpen();
+        else if (e.key === "r" || e.key === "R") resetAll();
+        else handled = false;
+        if (handled){
+          e.preventDefault();
+          if (e.key.indexOf("Arrow") === 0 || e.key === "i" || e.key === "I"){ syncSliders(); render(); autosave(); }
+        }
+      });
+
+      /* ===== Init: restore autosave if valid, else defaults ===== */
+      (function init(){
+        buildChips();
+        try {
+          var raw = localStorage.getItem(STORE_KEY);
+          if (raw) applyData(JSON.parse(raw));
+        } catch (e) { /* corrupt storage: fall through to defaults */ }
+        syncSliders(); renderKept(); render();
+        if (REDUCED){ birdX = 480; drawBird(); } // static bird at mid-sky
+        else requestAnimationFrame(birdLoop);
+      })();
+
+      /* ===== Test hooks ===== */
+      window.__exposureLab = {
+        state: state, SCENES: SCENES, APERTURES: APERTURES, SHUTTERS: SHUTTERS, ISOS: ISOS, PRESETS: PRESETS,
+        evAt100: evAt100, evCurrent: evCurrent, exposureError: exposureError, fmtShutter: fmtShutter,
+        verdictFor: verdictFor, dofLabel: dofLabel, motionLabel: motionLabel, grainLabel: grainLabel,
+        ghostCount: ghostCount, validateImport: validateImport, collectData: collectData, applyData: applyData,
+        applyPreset: applyPreset, render: render, drawBird: drawBird, addCombo: addCombo,
+        removeCombo: removeCombo, loadCombo: loadCombo, resetAll: resetAll
+      };
+    </script>
+  </body>
+</html>

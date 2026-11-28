@@ -1,0 +1,356 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Daily Build 2026-11-28 — Griddle</title>
+<style>
+:root{--bg:#f4f2ec;--panel:#fff;--ink:#1b1d22;--muted:#6b6f78;--line:#d9d6cd;--bold:#9a9690;--accent:#1f8a7a;--accent2:#e3a33a;--bad:#d6403f;--cell:#fbfaf7;--shadow:0 2px 12px rgba(0,0,0,.07)}
+:root[data-theme=dark]{--bg:#0f1115;--panel:#171a21;--ink:#e8e6e1;--muted:#8a8f9a;--line:#2a2e38;--bold:#4a505e;--accent:#3ec9b6;--accent2:#f0b24a;--bad:#ff6b6b;--cell:#1d2129;--shadow:0 2px 14px rgba(0,0,0,.4)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:hidden}
+.app{max-width:760px;margin:0 auto;padding:12px 16px 28px}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:30px;margin:0;letter-spacing:-.03em}
+h2{font-size:20px;margin:0 0 6px}
+.sub{color:var(--muted);font-size:14px}
+#timer{margin-left:auto;font-variant-numeric:tabular-nums}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.bar button{flex:1 1 auto}
+button{min-height:44px;min-width:44px;padding:0 14px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;box-shadow:var(--shadow);-webkit-tap-highlight-color:transparent}
+button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.warn{border-color:var(--accent2)}
+.board{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:auto;touch-action:none;max-height:72vh;box-shadow:var(--shadow);overscroll-behavior:contain}
+canvas{display:block;margin:0 auto}
+.status{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:14px;margin:8px 2px;min-height:22px;flex-wrap:wrap}
+.status .err{color:var(--bad)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.overlay.open{display:flex}
+.sheet{background:var(--panel);color:var(--ink);width:min(100%,560px);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:600px){.overlay{align-items:center}.sheet{border-radius:18px}}
+input[type=text],select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--accent)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+kbd{font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--bg)}
+.help li{margin:5px 0}.help p{color:var(--muted);font-size:14px}
+#nPrev{image-rendering:pixelated;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:8px}
+[hidden]{display:none!important}
+@media print{body *{visibility:hidden}.board,.board *{visibility:visible}.board{position:absolute;left:0;top:0;border:0;max-height:none;overflow:visible;box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>Griddle</h1><div class="sub" id="title"></div><div class="sub" id="timer">0:00</div></header>
+<div class="bar">
+  <button id="bFill" class="on">■ Fill</button><button id="bCross">✕ Cross</button>
+  <button id="bHint">Hint</button><button id="bCheck">Check</button><button id="bFix" hidden>Fix</button>
+  <button id="bUndo">Undo</button>
+</div>
+<div class="bar">
+  <button id="bNew">New…</button><button id="bEdit">Edit</button><button id="bReset">Reset</button><button id="bSave">Save</button><button id="bOpen">Open</button>
+  <button id="bPrint">Print</button><button id="bZoomOut" aria-label="Zoom out">−</button><button id="bZoomIn" aria-label="Zoom in">+</button>
+  <button id="bTheme" aria-label="Toggle theme">Theme</button><button id="bHelp" aria-label="Help">?</button>
+</div>
+<div class="board" id="board"><canvas id="cv"></canvas></div>
+<div class="status"><span id="msg"></span><span id="solv"></span></div>
+</div>
+
+<div class="overlay" id="newOv"><div class="sheet">
+  <h2>New puzzle</h2>
+  <label>Title</label><input type="text" id="nTitle" placeholder="Name it" maxlength="40">
+  <label>Size</label><select id="nSize"><option value="10">10 × 10</option><option value="15" selected>15 × 15</option><option value="20">20 × 20</option><option value="25">25 × 25</option><option value="30">30 × 30</option></select>
+  <label>Picture from…</label>
+  <div class="bar"><button id="nPhoto">📷 Photo</button><button id="nText">Aa Word</button><button id="nBlank">✎ Draw it</button><button id="nDemo">Cat</button></div>
+  <div id="nWordRow" hidden><label>Word to hide (short words read best)</label><input type="text" id="nWord" placeholder="HI" maxlength="12" autocapitalize="characters"></div>
+  <div id="nTune" hidden><label>Ink threshold</label><input type="range" id="nInk" min="-60" max="60" value="0"><button id="nInvert">Invert ink</button></div>
+  <canvas id="nPrev" width="15" height="15" hidden></canvas>
+  <div class="sub" id="nNote"></div>
+  <div class="bar"><button id="nGo" class="on">Make puzzle</button><button id="nClose">Cancel</button></div>
+</div></div>
+
+<div class="overlay" id="helpOv"><div class="sheet help">
+  <h2>Griddle</h2>
+  <p>Turn any photo, word or doodle into a nonogram that is guaranteed solvable by pure logic. Numbers give the runs of filled cells in each row and column. Fill the picture, then it reveals itself in colour.</p>
+  <p>Play: tap or drag to paint. One finger paints, two fingers pan and pinch‑zoom. <b>Hint</b> names a line whose clues force cells; tap it again to place them. <b>Check</b> flags mistakes. <b>Edit</b> lets you draw your own picture; <b>Fix</b> nudges the fewest pixels until the puzzle is solvable without guessing.</p>
+  <ul>
+    <li><kbd>F</kbd> fill tool · <kbd>X</kbd> cross tool · <kbd>H</kbd> hint · <kbd>C</kbd> check</li>
+    <li><kbd>Ctrl/⌘ Z</kbd> undo · <kbd>R</kbd> reset progress · <kbd>E</kbd> edit / play</li>
+    <li><kbd>N</kbd> new puzzle · <kbd>S</kbd> save · <kbd>O</kbd> open · <kbd>P</kbd> print</li>
+    <li><kbd>+</kbd> / <kbd>−</kbd> zoom · <kbd>T</kbd> theme · <kbd>Ctrl/⌘ /</kbd> or <kbd>?</kbd> this help · <kbd>Esc</kbd> close</li>
+  </ul>
+  <p>Save writes puzzle and progress to a JSON file; Open restores it. Save downloads when the file is opened directly (the artifact viewer blocks downloads). Nothing ever leaves your device.</p>
+  <div class="bar"><button id="hClose" class="on">Close</button></div>
+</div></div>
+<input type="file" id="fImg" accept="image/*" hidden><input type="file" id="fOpen" accept=".json,application/json" hidden>
+
+<script>
+// ---- logic ---- pure functions, no DOM (unit-tested with node)
+const U=0,F=1,E=2; // cell states: unknown, filled, empty(crossed)
+
+function cluesOf(bits,w,h){
+  const runs=(get,n)=>{const a=[];let k=0;for(let i=0;i<n;i++){if(get(i))k++;else if(k){a.push(k);k=0}}if(k)a.push(k);return a};
+  const rows=[],cols=[];
+  for(let r=0;r<h;r++)rows.push(runs(x=>bits[r*w+x],w));
+  for(let x=0;x<w;x++)cols.push(runs(r=>bits[r*w+x],h));
+  return{rows,cols};
+}
+
+// Deduce everything one line's clues force, given its current cells.
+// ok[i][j]: can clues[i..] be laid into cells[j..]? Then walk every
+// reachable, completable placement forward and record which cells can
+// be filled / empty. A cell with only one option is decided.
+function lineSolve(cells,clues){
+  const n=cells.length,k=clues.length,W=n+1,ok=new Uint8Array((k+1)*W);
+  const fits=(j,L)=>{if(j+L>n)return false;for(let t=j;t<j+L;t++)if(cells[t]===E)return false;return j+L===n||cells[j+L]!==F};
+  for(let j=n;j>=0;j--)ok[k*W+j]=j===n?1:(cells[j]!==F&&ok[k*W+j+1]?1:0);
+  for(let i=k-1;i>=0;i--)for(let j=n;j>=0;j--){
+    const L=clues[i];let v=j<n&&cells[j]!==F&&ok[i*W+j+1];
+    if(!v&&fits(j,L)&&ok[(i+1)*W+Math.min(j+L+1,n)])v=1;
+    ok[i*W+j]=v?1:0;
+  }
+  if(!ok[0])return null;
+  const canF=new Uint8Array(n),canE=new Uint8Array(n),reach=new Uint8Array((k+1)*W);reach[0]=1;
+  for(let j=0;j<n;j++)for(let i=0;i<=k;i++){
+    if(!reach[i*W+j])continue;
+    if(cells[j]!==F&&ok[i*W+j+1]){canE[j]=1;reach[i*W+j+1]=1}
+    if(i<k){const L=clues[i],nj=Math.min(j+L+1,n);
+      if(fits(j,L)&&ok[(i+1)*W+nj]){for(let t=j;t<j+L;t++)canF[t]=1;if(j+L<n)canE[j+L]=1;reach[(i+1)*W+nj]=1}}
+  }
+  const out=new Int8Array(n);
+  for(let j=0;j<n;j++){if(!canF[j]&&!canE[j])return null;out[j]=canF[j]&&!canE[j]?F:canE[j]&&!canF[j]?E:cells[j]}
+  return out;
+}
+
+// Line-by-line propagation until nothing changes. A grid with no U left
+// is uniquely solvable by pure logic. Returns null on contradiction.
+function propagate(w,h,rows,cols,start){
+  const g=start?Int8Array.from(start):new Int8Array(w*h),rd=new Uint8Array(h).fill(1),cd=new Uint8Array(w).fill(1);
+  for(let any=true;any;){any=false;
+    for(let r=0;r<h;r++){if(!rd[r])continue;rd[r]=0;const c=g.subarray(r*w,r*w+w),o=lineSolve(c,rows[r]);if(!o)return null;
+      for(let x=0;x<w;x++)if(o[x]!==c[x]){c[x]=o[x];cd[x]=1;any=true}}
+    for(let x=0;x<w;x++){if(!cd[x])continue;cd[x]=0;const c=new Int8Array(h);for(let r=0;r<h;r++)c[r]=g[r*w+x];const o=lineSolve(c,cols[x]);if(!o)return null;
+      for(let r=0;r<h;r++)if(o[r]!==c[r]){g[r*w+x]=o[r];rd[r]=1;any=true}}
+  }
+  return g;
+}
+
+// Make a picture fair: while logic stalls, flip the most ambiguous
+// undecided pixel (closest to the ink threshold) and try again.
+function repair(bits,w,h,lum,thr){
+  bits=Uint8Array.from(bits);const tried=new Set();let flips=0;
+  for(let it=0;it<800;it++){
+    const{rows,cols}=cluesOf(bits,w,h),g=propagate(w,h,rows,cols);
+    let best=-1,bs=Infinity,left=0;
+    for(let i=0;i<g.length;i++){if(g[i]!==U)continue;left++;
+      const s=(tried.has(i)?1e6:0)+(lum?Math.abs(lum[i]-thr):((i*2654435761)>>>0)%997);
+      if(s<bs){bs=s;best=i}}
+    if(!left)return{bits,flips};
+    tried.add(best);bits[best]^=1;flips++;
+  }
+  return{bits,flips,failed:true};
+}
+
+function otsu(v){
+  const hist=new Float64Array(256);for(const x of v)hist[Math.min(255,Math.max(0,x|0))]++;
+  let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];
+  let sb=0,wb=0,best=-1,bt=128;
+  for(let t=0;t<256;t++){wb+=hist[t];if(!wb)continue;const wf=v.length-wb;if(!wf)break;sb+=t*hist[t];
+    const d=sb/wb-(sum-sb)/wf,s=wb*wf*d*d;if(s>best){best=s;bt=t}}
+  return bt;
+}
+const DEMO=["..#.......#....","..##.....##....","..###...###....","..#########....","..##.###.##....","..#########....","..#.#####.#....","...#######.....","....#####......","...#######..#..","..#########.#..",".##########.#..",".###########...",".###########...","...#.....#....."];
+if(typeof module!=='undefined')module.exports={cluesOf,lineSolve,propagate,repair,otsu,DEMO,U,F,E};
+// ---- /logic ----
+
+if(typeof document!=='undefined')(()=>{
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d'),board=$('board');
+let P=null,G=null,mode='play',tool=F,cs=24,hist=[],hint=null,bad=null,solved=false,reveal=0,t0=null,elapsed=0,printing=false;
+
+const css=()=>getComputedStyle(document.documentElement),C=n=>printing?({'--panel':'#fff','--cell':'#fff','--ink':'#000','--line':'#999','--bold':'#000','--muted':'#333'})[n]||'#000':css().getPropertyValue(n).trim();
+const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+const msg=(t,err)=>{$('msg').textContent=t;$('msg').className=err?'err':''};
+
+function load(p,grid,opts={}){
+  P=p;Object.assign(P,cluesOf(P.bits,P.w,P.h));
+  G=grid?Int8Array.from(grid):new Int8Array(P.w*P.h);
+  mode=opts.mode||'play';hist=[];hint=null;bad=null;solved=false;reveal=0;elapsed=opts.elapsed||0;t0=null;
+  $('title').textContent=`${P.title||'Untitled'} · ${P.w}×${P.h}`;$('timer').textContent=fmt(elapsed);
+  setMode(mode);fit();draw();if(mode==='play')checkWin(true);
+}
+function setMode(m){
+  mode=m;const ed=m==='edit';
+  $('bFill').textContent=ed?'✎ Draw':'■ Fill';$('bCross').textContent=ed?'◻ Erase':'✕ Cross';
+  $('bHint').hidden=ed;$('bCheck').hidden=ed;$('bFix').hidden=!ed;$('bEdit').textContent=ed?'▶ Play':'Edit';
+  hist=[];hint=null;solvStatus();draw();
+}
+function setTool(t){tool=t;$('bFill').classList.toggle('on',t===F);$('bCross').classList.toggle('on',t===E)}
+
+// ---- geometry & drawing ----
+function metrics(){const mr=Math.max(1,...P.rows.map(a=>a.length)),mc=Math.max(1,...P.cols.map(a=>a.length)),cw=cs*.62;return{ox:Math.ceil(mr*cw+8),oy:Math.ceil(mc*cw+8),cw}}
+function fit(){const mr=Math.max(1,...P.rows.map(a=>a.length)),mc=Math.max(1,...P.cols.map(a=>a.length));
+  cs=Math.max(12,Math.min(44,Math.floor((board.clientWidth-12)/(P.w+mr*.62)),Math.floor((innerHeight*.72-12)/(P.h+mc*.62))))}
+function lineDone(cells,clue){const a=[];let k=0;for(const c of cells){if(c===F)k++;else if(k){a.push(k);k=0}}if(k)a.push(k);return a.length===clue.length&&a.every((v,i)=>v===clue[i])}
+function draw(){
+  if(!P)return;const{ox,oy,cw}=metrics(),w=P.w,h=P.h,W=ox+w*cs+2,H=oy+h*cs+2,dpr=printing?2:(devicePixelRatio||1);
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle=C('--panel');ctx.fillRect(0,0,W,H);
+  const ink=C('--ink'),edit=mode==='edit';
+  for(let r=0;r<h;r++)for(let x=0;x<w;x++){const i=r*w+x,px=ox+x*cs,py=oy+r*cs,v=edit?(P.bits[i]?F:U):G[i];
+    ctx.fillStyle=C('--cell');ctx.fillRect(px,py,cs,cs);
+    if(v===F){ctx.fillStyle=bad&&bad.has(i)?C('--bad'):ink;ctx.fillRect(px+.5,py+.5,cs-1,cs-1)}
+    if(reveal>0&&P.bits[i]){ctx.globalAlpha=reveal;ctx.fillStyle=P.colors?P.colors[i]:C('--accent');ctx.fillRect(px+.5,py+.5,cs-1,cs-1);ctx.globalAlpha=1}
+    if(v===E&&!printing){ctx.strokeStyle=bad&&bad.has(i)?C('--bad'):C('--muted');ctx.lineWidth=1.5;const m=cs*.3;ctx.beginPath();ctx.moveTo(px+m,py+m);ctx.lineTo(px+cs-m,py+cs-m);ctx.moveTo(px+cs-m,py+m);ctx.lineTo(px+m,py+cs-m);ctx.stroke()}
+  }
+  if(hint&&!printing){ctx.fillStyle=C('--accent2');ctx.globalAlpha=.28;
+    if(hint.kind==='row')ctx.fillRect(0,oy+hint.idx*cs,W,cs);else ctx.fillRect(ox+hint.idx*cs,0,cs,H);ctx.globalAlpha=1}
+  for(let x=0;x<=w;x++){const b=x%5===0;ctx.strokeStyle=b?C('--bold'):C('--line');ctx.lineWidth=b?1.5:1;const px=ox+x*cs+.5;ctx.beginPath();ctx.moveTo(px,b?4:oy);ctx.lineTo(px,oy+h*cs);ctx.stroke()}
+  for(let r=0;r<=h;r++){const b=r%5===0;ctx.strokeStyle=b?C('--bold'):C('--line');ctx.lineWidth=b?1.5:1;const py=oy+r*cs+.5;ctx.beginPath();ctx.moveTo(b?4:ox,py);ctx.lineTo(ox+w*cs,py);ctx.stroke()}
+  ctx.font=`600 ${Math.round(cs*.46)}px system-ui,sans-serif`;ctx.textBaseline='middle';
+  for(let r=0;r<h;r++){const done=!edit&&lineDone(G.subarray(r*w,r*w+w),P.rows[r]);ctx.fillStyle=done?C('--line'):ink;ctx.textAlign='right';
+    const a=P.rows[r].length?P.rows[r]:[0];a.forEach((n,k)=>ctx.fillText(n,ox-6-(a.length-1-k)*cw,oy+r*cs+cs/2+1))}
+  for(let x=0;x<w;x++){const col=new Int8Array(h);for(let r=0;r<h;r++)col[r]=G[r*w+x];const done=!edit&&lineDone(col,P.cols[x]);ctx.fillStyle=done?C('--line'):ink;ctx.textAlign='center';
+    const a=P.cols[x].length?P.cols[x]:[0];a.forEach((n,k)=>ctx.fillText(n,ox+x*cs+cs/2,oy-6-(a.length-1-k)*cw-cw*.4))}
+}
+function cellAt(e){const r=cv.getBoundingClientRect(),{ox,oy}=metrics(),x=Math.floor((e.clientX-r.left-ox)/cs),y=Math.floor((e.clientY-r.top-oy)/cs);return x<0||y<0||x>=P.w||y>=P.h?-1:y*P.w+x}
+
+// ---- pointer input: one finger paints, two fingers pan + pinch ----
+const ptrs=new Map();let stroke=null,pinch=null,raf=0;
+const redraw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+function paint(i){
+  if(mode==='edit'){P.bits[i]=stroke.val;return}
+  if(stroke.val===U){if(G[i]===stroke.from)G[i]=U}else G[i]=stroke.val;
+}
+cv.addEventListener('pointerdown',e=>{
+  if(!P||solved&&mode==='play')return;cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===1){const i=cellAt(e);if(i<0)return;hint=null;msg('');
+    const cur=mode==='edit'?P.bits[i]:G[i],val=mode==='edit'?(tool===F?(cur?0:1):0):(cur===tool?U:tool);
+    hist.push(Int8Array.from(mode==='edit'?P.bits:G));if(hist.length>200)hist.shift();
+    stroke={val,from:cur,touched:new Set([i])};paint(i);if(mode==='play'&&!t0)startTimer();redraw();
+  }else if(ptrs.size===2){if(stroke){const a=hist.pop();if(mode==='edit')P.bits.set(a);else G.set(a);stroke=null}
+    const[p,q]=[...ptrs.values()];pinch={d:Math.hypot(p.x-q.x,p.y-q.y),cs0:cs,x:(p.x+q.x)/2,y:(p.y+q.y)/2};redraw()}
+});
+cv.addEventListener('pointermove',e=>{
+  if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size===2){const[p,q]=[...ptrs.values()],d=Math.hypot(p.x-q.x,p.y-q.y),cx=(p.x+q.x)/2,cy=(p.y+q.y)/2;
+    const ncs=Math.max(12,Math.min(64,Math.round(pinch.cs0*d/pinch.d)));if(ncs!==cs){cs=ncs;redraw()}
+    board.scrollLeft-=cx-pinch.x;board.scrollTop-=cy-pinch.y;pinch.x=cx;pinch.y=cy;return}
+  if(stroke&&ptrs.size===1){const i=cellAt(e);if(i>=0&&!stroke.touched.has(i)){stroke.touched.add(i);paint(i);redraw()}}
+});
+const endPtr=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+  if(!ptrs.size&&stroke){stroke=null;if(mode==='edit'){Object.assign(P,cluesOf(P.bits,P.w,P.h));solvStatus();draw()}else checkWin()}};
+cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
+
+// ---- play helpers ----
+function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(startTimer.id);startTimer.id=setInterval(()=>{elapsed=Math.round((Date.now()-t0)/1000);$('timer').textContent=fmt(elapsed)},500)}
+function stopTimer(){clearInterval(startTimer.id);t0=null}
+function checkWin(quiet){
+  if(mode!=='play')return;for(let i=0;i<G.length;i++)if((G[i]===F)!==!!P.bits[i])return;
+  solved=true;stopTimer();hint=null;msg(quiet?'Solved.':`Solved in ${fmt(elapsed)} — ${P.title||'the picture'} revealed.`);
+  const s=performance.now(),anim=t=>{reveal=Math.min(1,(t-s)/900);draw();if(reveal<1)requestAnimationFrame(anim)};
+  requestAnimationFrame(anim);
+}
+function undo(){const a=hist.pop();if(!a)return;if(mode==='edit'){P.bits.set(a);Object.assign(P,cluesOf(P.bits,P.w,P.h));solvStatus()}else{G.set(a);solved=false;reveal=0}hint=null;draw()}
+function resetProgress(){if(mode!=='play')return;hist.push(Int8Array.from(G));G.fill(U);solved=false;reveal=0;hint=null;stopTimer();elapsed=0;$('timer').textContent='0:00';msg('Progress cleared.');draw()}
+function mistakes(){const s=new Set();for(let i=0;i<G.length;i++)if((G[i]===F&&!P.bits[i])||(G[i]===E&&P.bits[i]))s.add(i);return s}
+function doCheck(){if(mode!=='play')return;bad=mistakes();msg(bad.size?`${bad.size} mistake${bad.size>1?'s':''} marked in red.`:'Every mark so far is correct.',bad.size>0);draw();setTimeout(()=>{bad=null;draw()},2200)}
+function doHint(){
+  if(mode!=='play'||solved)return;
+  if(mistakes().size){msg('Something marked is wrong — tap Check.',true);return}
+  if(hint){hist.push(Int8Array.from(G));for(const[i,v]of hint.cells)G[i]=v;hint=null;if(!t0)startTimer();msg('');draw();checkWin();return}
+  const cand=[],w=P.w,h=P.h;
+  for(let r=0;r<h;r++){const c=G.subarray(r*w,r*w+w),o=lineSolve(c,P.rows[r]),cells=[];if(o)for(let x=0;x<w;x++)if(o[x]!==c[x])cells.push([r*w+x,o[x]]);if(cells.length)cand.push({kind:'row',idx:r,cells,clue:P.rows[r]})}
+  for(let x=0;x<w;x++){const c=new Int8Array(h);for(let r=0;r<h;r++)c[r]=G[r*w+x];const o=lineSolve(c,P.cols[x]),cells=[];if(o)for(let r=0;r<h;r++)if(o[r]!==c[r])cells.push([r*w+x,o[r]]);if(cells.length)cand.push({kind:'col',idx:x,cells,clue:P.cols[x]})}
+  if(!cand.length){msg('No single line can be advanced right now — think across lines.');return}
+  cand.sort((a,b)=>b.cells.length-a.cells.length);hint=cand[0];
+  msg(`${hint.kind==='row'?'Row':'Column'} ${hint.idx+1}: clues ${hint.clue.join(' ')||'0'} force ${hint.cells.length} cell${hint.cells.length>1?'s':''}. Tap Hint again to place them.`);draw();
+}
+function solvStatus(){const el=$('solv');if(mode!=='edit'){el.textContent='';return}
+  const g=propagate(P.w,P.h,P.rows,P.cols);let n=0;for(const v of g)if(v===U)n++;el.textContent=n?`⚠ ${n} cells can't be deduced — tap Fix`:'✓ Solvable by pure logic';$('bFix').classList.toggle('warn',n>0)}
+function doFix(){if(mode!=='edit')return;hist.push(Int8Array.from(P.bits));const r=repair(P.bits,P.w,P.h,null,0);P.bits.set(r.bits);Object.assign(P,cluesOf(P.bits,P.w,P.h));msg(r.flips?`Nudged ${r.flips} pixel${r.flips>1?'s':''}.`:'Already solvable.');solvStatus();draw()}
+function toggleEdit(){
+  if(mode==='edit'){if(!P.bits.some(b=>b)){msg('Draw something first.',true);return}
+    const g=propagate(P.w,P.h,P.rows,P.cols);if(g.some(v=>v===U)){msg('Some cells can\'t be deduced — tap Fix before playing.',true);return}
+    G=new Int8Array(P.w*P.h);solved=false;reveal=0;elapsed=0;stopTimer();$('timer').textContent='0:00';setMode('play');msg('Your puzzle is ready.')}
+  else{stopTimer();solved=false;reveal=0;setMode('edit');setTool(F);msg('Draw the picture; clues update live.')}
+}
+
+// ---- new puzzle generation ----
+let src=null,inv=false;const nv=id=>$(id);
+function size(){const n=+nv('nSize').value;let w=n,h=n;if(src&&src.kind==='text'){const L=(nv('nWord').value.trim()||'HI').length;w=Math.min(40,Math.max(n,Math.round(L*.72*n)))}return[w,h]}
+function genBits(){
+  const[w,h]=size();if(!src||src.kind==='blank')return{w,h,bits:new Uint8Array(w*h),colors:null,lum:null,thr:0};
+  const oc=document.createElement('canvas');oc.width=w;oc.height=h;const c=oc.getContext('2d',{willReadFrequently:true});
+  if(src.kind==='image'){const im=src.img,s=Math.max(w/im.width,h/im.height),dw=im.width*s,dh=im.height*s;c.fillStyle='#fff';c.fillRect(0,0,w,h);c.drawImage(im,(w-dw)/2,(h-dh)/2,dw,dh)}
+  else{const big=document.createElement('canvas'),S=16;big.width=w*S;big.height=h*S;const b=big.getContext('2d'),t=(nv('nWord').value.trim()||'HI').toUpperCase();
+    b.fillStyle='#fff';b.fillRect(0,0,big.width,big.height);let fs=h*S*.92;b.font=`900 ${fs}px system-ui,Helvetica,Arial,sans-serif`;const tw=b.measureText(t).width;if(tw>big.width*.94)fs*=big.width*.94/tw;
+    b.font=`900 ${fs}px system-ui,Helvetica,Arial,sans-serif`;b.fillStyle='#000';b.textAlign='center';b.textBaseline='middle';b.fillText(t,big.width/2,big.height/2+fs*.04);c.drawImage(big,0,0,w,h)}
+  const d=c.getImageData(0,0,w,h).data,lum=new Float32Array(w*h),colors=[];
+  for(let i=0;i<w*h;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2];lum[i]=.2126*r+.7152*g+.0722*b;colors.push(`rgb(${r},${g},${b})`)}
+  const thr=Math.max(1,Math.min(254,otsu(lum)+ +nv('nInk').value)),bits=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++)bits[i]=(inv?lum[i]>thr:lum[i]<thr)?1:0;
+  return{w,h,bits,colors:src.kind==='image'?colors:null,lum,thr};
+}
+function preview(){const pv=nv('nPrev');if(!src||src.kind==='blank'||src.kind==='demo'||(src.kind==='image'&&!src.img)){pv.hidden=true;nv('nNote').textContent=src&&src.kind==='image'?'Choose a photo to continue.':'';return}
+  const g=genBits();pv.hidden=false;pv.width=g.w;pv.height=g.h;const k=Math.min(8,Math.floor(240/g.w));pv.style.width=g.w*k+'px';pv.style.height=g.h*k+'px';
+  const c=pv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,g.w,g.h);c.fillStyle='#000';for(let i=0;i<g.bits.length;i++)if(g.bits[i])c.fillRect(i%g.w,Math.floor(i/g.w),1,1);
+  nv('nNote').textContent=`${g.w}×${g.h} · ${g.bits.reduce((a,b)=>a+b,0)} filled cells`}
+function pick(kind,img){src={kind,img};nv('nWordRow').hidden=kind!=='text';nv('nTune').hidden=kind!=='image';for(const id of['nPhoto','nText','nBlank','nDemo'])nv(id).classList.remove('on');
+  nv({image:'nPhoto',text:'nText',blank:'nBlank',demo:'nDemo'}[kind]).classList.add('on');nv('nPrev').hidden=true;nv('nNote').textContent='';}
+function openNew(){$('newOv').classList.add('open');if(!src)pick('text');nv('nTitle').value='';preview()}
+function makePuzzle(){
+  if(!src||(src.kind==='image'&&!src.img)){nv('nNote').textContent='Choose a photo to continue.';return}const title=nv('nTitle').value.trim();
+  if(src.kind==='demo'){load({w:15,h:15,bits:Uint8Array.from(DEMO.join('').split('').map(c=>c==='#'?1:0)),colors:null,title:title||'Cat'});}
+  else if(src.kind==='blank'){const[w,h]=size();load({w,h,bits:new Uint8Array(w*h),colors:null,title:title||'My puzzle'},null,{mode:'edit'});msg('Draw the picture; clues update live.')}
+  else{const g=genBits(),r=repair(g.bits,g.w,g.h,g.lum,g.thr);
+    load({w:g.w,h:g.h,bits:r.bits,colors:g.colors,title:title||(src.kind==='text'?'Hidden word':'Photo')});
+    msg(r.failed?'Could not make this fully deducible — try another threshold.':`Ready. ${r.flips?`Nudged ${r.flips} pixel${r.flips>1?'s':''} so it is solvable by pure logic.`:'Solvable by pure logic as-is.'}`,r.failed)}
+  $('newOv').classList.remove('open');
+}
+nv('nPhoto').onclick=()=>{pick('image',src&&src.img);preview();$('fImg').click()};nv('nText').onclick=()=>{pick('text');preview()};nv('nBlank').onclick=()=>pick('blank');nv('nDemo').onclick=()=>pick('demo');
+nv('nWord').oninput=preview;nv('nSize').onchange=preview;nv('nInk').oninput=preview;nv('nInvert').onclick=()=>{inv=!inv;nv('nInvert').classList.toggle('on',inv);preview()};
+$('fImg').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{pick('image',img);preview();URL.revokeObjectURL(img.src)};img.onerror=()=>{nv('nNote').textContent='Could not read that image.'};img.src=URL.createObjectURL(f);e.target.value=''};
+nv('nGo').onclick=makePuzzle;nv('nClose').onclick=()=>$('newOv').classList.remove('open');
+
+// ---- save / open ----
+const ymd=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+function save(){if(!P)return;const data={app:'Griddle',version:1,saved:new Date().toISOString(),w:P.w,h:P.h,title:P.title,bits:Array.from(P.bits).join(''),colors:P.colors,grid:Array.from(G).join(''),mode,elapsed,theme:document.documentElement.dataset.theme};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download=`griddle-${ymd()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);msg('Saved puzzle and progress.')}
+function openFile(file){const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);
+    if(d.app!=='Griddle'||d.version!==1)throw new Error('That file is not a Griddle save (expected app "Griddle", version 1).');
+    if(!(d.w>0&&d.h>0&&typeof d.bits==='string'&&d.bits.length===d.w*d.h))throw new Error('Griddle save is damaged: grid size does not match.');
+    load({w:d.w,h:d.h,bits:Uint8Array.from(d.bits,c=>+c),colors:Array.isArray(d.colors)?d.colors:null,title:d.title||''},typeof d.grid==='string'&&d.grid.length===d.w*d.h?Int8Array.from(d.grid,c=>+c):null,{mode:d.mode==='edit'?'edit':'play',elapsed:d.elapsed|0});
+    msg(`Opened "${P.title||'Untitled'}".`)}catch(err){msg(err.message,true)}};rd.readAsText(file)}
+$('fOpen').onchange=e=>{if(e.target.files[0])openFile(e.target.files[0]);e.target.value=''};
+
+// ---- chrome ----
+function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('griddle-theme',t)}catch(e){}draw()}
+const toggleTheme=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+const toggleHelp=()=>$('helpOv').classList.toggle('open');
+const closeAll=()=>{$('helpOv').classList.remove('open');$('newOv').classList.remove('open')};
+const zoom=d=>{cs=Math.max(12,Math.min(64,cs+d));draw()};
+$('bFill').onclick=()=>setTool(F);$('bCross').onclick=()=>setTool(E);$('bHint').onclick=doHint;$('bCheck').onclick=doCheck;$('bFix').onclick=doFix;
+$('bUndo').onclick=undo;$('bReset').onclick=resetProgress;$('bNew').onclick=openNew;$('bEdit').onclick=toggleEdit;$('bSave').onclick=save;$('bOpen').onclick=()=>$('fOpen').click();
+$('bPrint').onclick=()=>print();$('bZoomIn').onclick=()=>zoom(4);$('bZoomOut').onclick=()=>zoom(-4);$('bTheme').onclick=toggleTheme;$('bHelp').onclick=toggleHelp;$('hClose').onclick=toggleHelp;
+for(const ov of['helpOv','newOv'])$(ov).addEventListener('click',e=>{if(e.target.id===ov)$(ov).classList.remove('open')});
+addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea,select,[contenteditable]'))return;const m=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+  if(m&&e.key==='/'){toggleHelp();e.preventDefault();return}
+  if(m&&k==='z'){undo();e.preventDefault();return}
+  if(m||e.altKey)return;if(e.key==='Escape'){closeAll();return}
+  const map={f:()=>setTool(F),x:()=>setTool(E),h:doHint,c:doCheck,n:openNew,e:toggleEdit,s:save,o:()=>$('fOpen').click(),p:()=>print(),t:toggleTheme,r:resetProgress,'+':()=>zoom(4),'=':()=>zoom(4),'-':()=>zoom(-4),'?':toggleHelp};
+  if(map[k]){map[k]();e.preventDefault()}
+});
+let pcs=0;addEventListener('beforeprint',()=>{printing=true;pcs=cs;cs=26;draw()});addEventListener('afterprint',()=>{printing=false;cs=pcs;draw()});
+addEventListener('resize',()=>{if(P){fit();draw()}});
+let t=null;try{t=localStorage.getItem('griddle-theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+load({w:15,h:15,bits:Uint8Array.from(DEMO.join('').split('').map(c=>c==='#'?1:0)),colors:null,title:'Cat'});
+msg('Tap or drag to fill. Ctrl/⌘ + / for help.');
+window.griddle={get puzzle(){return P},get grid(){return G},get cellSize(){return cs},metrics}; // read-only peek for tests & tinkering
+})();
+</script>
+</body>
+</html>
+
+</body></html>

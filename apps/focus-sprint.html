@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Empty inline icon: stops the browser fetching /favicon.ico. -->
+    <link rel="icon" href="data:," />
+    <title>Focus Sprint</title>
+    <style>
+      /* ---------- Palette & base ---------- */
+      :root {
+        --green: #1e4d3b;
+        --parchment: #f4efe4;
+        --orange: #d95d28;
+        --amber: #e8a33d;
+        --ink: #1c2b24;
+        --bg: #f4efe4;
+        --card: #ffffff;
+        --text: #1c2b24;
+        --muted: #5c6f66;
+        --line: #ddd2ba;
+        --track: #e9e1cb;
+        --green-text: #1e4d3b;
+        --amber-text: #96650a;
+        --chip-bg: #f1ebda;
+        --btn-bg: #f1ebda;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101c16;
+          --card: #1c2b24;
+          --text: #f4efe4;
+          --muted: #a9bcb1;
+          --line: #33503f;
+          --track: #2a4436;
+          --green-text: #6fc79c;
+          --amber-text: #e8a33d;
+          --chip-bg: #24382d;
+          --btn-bg: #24382d;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        line-height: 1.45;
+      }
+      .wrap { max-width: 640px; margin: 0 auto; padding: 16px 14px 40px; }
+      h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--green-text); letter-spacing: .01em; }
+      button { font: inherit; cursor: pointer; color: inherit; }
+      button:focus-visible, input:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+      button:disabled { opacity: .45; cursor: not-allowed; }
+
+      /* ---------- Buttons ---------- */
+      .btn {
+        min-height: 44px; padding: 8px 16px; border-radius: 10px;
+        border: 1px solid var(--line); background: var(--btn-bg); font-weight: 600;
+      }
+      .btn.primary { background: var(--green); border-color: var(--green); color: #f4efe4; }
+      .btn.ghost { background: transparent; }
+      .btn.small { min-height: 44px; padding: 6px 12px; font-size: .88rem; border-radius: 8px; }
+      .btn.armed { background: var(--orange); border-color: var(--orange); color: #fff; }
+
+      /* ---------- Toolbar ---------- */
+      .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+      .toolbar .spacer { flex: 1; }
+
+      /* ---------- Cards ---------- */
+      .card {
+        background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+        padding: 18px; margin-bottom: 14px;
+      }
+      .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+      .card-head h2 { margin: 0; }
+      .empty { color: var(--muted); margin: 8px 0 2px; }
+
+      /* ---------- Timer ---------- */
+      .timer-card { text-align: center; }
+      .phase-label { font-size: 1rem; font-weight: 800; letter-spacing: .18em; margin-bottom: 6px; }
+      .timer-card[data-phase="focus"] .phase-label { color: var(--orange); }
+      .timer-card[data-phase="short"] .phase-label { color: var(--green-text); }
+      .timer-card[data-phase="long"] .phase-label { color: var(--amber-text); }
+      .ring-wrap { position: relative; width: min(260px, 72vw); margin: 0 auto; }
+      .ring-wrap svg { display: block; width: 100%; height: auto; }
+      .ring-track { fill: none; stroke: var(--track); stroke-width: 14; }
+      .ring-prog {
+        fill: none; stroke-width: 14; stroke-linecap: round;
+        transform: rotate(-90deg); transform-origin: 130px 130px;
+      }
+      .timer-card[data-phase="focus"] .ring-prog { stroke: var(--orange); }
+      .timer-card[data-phase="short"] .ring-prog { stroke: var(--green); }
+      @media (prefers-color-scheme: dark) {
+        .timer-card[data-phase="short"] .ring-prog { stroke: #57b287; }
+      }
+      .timer-card[data-phase="long"] .ring-prog { stroke: var(--amber); }
+      @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.018); } }
+      .ring-wrap.running { animation: pulse 2.4s ease-in-out infinite; }
+      .ring-center {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      }
+      .time { font-size: 3.2rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+      .dots { display: flex; gap: 8px; justify-content: center; margin: 12px 0 4px; }
+      .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--orange); }
+      .dot.filled { background: var(--orange); }
+      .now-text {
+        color: var(--muted); font-size: .95rem; margin: 6px auto 14px; max-width: 92%;
+      }
+      .now-text strong { color: var(--text); }
+      .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+      .controls .primary { min-width: 132px; }
+      .distract { width: 100%; margin-top: 12px; border-style: dashed; color: var(--amber-text); background: transparent; }
+
+      /* ---------- Duration chips ---------- */
+      .chip-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; flex-wrap: wrap; }
+      .chip-row + .chip-row { border-top: 1px solid var(--line); }
+      .chip-label { width: 86px; font-weight: 600; color: var(--muted); font-size: .92rem; }
+      .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+      .chip {
+        min-height: 44px; padding: 8px 14px; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--chip-bg); font-weight: 600;
+      }
+      .chip.selected { background: var(--green); border-color: var(--green); color: #f4efe4; }
+
+      /* ---------- Stats strip ---------- */
+      .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+      .stat {
+        background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+        padding: 12px 6px; text-align: center;
+      }
+      .stat-num { font-size: 1.5rem; font-weight: 700; color: var(--green-text); font-variant-numeric: tabular-nums; }
+      .stat-label { font-size: .74rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-top: 2px; }
+
+      /* ---------- Task queue ---------- */
+      .add-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+      .add-form input[type="text"] {
+        flex: 1 1 180px; min-height: 44px; padding: 8px 12px; font: inherit;
+        border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text);
+      }
+      .stepper { display: flex; align-items: center; gap: 2px; }
+      .stepper button {
+        width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line);
+        background: var(--btn-bg); font-size: 1.2rem; font-weight: 700; line-height: 1;
+      }
+      .stepper .est-val { min-width: 58px; text-align: center; font-size: .9rem; color: var(--muted); }
+      .stepper .est-val b { color: var(--text); font-size: 1.05rem; }
+      .task-list { list-style: none; margin: 10px 0 0; padding: 0; }
+      .task { padding: 12px 0; border-top: 1px solid var(--line); }
+      .task-name { font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; word-break: break-word; }
+      .task.done .task-name span:first-child { text-decoration: line-through; color: var(--muted); }
+      .badge {
+        background: var(--amber); color: #1c2b24; font-size: .68rem; font-weight: 800;
+        letter-spacing: .08em; padding: 2px 7px; border-radius: 999px;
+      }
+      .pips { display: flex; align-items: center; gap: 5px; margin: 7px 0 9px; }
+      .pip { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--orange); }
+      .pip.filled { background: var(--orange); }
+      .pip-count { margin-left: 5px; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+      .task-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+      /* ---------- Log ---------- */
+      .log-list { list-style: none; margin: 6px 0 0; padding: 0; }
+      .log-item { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); align-items: baseline; }
+      .log-time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .88rem; flex: 0 0 44px; }
+      .log-item.distraction { color: var(--amber-text); }
+
+      .keys-hint { text-align: center; color: var(--muted); font-size: .82rem; margin: 4px 0 0; }
+
+      /* ---------- Toast ---------- */
+      .toast {
+        position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(16px);
+        background: var(--ink); color: var(--parchment); padding: 12px 18px; border-radius: 10px;
+        font-size: .92rem; max-width: min(92vw, 480px); text-align: center;
+        opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease;
+        box-shadow: 0 6px 24px rgba(0,0,0,.25); z-index: 10;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+      @media (prefers-reduced-motion: reduce) {
+        .ring-wrap.running { animation: none; }
+        .toast { transition: none; }
+      }
+      @media (max-width: 380px) {
+        .time { font-size: 2.7rem; }
+        .stat-num { font-size: 1.25rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+
+      <!-- Toolbar: sound toggle + file save/open -->
+      <div class="toolbar">
+        <button id="soundBtn" class="btn ghost" type="button" aria-pressed="true">Sound on</button>
+        <span class="spacer"></span>
+        <button id="saveBtn" class="btn ghost" type="button">Save</button>
+        <button id="openBtn" class="btn ghost" type="button">Open</button>
+        <input id="fileInput" type="file" accept=".json,application/json" hidden />
+      </div>
+
+      <!-- Timer card: ring, phase, cycle dots, controls -->
+      <section class="card timer-card" id="timerCard" data-phase="focus" aria-label="Timer">
+        <div class="phase-label" id="phaseLabel">FOCUS</div>
+        <div class="ring-wrap" id="ringWrap">
+          <svg viewBox="0 0 260 260" role="img" aria-label="Phase progress ring">
+            <circle class="ring-track" cx="130" cy="130" r="110"></circle>
+            <circle class="ring-prog" id="ringProg" cx="130" cy="130" r="110"></circle>
+          </svg>
+          <div class="ring-center"><div class="time" id="timeText">25:00</div></div>
+        </div>
+        <div class="dots" id="dots" aria-label="Focus sprints completed in this cycle"></div>
+        <p class="now-text" id="nowText"></p>
+        <div class="controls">
+          <button id="startBtn" class="btn primary" type="button">Start focus</button>
+          <button id="skipBtn" class="btn" type="button">Skip phase</button>
+          <button id="resetBtn" class="btn" type="button">Reset</button>
+        </div>
+        <button id="distractBtn" class="btn distract" type="button" disabled>Got distracted — log it</button>
+      </section>
+
+      <!-- Duration chips -->
+      <section class="card" aria-label="Phase lengths">
+        <h2>Phase lengths</h2>
+        <div class="chip-row"><span class="chip-label">Focus</span><div class="chips" data-kind="focus"></div></div>
+        <div class="chip-row"><span class="chip-label">Short break</span><div class="chips" data-kind="short"></div></div>
+        <div class="chip-row"><span class="chip-label">Long break</span><div class="chips" data-kind="long"></div></div>
+      </section>
+
+      <!-- Stats strip -->
+      <section class="stats" aria-label="Today's stats">
+        <div class="stat"><div class="stat-num" id="statMinutes">0</div><div class="stat-label">Focus min</div></div>
+        <div class="stat"><div class="stat-num" id="statSprints">0</div><div class="stat-label">Sprints</div></div>
+        <div class="stat"><div class="stat-num" id="statTasks">0</div><div class="stat-label">Tasks done</div></div>
+        <div class="stat"><div class="stat-num" id="statDistractions">0</div><div class="stat-label">Distractions</div></div>
+      </section>
+
+      <!-- Task queue -->
+      <section class="card" aria-label="Task queue">
+        <h2>Task queue</h2>
+        <form class="add-form" id="addForm">
+          <input type="text" id="taskName" maxlength="80" placeholder="Task name" autocomplete="off" />
+          <div class="stepper" aria-label="Estimated sprints">
+            <button type="button" id="estMinus" aria-label="Fewer estimated sprints">−</button>
+            <span class="est-val"><b id="estVal">1</b> <span id="estWord">sprint</span></span>
+            <button type="button" id="estPlus" aria-label="More estimated sprints">+</button>
+          </div>
+          <button class="btn primary" type="submit">Add task</button>
+        </form>
+        <ul class="task-list" id="taskList"></ul>
+        <p class="empty" id="taskEmpty" hidden>Queue is empty — add a task above and it becomes the current one.</p>
+      </section>
+
+      <!-- Today's log -->
+      <section class="card" aria-label="Today's log">
+        <div class="card-head">
+          <h2>Today's log</h2>
+          <button id="clearLogBtn" class="btn ghost small" type="button">Clear log</button>
+        </div>
+        <ul class="log-list" id="logList"></ul>
+        <p class="empty" id="logEmpty">No sprints yet — press Start focus and the first one lands here.</p>
+      </section>
+
+      <p class="keys-hint">Keyboard: Space start/pause · N skip phase · D log distraction · S save · O open</p>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      'use strict';
+
+      /* ---------- Constants & helpers ---------- */
+      var CHIPS = { focus: [15, 25, 45, 50], short: [3, 5, 10], long: [15, 20, 30] };
+      var PHASES = ['focus', 'short', 'long'];
+      var PHASE_LABEL = { focus: 'FOCUS', short: 'SHORT BREAK', long: 'LONG BREAK' };
+      var LS_KEY = 'focus-sprint-v1';
+      var RING_C = 2 * Math.PI * 110; // ring circumference for r=110
+
+      function $(id) { return document.getElementById(id); }
+      function pad2(n) { return String(n).padStart(2, '0'); }
+      function todayStr() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+      function nowTime() { var d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+      function uid() { return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+      /* ---------- State: sample, validation, storage ---------- */
+      function sampleState() {
+        return {
+          version: 1,
+          durations: { focus: 25, short: 5, long: 15 },
+          sound: true,
+          tasks: [
+            { id: uid(), name: 'Draft follow-up email', est: 2, done: 0, completed: false },
+            { id: uid(), name: 'Review redlines', est: 3, done: 0, completed: false },
+            { id: uid(), name: 'Prep Monday standup notes', est: 1, done: 0, completed: false }
+          ],
+          log: [],
+          stats: { focusMinutes: 0, sprints: 0, tasksDone: 0, distractions: 0 },
+          cycle: 0, phase: 'focus', day: todayStr()
+        };
+      }
+
+      function isObj(x) { return x !== null && typeof x === 'object' && !Array.isArray(x); }
+
+      // Full validation: returns a clean state built from known fields, or null.
+      function validState(raw) {
+        if (!isObj(raw) || raw.version !== 1) return null;
+        if (!isObj(raw.durations)) return null;
+        for (var i = 0; i < PHASES.length; i++) {
+          if (CHIPS[PHASES[i]].indexOf(raw.durations[PHASES[i]]) === -1) return null;
+        }
+        if (typeof raw.sound !== 'boolean') return null;
+        if (!Array.isArray(raw.tasks) || raw.tasks.length > 50) return null;
+        for (var t = 0; t < raw.tasks.length; t++) {
+          var task = raw.tasks[t];
+          if (!isObj(task)) return null;
+          if (typeof task.id !== 'string' || !task.id) return null;
+          if (typeof task.name !== 'string' || !task.name || task.name.length > 80) return null;
+          if (!Number.isInteger(task.est) || task.est < 1 || task.est > 8) return null;
+          if (!Number.isInteger(task.done) || task.done < 0 || task.done > task.est) return null;
+          if (typeof task.completed !== 'boolean') return null;
+        }
+        if (!Array.isArray(raw.log) || raw.log.length > 200) return null;
+        for (var l = 0; l < raw.log.length; l++) {
+          var e = raw.log[l];
+          if (!isObj(e)) return null;
+          if (e.kind !== 'session' && e.kind !== 'distraction') return null;
+          if (typeof e.time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(e.time)) return null;
+          if (typeof e.text !== 'string' || !e.text || e.text.length > 200) return null;
+        }
+        if (!isObj(raw.stats)) return null;
+        var statKeys = ['focusMinutes', 'sprints', 'tasksDone', 'distractions'];
+        for (var s = 0; s < statKeys.length; s++) {
+          var v = raw.stats[statKeys[s]];
+          if (typeof v !== 'number' || !isFinite(v) || v < 0) return null;
+        }
+        if (!Number.isInteger(raw.cycle) || raw.cycle < 0 || raw.cycle > 3) return null;
+        if (PHASES.indexOf(raw.phase) === -1) return null;
+        if (typeof raw.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw.day)) return null;
+        return {
+          version: 1,
+          durations: { focus: raw.durations.focus, short: raw.durations.short, long: raw.durations.long },
+          sound: raw.sound,
+          tasks: raw.tasks.map(function (x) { return { id: x.id, name: x.name, est: x.est, done: x.done, completed: x.completed }; }),
+          log: raw.log.map(function (x) { return { kind: x.kind, time: x.time, text: x.text }; }),
+          stats: { focusMinutes: raw.stats.focusMinutes, sprints: raw.stats.sprints, tasksDone: raw.stats.tasksDone, distractions: raw.stats.distractions },
+          cycle: raw.cycle, phase: raw.phase, day: raw.day
+        };
+      }
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(LS_KEY);
+          if (raw) {
+            var v = validState(JSON.parse(raw));
+            if (v) return v;
+          }
+        } catch (err) { /* corrupt storage falls through to the sample state */ }
+        return sampleState();
+      }
+
+      // New calendar day: stats and log reset, tasks (and settings) are kept.
+      function rolloverIfNewDay() {
+        if (state.day !== todayStr()) {
+          state.day = todayStr();
+          state.stats = { focusMinutes: 0, sprints: 0, tasksDone: 0, distractions: 0 };
+          state.log = [];
+        }
+      }
+
+      function persist() {
+        try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (err) { /* storage unavailable */ }
+      }
+
+      var state = loadState();
+      rolloverIfNewDay();
+
+      /* ---------- Timer engine (Date.now-based end time, 250 ms tick) ---------- */
+      var timer = { running: false, endAt: 0, remainingMs: 0 };
+      function phaseMs(phase) { return state.durations[phase] * 60000; }
+      function setPhase(phase) {
+        state.phase = phase;
+        timer.running = false;
+        timer.remainingMs = phaseMs(phase);
+      }
+      function currentTask() {
+        for (var i = 0; i < state.tasks.length; i++) {
+          if (!state.tasks[i].completed) return state.tasks[i];
+        }
+        return null;
+      }
+      function addLog(kind, text) {
+        state.log.unshift({ kind: kind, time: nowTime(), text: text });
+        if (state.log.length > 200) state.log.length = 200;
+      }
+
+      function finishPhase() {
+        timer.running = false;
+        if (state.phase === 'focus') {
+          var mins = state.durations.focus;
+          state.stats.focusMinutes += mins;
+          state.stats.sprints += 1;
+          var task = currentTask();
+          var text = 'Focus sprint (' + mins + ' min)';
+          if (task) {
+            task.done = Math.min(task.est, task.done + 1);
+            text = 'Focus sprint · ' + task.name + ' (' + mins + ' min)';
+            if (task.done >= task.est && !task.completed) {
+              task.completed = true;
+              state.stats.tasksDone += 1;
+            }
+          }
+          addLog('session', text);
+          state.cycle += 1;
+          if (state.cycle >= 4) { state.cycle = 0; setPhase('long'); }
+          else setPhase('short');
+        } else {
+          setPhase('focus');
+        }
+        chime();
+        persist();
+        render();
+      }
+
+      function toggleTimer() {
+        if (timer.running) {
+          timer.remainingMs = Math.max(0, timer.endAt - Date.now());
+          timer.running = false;
+        } else {
+          if (timer.remainingMs <= 0) timer.remainingMs = phaseMs(state.phase);
+          ensureAudio();
+          timer.endAt = Date.now() + timer.remainingMs;
+          timer.running = true;
+        }
+        render();
+      }
+
+      function skipPhase() {
+        if (state.phase === 'focus') setPhase('short');
+        else setPhase('focus');
+        persist();
+        render();
+      }
+
+      function resetTimer() {
+        timer.running = false;
+        timer.remainingMs = phaseMs(state.phase);
+        render();
+      }
+
+      function tick() {
+        if (state.day !== todayStr()) { rolloverIfNewDay(); persist(); render(); }
+        if (timer.running) {
+          timer.remainingMs = timer.endAt - Date.now();
+          if (timer.remainingMs <= 0) { finishPhase(); return; }
+        }
+        updateDisplay();
+      }
+
+      /* ---------- Chime (Web Audio synthesis, no audio files) ---------- */
+      var audioCtx = null;
+      function ensureAudio() {
+        try {
+          if (!audioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (err) { /* audio unavailable */ }
+      }
+      function chime() {
+        if (!state.sound) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        var t0 = audioCtx.currentTime;
+        var notes = [[659.25, 0], [987.77, 0.22]]; // soft two-note: E5 then B5
+        notes.forEach(function (n) {
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = n[0];
+          gain.gain.setValueAtTime(0.0001, t0 + n[1]);
+          gain.gain.exponentialRampToValueAtTime(0.15, t0 + n[1] + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + 0.7);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0 + n[1]);
+          osc.stop(t0 + n[1] + 0.75);
+        });
+      }
+
+      /* ---------- Rendering ---------- */
+      var timerCard = $('timerCard'), phaseLabel = $('phaseLabel'), ringWrap = $('ringWrap'),
+          ringProg = $('ringProg'), timeText = $('timeText'), dotsEl = $('dots'),
+          nowText = $('nowText'), startBtn = $('startBtn'), distractBtn = $('distractBtn'),
+          soundBtn = $('soundBtn'), taskList = $('taskList'), taskEmpty = $('taskEmpty'),
+          logList = $('logList'), logEmpty = $('logEmpty'), clearLogBtn = $('clearLogBtn'),
+          toastEl = $('toast');
+      ringProg.style.strokeDasharray = RING_C.toFixed(1);
+
+      function updateDisplay() {
+        var total = phaseMs(state.phase);
+        var remain = Math.max(0, timer.remainingMs);
+        var secs = Math.ceil(remain / 1000);
+        timeText.textContent = pad2(Math.floor(secs / 60)) + ':' + pad2(secs % 60);
+        ringProg.style.strokeDashoffset = (RING_C * (1 - (total > 0 ? remain / total : 0))).toFixed(1);
+        distractBtn.disabled = !(timer.running && state.phase === 'focus');
+        ringWrap.classList.toggle('running', timer.running);
+      }
+
+      function render() {
+        timerCard.dataset.phase = state.phase;
+        phaseLabel.textContent = PHASE_LABEL[state.phase];
+        startBtn.textContent = timer.running ? 'Pause'
+          : (timer.remainingMs < phaseMs(state.phase) ? 'Resume'
+          : (state.phase === 'focus' ? 'Start focus' : 'Start break'));
+        var t = currentTask();
+        if (t) {
+          nowText.innerHTML = 'Now: <strong></strong> · ' + t.done + '/' + t.est + ' sprints';
+          nowText.querySelector('strong').textContent = t.name;
+        } else {
+          nowText.textContent = 'No current task — the queue below is all done.';
+        }
+        var filled = state.phase === 'long' ? 4 : state.cycle;
+        dotsEl.innerHTML = '';
+        for (var i = 0; i < 4; i++) {
+          var d = document.createElement('span');
+          d.className = 'dot' + (i < filled ? ' filled' : '');
+          dotsEl.appendChild(d);
+        }
+        soundBtn.textContent = state.sound ? 'Sound on' : 'Sound off';
+        soundBtn.setAttribute('aria-pressed', String(state.sound));
+        renderChips();
+        renderStats();
+        renderTasks();
+        renderLog();
+        updateDisplay();
+      }
+
+      function renderChips() {
+        var chips = document.querySelectorAll('.chip');
+        for (var i = 0; i < chips.length; i++) {
+          var on = state.durations[chips[i].dataset.kind] === Number(chips[i].dataset.value);
+          chips[i].classList.toggle('selected', on);
+        }
+      }
+
+      function renderStats() {
+        $('statMinutes').textContent = state.stats.focusMinutes;
+        $('statSprints').textContent = state.stats.sprints;
+        $('statTasks').textContent = state.stats.tasksDone;
+        $('statDistractions').textContent = state.stats.distractions;
+      }
+
+      var armedDeleteId = null, armedTimer = null;
+      function actionBtn(label, fn) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn small';
+        b.textContent = label;
+        b.addEventListener('click', fn);
+        return b;
+      }
+
+      function renderTasks() {
+        taskList.innerHTML = '';
+        var cur = currentTask();
+        state.tasks.forEach(function (task) {
+          var li = document.createElement('li');
+          li.className = 'task' + (task.completed ? ' done' : '');
+          var nameRow = document.createElement('div');
+          nameRow.className = 'task-name';
+          var nameSpan = document.createElement('span');
+          nameSpan.textContent = task.name;
+          nameRow.appendChild(nameSpan);
+          if (cur && task.id === cur.id) {
+            var badge = document.createElement('span');
+            badge.className = 'badge';
+            badge.textContent = 'NOW';
+            nameRow.appendChild(badge);
+          }
+          var pips = document.createElement('div');
+          pips.className = 'pips';
+          for (var i = 0; i < task.est; i++) {
+            var p = document.createElement('span');
+            p.className = 'pip' + (i < task.done ? ' filled' : '');
+            pips.appendChild(p);
+          }
+          var count = document.createElement('span');
+          count.className = 'pip-count';
+          count.textContent = task.done + '/' + task.est;
+          pips.appendChild(count);
+          var actions = document.createElement('div');
+          actions.className = 'task-actions';
+          if (!task.completed && !(cur && task.id === cur.id)) {
+            actions.appendChild(actionBtn('Make current', function () { makeCurrent(task.id); }));
+          }
+          actions.appendChild(actionBtn(task.completed ? 'Reopen' : 'Mark done', function () { toggleTaskDone(task.id); }));
+          var del = actionBtn(armedDeleteId === task.id ? 'Sure?' : 'Delete', function () { deleteTask(task.id); });
+          if (armedDeleteId === task.id) del.classList.add('armed');
+          actions.appendChild(del);
+          li.appendChild(nameRow);
+          li.appendChild(pips);
+          li.appendChild(actions);
+          taskList.appendChild(li);
+        });
+        taskEmpty.hidden = state.tasks.length > 0;
+      }
+
+      function renderLog() {
+        logList.innerHTML = '';
+        state.log.forEach(function (e) {
+          var li = document.createElement('li');
+          li.className = 'log-item ' + e.kind;
+          var time = document.createElement('span');
+          time.className = 'log-time';
+          time.textContent = e.time;
+          var txt = document.createElement('span');
+          txt.textContent = e.text;
+          li.appendChild(time);
+          li.appendChild(txt);
+          logList.appendChild(li);
+        });
+        logEmpty.hidden = state.log.length > 0;
+        clearLogBtn.disabled = state.log.length === 0;
+      }
+
+      /* ---------- Task & log actions ---------- */
+      function makeCurrent(id) {
+        var i = state.tasks.findIndex(function (t) { return t.id === id; });
+        if (i <= 0) return;
+        var task = state.tasks.splice(i, 1)[0];
+        state.tasks.unshift(task);
+        persist();
+        render();
+      }
+
+      function toggleTaskDone(id) {
+        var task = null;
+        state.tasks.forEach(function (t) { if (t.id === id) task = t; });
+        if (!task) return;
+        task.completed = !task.completed;
+        if (task.completed) state.stats.tasksDone += 1;
+        else state.stats.tasksDone = Math.max(0, state.stats.tasksDone - 1);
+        persist();
+        render();
+      }
+
+      function deleteTask(id) {
+        if (armedDeleteId !== id) { // first tap arms the confirm
+          armedDeleteId = id;
+          clearTimeout(armedTimer);
+          armedTimer = setTimeout(function () { armedDeleteId = null; renderTasks(); }, 3000);
+          renderTasks();
+          return;
+        }
+        clearTimeout(armedTimer);
+        armedDeleteId = null;
+        state.tasks = state.tasks.filter(function (t) { return t.id !== id; });
+        persist();
+        render();
+      }
+
+      function logDistraction() {
+        if (!(timer.running && state.phase === 'focus')) return;
+        state.stats.distractions += 1;
+        var t = currentTask();
+        addLog('distraction', t ? 'Distraction · ' + t.name : 'Distraction during focus');
+        persist();
+        render();
+      }
+
+      function setDuration(kind, value) {
+        // Applies right away only when the timer is idle at a full, untouched phase.
+        var appliesNow = state.phase === kind && !timer.running && timer.remainingMs >= phaseMs(kind) - 1;
+        state.durations[kind] = value;
+        if (appliesNow) timer.remainingMs = value * 60000;
+        persist();
+        render();
+      }
+
+      /* ---------- Toast ---------- */
+      var toastTimer = null;
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 3400);
+      }
+
+      /* ---------- Save / Open files ---------- */
+      function saveFile() {
+        var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'focus-sprint-' + todayStr() + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+        toast('Saved ' + a.download);
+      }
+
+      function openFile(file) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var parsed = null;
+          try { parsed = JSON.parse(reader.result); } catch (err) { /* handled below */ }
+          var v = parsed ? validState(parsed) : null;
+          if (!v) {
+            toast('That file is not a valid Focus Sprint save — nothing was changed.');
+            return;
+          }
+          state = v;
+          rolloverIfNewDay();
+          timer.running = false;
+          timer.remainingMs = phaseMs(state.phase);
+          persist();
+          render();
+          toast('Save loaded.');
+        };
+        reader.readAsText(file);
+      }
+
+      /* ---------- Wiring ---------- */
+      function buildChips() {
+        var groups = document.querySelectorAll('.chips');
+        groups.forEach(function (group) {
+          var kind = group.dataset.kind;
+          CHIPS[kind].forEach(function (v) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'chip';
+            b.textContent = v + ' min';
+            b.dataset.kind = kind;
+            b.dataset.value = v;
+            b.addEventListener('click', function () { setDuration(kind, v); });
+            group.appendChild(b);
+          });
+        });
+      }
+
+      var estChoice = 1;
+      function showEst() {
+        $('estVal').textContent = estChoice;
+        $('estWord').textContent = estChoice === 1 ? 'sprint' : 'sprints';
+      }
+      $('estMinus').addEventListener('click', function () {
+        estChoice = Math.max(1, estChoice - 1);
+        showEst();
+      });
+      $('estPlus').addEventListener('click', function () {
+        estChoice = Math.min(8, estChoice + 1);
+        showEst();
+      });
+
+      $('addForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var input = $('taskName');
+        var name = input.value.trim();
+        if (!name) { toast('Give the task a name first.'); input.focus(); return; }
+        if (state.tasks.length >= 50) { toast('The queue is full (50 tasks max).'); return; }
+        state.tasks.push({ id: uid(), name: name.slice(0, 80), est: estChoice, done: 0, completed: false });
+        input.value = '';
+        persist();
+        render();
+      });
+
+      startBtn.addEventListener('click', toggleTimer);
+      $('skipBtn').addEventListener('click', skipPhase);
+      $('resetBtn').addEventListener('click', resetTimer);
+      distractBtn.addEventListener('click', logDistraction);
+      soundBtn.addEventListener('click', function () {
+        state.sound = !state.sound;
+        persist();
+        render();
+      });
+      clearLogBtn.addEventListener('click', function () {
+        state.log = [];
+        persist();
+        render();
+      });
+      $('saveBtn').addEventListener('click', saveFile);
+      var fileInput = $('fileInput');
+      $('openBtn').addEventListener('click', function () { fileInput.click(); });
+      fileInput.addEventListener('change', function () {
+        if (fileInput.files && fileInput.files[0]) openFile(fileInput.files[0]);
+        fileInput.value = '';
+      });
+
+      // Keyboard: each key has exactly one job; all ignored while typing in a field.
+      document.addEventListener('keydown', function (e) {
+        var t = e.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.code === 'Space') { e.preventDefault(); toggleTimer(); }
+        else if (e.key === 'n' || e.key === 'N') skipPhase();
+        else if (e.key === 'd' || e.key === 'D') logDistraction();
+        else if (e.key === 's' || e.key === 'S') saveFile();
+        else if (e.key === 'o' || e.key === 'O') fileInput.click();
+      });
+
+      /* ---------- Init ---------- */
+      timer.remainingMs = phaseMs(state.phase);
+      buildChips();
+      persist();
+      render();
+      setInterval(tick, 250);
+    </script>
+  </body>
+</html>

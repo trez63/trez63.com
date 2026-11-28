@@ -1,0 +1,382 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Daily Build 2026-11-23 — Glyph</title>
+<style>
+:root{--bg:#f3efe6;--panel:#fffdf8;--ink:#1e1a15;--muted:#736c60;--line:#dcd5c8;--accent:#b8482c;--guide:#cfc7b8;--shadow:0 2px 10px rgba(40,30,10,.08)}
+:root[data-theme=dark]{--bg:#15140f;--panel:#201e18;--ink:#f0e9db;--muted:#9b947f;--line:#38352c;--accent:#ef7a55;--guide:#3f3b31;--shadow:0 2px 12px rgba(0,0,0,.45)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));min-height:100dvh;overflow-x:hidden}
+header{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:28px;margin:0;letter-spacing:-.02em}
+.tag{color:var(--muted);font-size:14px;flex:1 1 200px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{min-height:44px;min-width:44px;padding:0 14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;font:inherit;font-size:15px;cursor:pointer;box-shadow:var(--shadow);touch-action:manipulation}
+button.primary{background:var(--accent);color:#fff;border-color:transparent}
+main{display:grid;gap:14px;grid-template-columns:minmax(0,460px) minmax(0,1fr);grid-template-areas:"pad preview" "pad grid";align-items:start}
+#padCard{grid-area:pad}#previewCard{grid-area:preview}#gridCard{grid-area:grid}
+@media (max-width:820px){main{grid-template-columns:1fr;grid-template-areas:"preview" "pad" "grid"}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow)}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 8px;font-weight:600}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.row label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);flex:1 1 150px;min-height:44px}
+input[type=range]{flex:1;min-width:80px;accent-color:var(--accent)}
+input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);flex:1;min-width:120px}
+#pad{width:100%;aspect-ratio:1;display:block;touch-action:none;border-radius:10px;background:var(--bg);border:1px solid var(--line);cursor:crosshair}
+.padhead{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
+#cur{font-size:34px;font-weight:700;line-height:1;min-width:40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px}
+.cell{min-height:56px;padding:2px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:none;gap:0}
+.cell canvas{width:34px;height:34px;display:block}
+.cell span{font-size:11px;color:var(--muted);line-height:1}
+.cell.active{outline:2px solid var(--accent);outline-offset:-1px}
+.cell.empty{opacity:.45}
+#preview{width:100%;min-height:160px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-family:GlyphPreview,"Segoe Print","Bradley Hand",cursive;line-height:1.25;resize:vertical}
+#status{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:92vw;text-align:center}
+#status.show{opacity:1}
+#help{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#help[hidden]{display:none}
+#help .box{background:var(--panel);border-radius:14px;padding:18px;max-width:520px;width:100%;max-height:90dvh;overflow:auto}
+#help h2{margin:0 0 8px;font-size:20px;text-transform:none;letter-spacing:0;color:var(--ink)}
+#help p{margin:8px 0;font-size:15px}
+kbd{font:13px ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+#help dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px;margin:10px 0}
+#help dd{margin:0}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Glyph</h1>
+  <div class="tag">Draw letters with a finger or mouse. Glyph compiles them into a real TrueType font, live, and the preview below is rendered by the browser's own font engine.</div>
+  <div class="btns">
+    <button id="dl" class="primary" title="Download .ttf (D)">Download .ttf</button>
+    <button id="save" title="Save (Ctrl/Cmd+S)">Save</button>
+    <button id="open" title="Open (Ctrl/Cmd+O)">Open</button>
+    <button id="theme" title="Theme (T)">Theme</button>
+    <button id="helpBtn" title="Help (Ctrl/Cmd+/)">?</button>
+    <input id="file" class="hidden" type="file" accept=".json,application/json">
+  </div>
+</header>
+<main>
+  <section class="card" id="padCard">
+    <div class="padhead"><span id="cur">a</span><span class="tag" id="curInfo"></span></div>
+    <canvas id="pad"></canvas>
+    <div class="row">
+      <button id="prev" title="Previous glyph (←)">◀</button>
+      <button id="next" title="Next glyph (→)">▶</button>
+      <button id="undo" title="Undo (Ctrl/Cmd+Z)">Undo</button>
+      <button id="clear" title="Clear glyph (C)">Clear</button>
+    </div>
+    <div class="row">
+      <label>Pen <input id="pen" type="range" min="16" max="140" value="62"></label>
+      <label>Spacing <input id="spacing" type="range" min="-40" max="160" value="0"></label>
+    </div>
+    <div class="row"><label style="flex:1 1 100%">Font name <input id="name" type="text" maxlength="40" value="Monday Hand"></label></div>
+  </section>
+  <section class="card" id="previewCard">
+    <h2>Type in your font</h2>
+    <textarea id="preview" rows="3" spellcheck="false">The quick brown fox jumps over the lazy dog? Yes! 0123456789, it's live.</textarea>
+    <div class="row"><label>Size <input id="size" type="range" min="20" max="80" value="40"></label><span class="tag" id="fontInfo" style="flex:1 1 120px;text-align:right"></span></div>
+  </section>
+  <section class="card" id="gridCard"><h2>Glyphs — tap one to edit it</h2><div class="grid" id="grid"></div></section>
+</main>
+<div id="status" role="status"></div>
+<div id="help" hidden>
+  <div class="box">
+    <h2>Glyph — your handwriting as a font</h2>
+    <p>Tap a glyph in the grid, draw it on the pad (several strokes are fine), and the font rebuilds instantly. Guides: cap height, x-height, baseline, descender. Letters you have not drawn fall back to a system font in the preview so you can see what is missing.</p>
+    <p><b>Download .ttf</b> gives a real TrueType file you can install on Mac, Windows, iOS or Android and use in any app. <b>Save</b> writes a JSON file with every stroke and setting; <b>Open</b> restores it. Downloads work when this file is opened directly (the artifact viewer blocks page downloads).</p>
+    <dl>
+      <dt><kbd>Ctrl/Cmd</kbd>+<kbd>/</kbd></dt><dd>Toggle this help</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Close help</dd>
+      <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Previous / next glyph</dd>
+      <dt><kbd>Ctrl/Cmd</kbd>+<kbd>Z</kbd></dt><dd>Undo last stroke or clear</dd>
+      <dt><kbd>C</kbd></dt><dd>Clear current glyph</dd>
+      <dt><kbd>D</kbd></dt><dd>Download .ttf</dd>
+      <dt><kbd>T</kbd></dt><dd>Toggle dark / light theme</dd>
+      <dt><kbd>Ctrl/Cmd</kbd>+<kbd>S</kbd></dt><dd>Save project (.json)</dd>
+      <dt><kbd>Ctrl/Cmd</kbd>+<kbd>O</kbd></dt><dd>Open project</dd>
+    </dl>
+    <p style="color:var(--muted);font-size:13px">Shortcuts pause while you type in the preview or name field. Everything runs offline in this one file: no libraries, no network.</p>
+    <button id="helpClose" class="primary">Close</button>
+  </div>
+</div>
+<script>
+'use strict';
+/* ---------- font metrics (font units, 1000 per em, y up) ---------- */
+const UPM = 1000, ASC = 800, DESC = -200, CAP = 700, XH = 400;
+const CHARS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,!?\'-'];
+
+/* ---------- geometry: a stroke is a polyline; the outline is one polygon + round caps/joints ---------- */
+const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+function resample(pts, step) {            // even spacing along the polyline, keeps both ends
+  const out = [pts[0]]; let carry = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], d = dist(a, b); if (!d) continue;
+    for (let t = step - carry; t <= d; t += step) out.push([a[0] + (b[0] - a[0]) * t / d, a[1] + (b[1] - a[1]) * t / d]);
+    carry = (carry + d) % step;
+  }
+  if (dist(out[out.length - 1], pts[pts.length - 1]) > step / 3) out.push(pts[pts.length - 1]);
+  return out;
+}
+function chaikin(pts) {                   // corner-cutting smoothing, endpoints fixed
+  if (pts.length < 3) return pts;
+  const out = [pts[0]];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    out.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]);
+  }
+  out.push(pts[pts.length - 1]); return out;
+}
+const finishStroke = raw => raw.length < 2 ? [raw[0]] : resample(chaikin(chaikin(resample(raw, 14))), 30);
+function circle(c, r, n) { const o = []; for (let i = 0; i < n; i++) { const a = -i * 2 * Math.PI / n; o.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]); } return o; }
+function strokeOutline(pts, w) {
+  const r = w / 2; if (pts.length < 2) return [circle(pts[0], r, 12)];
+  const n = pts.length, L = [], R = [], extra = [];
+  const unit = (a, b) => { const d = dist(a, b) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
+  for (let i = 0; i < n; i++) {
+    const d1 = unit(pts[Math.max(i - 1, 0)], pts[Math.max(i, 1)]), d2 = unit(pts[Math.min(i, n - 2)], pts[Math.min(i + 1, n - 1)]);
+    let tx = d1[0] + d2[0], ty = d1[1] + d2[1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+    const dot = d1[0] * d2[0] + d1[1] * d2[1], cross = d1[0] * d2[1] - d1[1] * d2[0];
+    const miter = r / Math.max(Math.sqrt((1 + dot) / 2), .35);   // inner corner reaches the true corner
+    const lr = cross > 0 ? miter : r, rr = cross < 0 ? miter : r; // outer corner is rounded by a joint circle
+    L.push([pts[i][0] - ty * lr, pts[i][1] + tx * lr]); R.push([pts[i][0] + ty * rr, pts[i][1] - tx * rr]);
+    if (i > 0 && i < n - 1 && dot < Math.cos(Math.PI / 8)) extra.push(circle(pts[i], r, 10));
+  }
+  const cap = (p, from) => { const c = []; for (let k = 1; k < 6; k++) { const a = from - k * Math.PI / 6; c.push([p[0] + r * Math.cos(a), p[1] + r * Math.sin(a)]); } return c; };
+  const ang = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]);
+  return [[...L, ...cap(pts[n - 1], ang(pts[n - 1], L[n - 1])), ...R.reverse(), ...cap(pts[0], ang(pts[0], R[0]))], ...extra];
+}
+function compileGlyph(strokes, pen, spacing) {      // outline contours + horizontal metrics, left bearing auto-fitted
+  const contours = strokes.flatMap(s => strokeOutline(s, pen)).map(c => c.map(p => [Math.round(p[0]), Math.round(p[1])]));
+  const xs = contours.flat().map(p => p[0]), ys = contours.flat().map(p => p[1]);
+  const lsb = 40 + spacing, dx = lsb - Math.min(...xs);
+  contours.forEach(c => c.forEach(p => p[0] += dx));
+  return { contours, xMin: lsb, xMax: Math.max(...xs) + dx, yMin: Math.min(...ys), yMax: Math.max(...ys), adv: Math.max(...xs) + dx + lsb };
+}
+
+/* ---------- TrueType writer: 10 tables, big-endian, checksummed ---------- */
+class W {
+  constructor() { this.a = new Uint8Array(1024); this.len = 0; }
+  grow(n) { if (this.len + n > this.a.length) { const b = new Uint8Array(Math.max(this.a.length * 2, this.len + n)); b.set(this.a); this.a = b; } }
+  u8(v) { this.grow(1); this.a[this.len++] = v & 255; return this; }
+  u16(v) { return this.u8(v >> 8).u8(v); }
+  i16(v) { return this.u16(v < 0 ? v + 65536 : v); }
+  u32(v) { return this.u16(v >>> 16).u16(v & 65535); }
+  tag(s) { for (const ch of s) this.u8(ch.charCodeAt(0)); return this; }
+  bytes(b) { this.grow(b.length); this.a.set(b, this.len); this.len += b.length; return this; }
+  pad4() { while (this.len % 4) this.u8(0); return this; }
+  buf() { return this.a.slice(0, this.len); }
+}
+function checksum(u8) { let s = 0; for (let i = 0; i < u8.length; i += 4) s = (s + ((u8[i] << 24 | u8[i + 1] << 16 | u8[i + 2] << 8 | (u8[i + 3] || 0)) >>> 0)) >>> 0; return s; }
+function glyfEntry(g) {
+  if (!g.contours.length) return new Uint8Array(0);
+  const w = new W().i16(g.contours.length).i16(g.xMin).i16(g.yMin).i16(g.xMax).i16(g.yMax);
+  let total = 0; g.contours.forEach(c => w.u16((total += c.length) - 1)); w.u16(0);
+  const pts = g.contours.flat(); pts.forEach(() => w.u8(1));
+  let px = 0, py = 0; pts.forEach(p => { w.i16(p[0] - px); px = p[0]; }); pts.forEach(p => { w.i16(p[1] - py); py = p[1]; });
+  return w.pad4().buf();
+}
+function cmapTable(cps) {                 // format 4, glyph id = index + 1
+  const segs = [];
+  cps.forEach((c, i) => { const s = segs[segs.length - 1]; if (s && c === s.end + 1) s.end = c; else segs.push({ start: c, end: c, delta: (i + 1 - c) & 65535 }); });
+  segs.push({ start: 65535, end: 65535, delta: 1 });
+  const n = segs.length, es = Math.floor(Math.log2(n)), sr = 2 ** es * 2;
+  const sub = new W().u16(4).u16(16 + n * 8).u16(0).u16(n * 2).u16(sr).u16(es).u16(n * 2 - sr);
+  segs.forEach(s => sub.u16(s.end)); sub.u16(0); segs.forEach(s => sub.u16(s.start)); segs.forEach(s => sub.u16(s.delta)); segs.forEach(() => sub.u16(0));
+  return new W().u16(0).u16(2).u16(0).u16(3).u32(20).u16(3).u16(1).u32(20).bytes(sub.buf()).buf();
+}
+function nameTable(fam) {
+  const ps = fam.replace(/[^A-Za-z0-9]/g, '') || 'Glyph';
+  const recs = [[1, fam], [2, 'Regular'], [3, fam + ' Regular; Glyph'], [4, fam + ' Regular'], [5, 'Version 1.0'], [6, ps + '-Regular']];
+  const w = new W().u16(0).u16(recs.length).u16(6 + 12 * recs.length), str = new W();
+  recs.forEach(([id, s]) => { const start = str.len; for (const ch of s) str.u16(ch.charCodeAt(0)); w.u16(3).u16(1).u16(0x409).u16(id).u16(str.len - start).u16(start); });
+  return w.bytes(str.buf()).buf();
+}
+function buildTTF(glyphs, fam) {          // glyphs: [{cp, contours, adv, bbox}] sorted by code point
+  const all = [{ cp: -1, contours: [], adv: 500, xMin: 0 }, ...glyphs];
+  const glyf = new W(), loca = new W(), hmtx = new W();
+  let maxP = 0, maxC = 0, bb = [9999, 9999, -9999, -9999], advMax = 0, lsbMin = 9999, rsbMin = 9999, extMax = 0;
+  all.forEach(g => {
+    loca.u32(glyf.len); glyf.bytes(glyfEntry(g)); hmtx.u16(g.adv).i16(g.contours.length ? g.xMin : 0); advMax = Math.max(advMax, g.adv);
+    if (g.contours.length) {
+      maxP = Math.max(maxP, g.contours.flat().length); maxC = Math.max(maxC, g.contours.length);
+      bb = [Math.min(bb[0], g.xMin), Math.min(bb[1], g.yMin), Math.max(bb[2], g.xMax), Math.max(bb[3], g.yMax)];
+      lsbMin = Math.min(lsbMin, g.xMin); rsbMin = Math.min(rsbMin, g.adv - g.xMax); extMax = Math.max(extMax, g.xMax);
+    }
+  });
+  loca.u32(glyf.len);
+  const now = Math.floor(Date.now() / 1000) + 2082844800, cps = glyphs.map(g => g.cp);
+  const head = new W().u32(0x10000).u32(0x10000).u32(0).u32(0x5F0F3CF5).u16(0x0B).u16(UPM).u32(0).u32(now).u32(0).u32(now)
+    .i16(bb[0]).i16(bb[1]).i16(bb[2]).i16(bb[3]).u16(0).u16(8).i16(2).i16(1).i16(0).buf();
+  const hhea = new W().u32(0x10000).i16(ASC).i16(DESC).i16(0).u16(advMax).i16(lsbMin).i16(rsbMin).i16(extMax).i16(1).i16(0).i16(0)
+    .i16(0).i16(0).i16(0).i16(0).i16(0).u16(all.length).buf();
+  const maxp = new W().u32(0x10000).u16(all.length).u16(maxP).u16(maxC).u16(0).u16(0).u16(2).u16(0).u16(0).u16(0).u16(0).u16(0).u16(0).u16(0).u16(0).buf();
+  const os2 = new W().u16(4).i16(Math.round(advMax / 2)).u16(400).u16(5).u16(0).i16(650).i16(600).i16(0).i16(75).i16(650).i16(600).i16(0).i16(350).i16(50).i16(250).i16(0)
+    .bytes(new Uint8Array(10)).u32(1).u32(0).u32(0).u32(0).tag('GLYF').u16(0x40).u16(Math.min(...cps)).u16(Math.max(...cps)).i16(ASC).i16(DESC).i16(0).u16(ASC).u16(-DESC)
+    .u32(1).u32(0).i16(XH).i16(CAP).u16(0).u16(32).u16(0).buf();
+  const post = new W().u32(0x30000).u32(0).i16(-100).i16(50).u32(0).u32(0).u32(0).u32(0).u32(0).buf();
+  const tables = { 'OS/2': os2, cmap: cmapTable(cps), glyf: glyf.buf(), head, hhea, hmtx: hmtx.buf(), loca: loca.buf(), maxp, name: nameTable(fam), post };
+  const tags = Object.keys(tables).sort(), n = tags.length, es = Math.floor(Math.log2(n)), sr = 2 ** es * 16;
+  const w = new W().u32(0x10000).u16(n).u16(sr).u16(es).u16(n * 16 - sr);
+  let off = 12 + 16 * n, headOff = 0;
+  tags.forEach(t => { const b = tables[t]; w.tag(t).u32(checksum(b)).u32(off).u32(b.length); if (t === 'head') headOff = off; off += Math.ceil(b.length / 4) * 4; });
+  tags.forEach(t => w.bytes(tables[t]).pad4());
+  const out = w.buf(), adj = (0xB1B0AFBA - checksum(out)) >>> 0;
+  new DataView(out.buffer).setUint32(headOff + 8, adj);
+  return out;
+}
+
+/* ---------- demo handwriting: skeleton strokes on a 6x9 grid (baseline y=7), jittered and smoothed ---------- */
+const SKEL = {
+  A: '07 30 67;14 54', B: '00 07;00 30 41 42 33 03;03 43 54 56 47 07', C: '51 40 20 01 03 06 27 47 56', D: '00 07;00 30 51 53 55 37 07', E: '50 00 07 57;03 43', F: '50 00 07;03 43',
+  G: '51 40 20 01 03 06 27 47 56 54 34', H: '00 07;04 64;60 67', I: '10 50;30 37;17 57', J: '10 50;40 45 36 17 06', K: '00 07;50 04;24 57', L: '00 07 57', M: '07 00 34 60 67', N: '07 00 67 60',
+  O: '30 10 02 05 17 37 57 65 62 50 30', P: '07 00 40 51 52 43 04', Q: '30 10 02 05 17 37 57 65 62 50 30;45 67', R: '07 00 40 51 52 43 04;34 67', S: '51 40 20 01 02 13 43 54 56 47 27 06',
+  T: '00 60;30 37', U: '00 05 17 37 57 65 60', V: '00 37 60', W: '00 17 34 57 60', X: '00 67;60 07', Y: '00 34 60;34 37', Z: '00 60 07 67',
+  a: '53 33 14 05 06 17 37 55 54;53 57', b: '00 07;05 23 44 55 56 47 27 06', c: '54 33 13 04 06 17 37 56', d: '50 57;54 33 13 04 06 17 37 56', e: '05 55 54 43 23 14 05 06 17 37 56', f: '50 30 11 17;03 43',
+  g: '54 33 13 04 06 17 37 56;53 58 49 29 18', h: '00 07;05 23 44 55 57', i: '31;33 37', j: '41;43 48 39 29 18', k: '00 07;53 05;25 57', l: '30 37', m: '07 03;04 13 24 27;24 33 44 54 57',
+  n: '07 03;04 23 44 55 57', o: '33 14 06 17 37 56 54 33', p: '03 09;04 23 44 55 56 47 27 06', q: '54 33 13 04 06 17 37 56;53 59', r: '03 07;04 23 43 54', s: '53 23 14 25 45 56 37 06',
+  t: '30 37 47;03 53', u: '03 06 17 37 55 53;53 57', v: '03 37 63', w: '03 17 35 57 63', x: '03 57;53 07', y: '03 06 17 37 55 53;53 58 49 29 18', z: '03 53 07 57',
+  0: '30 10 02 05 17 37 57 65 62 50 30', 1: '12 30 37', 2: '01 10 40 51 52 07 57', 3: '01 10 40 51 52 33;33 54 56 47 17 06', 4: '40 05 55;40 47', 5: '50 10 13 43 54 56 37 17 06',
+  6: '50 30 11 04 06 17 37 56 54 43 23 04', 7: '00 60 27', 8: '30 10 12 23 43 51 50 30;23 04 06 17 37 56 54 43 23', 9: '54 33 13 02 01 20 40 51 54 56 37 17',
+  '.': '37', ',': '37 28', '!': '30 35;37', '?': '01 10 40 51 52 33 35;37', "'": '30 32', '-': '14 54'
+};
+function demoGlyph(ch) {
+  let seed = ch.codePointAt(0) * 2654435761 >>> 0;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296 - .5) * 36;
+  return SKEL[ch].split(';').map(s => {
+    let pts = s.split(' ').map(t => [+t[0] * 100 + 200 + rnd(), (7 - +t[1]) * 100 + rnd()]);
+    for (let k = 0; k < 3; k++) pts = chaikin(pts);
+    return finishStroke(pts);
+  });
+}
+
+/* ---------- state & UI ---------- */
+const $ = id => document.getElementById(id);
+const state = { name: 'Monday Hand', pen: 62, spacing: 0, size: 40, glyphs: {}, current: 'a' };
+const history = [];                        // [{ch, strokes}] snapshots for undo
+let ttf = null, face = null, raw = null, timer = 0;
+CHARS.forEach(ch => state.glyphs[ch] = demoGlyph(ch));
+
+const pad = $('pad'), pctx = pad.getContext('2d');
+const toFont = (e) => { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 1200 - 100, 900 - (e.clientY - r.top) / r.height * 1200]; };
+function fillContours(ctx, contours, X, Y) {
+  ctx.beginPath();
+  contours.forEach(c => { c.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath(); });
+  ctx.fill('nonzero');
+}
+function drawPad() {
+  const dpr = devicePixelRatio || 1, size = pad.clientWidth; if (!size) return;
+  if (pad.width !== Math.round(size * dpr)) pad.width = pad.height = Math.round(size * dpr);
+  pctx.setTransform(dpr, 0, 0, dpr, 0, 0); pctx.clearRect(0, 0, size, size);
+  const s = size / 1200, X = x => (x + 100) * s, Y = y => (900 - y) * s, css = getComputedStyle(document.documentElement);
+  pctx.strokeStyle = css.getPropertyValue('--guide'); pctx.fillStyle = css.getPropertyValue('--muted'); pctx.font = '11px system-ui'; pctx.lineWidth = 1;
+  [[CAP, 'cap'], [XH, 'x-height'], [0, 'baseline'], [DESC, 'descender']].forEach(([y, l]) => { pctx.beginPath(); pctx.moveTo(0, Y(y)); pctx.lineTo(size, Y(y)); pctx.stroke(); pctx.fillText(l, 6, Y(y) - 4); });
+  pctx.fillStyle = css.getPropertyValue('--ink');
+  fillContours(pctx, state.glyphs[state.current].flatMap(st => strokeOutline(st, state.pen)), X, Y);
+  if (raw && raw.length) {
+    pctx.strokeStyle = css.getPropertyValue('--accent'); pctx.lineWidth = state.pen * s; pctx.lineCap = pctx.lineJoin = 'round'; pctx.beginPath();
+    raw.forEach((p, i) => i ? pctx.lineTo(X(p[0]), Y(p[1])) : pctx.moveTo(X(p[0]), Y(p[1]))); if (raw.length === 1) pctx.lineTo(X(raw[0][0]) + .1, Y(raw[0][1])); pctx.stroke();
+  }
+  const n = state.glyphs[state.current].length; $('curInfo').textContent = n ? `${n} stroke${n > 1 ? 's' : ''} — draw to add more` : 'empty — draw it here';
+}
+pad.addEventListener('pointerdown', e => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (_) {} raw = [toFont(e)]; drawPad(); });
+pad.addEventListener('pointermove', e => { if (!raw) return; (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]).forEach(ev => raw.push(toFont(ev))); drawPad(); });
+const endStroke = () => { if (!raw) return; snapshot(); state.glyphs[state.current].push(finishStroke(raw)); raw = null; changed(state.current); };
+pad.addEventListener('pointerup', endStroke); pad.addEventListener('pointercancel', endStroke);
+
+const cells = {};
+CHARS.forEach(ch => {
+  const b = document.createElement('button'); b.className = 'cell'; b.title = 'Edit ' + ch;
+  const c = document.createElement('canvas'), dpr = devicePixelRatio || 1; c.width = c.height = Math.round(34 * dpr);
+  const l = document.createElement('span'); l.textContent = ch; b.append(c, l); $('grid').append(b); cells[ch] = { b, c };
+  b.onclick = () => { select(ch); const r = pad.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) pad.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+});
+function drawCell(ch) {
+  const { b, c } = cells[ch], ctx = c.getContext('2d'), s = c.width / 1200;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink');
+  fillContours(ctx, state.glyphs[ch].flatMap(st => strokeOutline(st, state.pen)), x => (x + 100) * s, y => (900 - y) * s);
+  b.classList.toggle('empty', !state.glyphs[ch].length); b.classList.toggle('active', ch === state.current);
+}
+function select(ch) { const old = state.current; state.current = ch; $('cur').textContent = ch; drawCell(old); drawCell(ch); drawPad(); }
+function snapshot() { history.push({ ch: state.current, strokes: state.glyphs[state.current].map(s => s.map(p => p.slice())) }); if (history.length > 200) history.shift(); }
+function changed(ch) { drawCell(ch); drawPad(); schedule(); }
+function redrawAll() { CHARS.forEach(drawCell); drawPad(); }
+function schedule() { clearTimeout(timer); timer = setTimeout(rebuild, 120); }
+async function rebuild() {
+  const t0 = performance.now();
+  const glyphs = CHARS.filter(ch => state.glyphs[ch].length).map(ch => ({ cp: ch.codePointAt(0), ...compileGlyph(state.glyphs[ch], state.pen, state.spacing) }));
+  glyphs.push({ cp: 32, contours: [], adv: 280 + Math.max(state.spacing, -40), xMin: 0 }); glyphs.sort((a, b) => a.cp - b.cp);
+  ttf = buildTTF(glyphs, state.name.trim() || 'Glyph');
+  try {
+    const f = new FontFace('GlyphPreview', ttf.buffer); await f.load();
+    if (face) document.fonts.delete(face); document.fonts.add(f); face = f;
+    $('fontInfo').textContent = `${glyphs.length - 1} glyphs · ${(ttf.length / 1024).toFixed(0)} KB TrueType · built in ${(performance.now() - t0).toFixed(0)} ms`;
+  } catch (err) { $('fontInfo').textContent = 'Font engine rejected the file: ' + err.message; }
+}
+let toastTimer = 0;
+function toast(msg) { const s = $('status'); s.textContent = msg; s.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => s.classList.remove('show'), 2600); }
+function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+const psName = () => state.name.replace(/[^A-Za-z0-9]/g, '') || 'Glyph';
+const today = () => new Date().toISOString().slice(0, 10);
+function saveJSON() {
+  const glyphs = {}; CHARS.forEach(ch => glyphs[ch] = state.glyphs[ch].map(s => s.map(p => [Math.round(p[0]), Math.round(p[1])])));
+  download(new Blob([JSON.stringify({ app: 'Glyph', version: 1, name: state.name, pen: state.pen, spacing: state.spacing, size: state.size, text: $('preview').value, glyphs })], { type: 'application/json' }), `glyph-${today()}.json`);
+  toast('Saved glyph-' + today() + '.json');
+}
+function openJSON(file) {
+  file.text().then(txt => {
+    const d = JSON.parse(txt);
+    if (d.app !== 'Glyph' || d.version !== 1 || typeof d.glyphs !== 'object') throw new Error('Not a Glyph file');
+    const ok = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
+    CHARS.forEach(ch => { const g = d.glyphs[ch]; state.glyphs[ch] = Array.isArray(g) ? g.filter(s => Array.isArray(s) && s.length && s.every(ok)) : []; });
+    state.name = String(d.name || 'Glyph').slice(0, 40); state.pen = Math.min(140, Math.max(16, +d.pen || 62)); state.spacing = Math.min(160, Math.max(-40, +d.spacing || 0)); state.size = Math.min(80, Math.max(20, +d.size || 40));
+    $('name').value = state.name; $('pen').value = state.pen; $('spacing').value = state.spacing; $('size').value = state.size; $('preview').style.fontSize = state.size + 'px';
+    if (typeof d.text === 'string') $('preview').value = d.text;
+    history.length = 0; redrawAll(); schedule(); toast(`Opened ${file.name}`);
+  }).catch(err => toast(err.message === 'Not a Glyph file' ? 'Not a Glyph file — choose a JSON saved by this app.' : 'Could not read that file: ' + err.message));
+}
+function undo() { const h = history.pop(); if (!h) return toast('Nothing to undo'); state.glyphs[h.ch] = h.strokes; if (h.ch !== state.current) select(h.ch); changed(h.ch); }
+function clearGlyph() { if (!state.glyphs[state.current].length) return; snapshot(); state.glyphs[state.current] = []; changed(state.current); }
+const step = d => select(CHARS[(CHARS.indexOf(state.current) + d + CHARS.length) % CHARS.length]);
+function toggleTheme() { const el = document.documentElement; el.dataset.theme = el.dataset.theme === 'dark' ? 'light' : 'dark'; redrawAll(); }
+function toggleHelp(force) { $('help').hidden = force === undefined ? !$('help').hidden : !force; }
+function downloadTTF() { if (ttf) { download(new Blob([ttf], { type: 'font/ttf' }), psName() + '-Regular.ttf'); toast(`Downloaded ${psName()}-Regular.ttf — install it like any font`); } }
+
+$('dl').onclick = downloadTTF; $('save').onclick = saveJSON; $('open').onclick = () => $('file').click();
+$('file').onchange = e => { if (e.target.files[0]) openJSON(e.target.files[0]); e.target.value = ''; };
+$('theme').onclick = toggleTheme; $('helpBtn').onclick = () => toggleHelp(); $('helpClose').onclick = () => toggleHelp(false);
+$('help').onclick = e => { if (e.target === $('help')) toggleHelp(false); };
+$('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('undo').onclick = undo; $('clear').onclick = clearGlyph;
+$('pen').oninput = e => { state.pen = +e.target.value; redrawAll(); schedule(); };
+$('spacing').oninput = e => { state.spacing = +e.target.value; schedule(); };
+$('size').oninput = e => { state.size = +e.target.value; $('preview').style.fontSize = state.size + 'px'; };
+$('name').oninput = e => { state.name = e.target.value; schedule(); };
+addEventListener('keydown', e => {
+  const t = e.target, typing = !!t.matches && t.matches('input, textarea, select, [contenteditable]') && t.type !== 'range', mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key === '/') { e.preventDefault(); return toggleHelp(); }
+  if (e.key === 'Escape') return toggleHelp(false);
+  if (typing) return;
+  if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); return saveJSON(); }
+  if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); return $('file').click(); }
+  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); return undo(); }
+  if (mod || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); else if (k === 'c') clearGlyph(); else if (k === 'd') downloadTTF(); else if (k === 't') toggleTheme(); else return;
+  e.preventDefault();
+});
+addEventListener('resize', drawPad);
+document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+$('preview').style.fontSize = state.size + 'px';
+select('a'); redrawAll(); rebuild();
+</script>
+</body>
+</html>
+
+</body></html>

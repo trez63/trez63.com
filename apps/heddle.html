@@ -1,0 +1,442 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Build 2026-11-25 — Heddle</title>
+<style>
+:root{--bg:#f1ece2;--panel:#fbf8f1;--ink:#1f1c18;--mute:#6d665b;--line:#d9d1c2;--accent:#a8552f;--accent2:#2f4b80;--btn:#ffffff;--btnh:#efe9dc;--grid:#c9c0ae;--ground:#2a2622;--shadow:0 1px 2px rgba(0,0,0,.08)}
+:root[data-theme="dark"]{--bg:#141311;--panel:#1d1b18;--ink:#ede6d8;--mute:#9a9286;--line:#2f2c27;--accent:#e08a5c;--accent2:#7ea0e0;--btn:#262320;--btnh:#332f2a;--grid:#3a3631;--ground:#0d0c0b;--shadow:0 1px 2px rgba(0,0,0,.4)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:hidden}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px}
+h1{font-size:22px;margin:0 8px 0 0;letter-spacing:.02em;font-weight:700}
+h1 small{font-size:12px;color:var(--mute);font-weight:400;margin-left:8px}
+.spacer{flex:1}
+button,select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px;box-shadow:var(--shadow)}
+button{cursor:pointer;min-width:44px;touch-action:manipulation}
+button:hover{background:var(--btnh)}
+button.primary{background:var(--accent);color:#fff;border-color:transparent}
+select{padding-right:28px;max-width:200px}
+input[type=number]{width:62px;text-align:center;-moz-appearance:textfield}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none}
+main{display:grid;grid-template-columns:1fr;gap:14px;padding:0 16px 24px}
+@media(min-width:960px){main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+section h2{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--mute);margin:0 0 8px;font-weight:600}
+#fabric{display:block;width:100%;height:46vh;min-height:260px;border-radius:10px;background:var(--ground)}
+@media(min-width:960px){#fabric{height:clamp(360px,62vh,760px)}}
+.stats{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;color:var(--mute);font-size:13px}
+.stats b{color:var(--ink);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.step{display:inline-flex;align-items:center;gap:4px}
+.step label{font-size:12px;color:var(--mute);width:60px;text-align:right;margin-right:4px}
+.scroll{overflow-x:auto;overflow-y:hidden;border-radius:10px;-webkit-overflow-scrolling:touch}
+#draft{display:block;border-radius:10px}
+.pal{display:flex;flex-wrap:wrap;gap:6px}
+.sw{width:44px;height:44px;border-radius:10px;border:2px solid var(--line);padding:0;min-width:44px;box-shadow:var(--shadow)}
+.sw.on{outline:3px solid var(--accent);outline-offset:2px}
+.hint{font-size:12px;color:var(--mute);margin:6px 0 0}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+#overlay.show{display:flex}
+.card{background:var(--panel);color:var(--ink);border-radius:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:20px}
+.card h3{margin:0 0 8px}.card p,.card li{font-size:14px}.card kbd{background:var(--btn);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:12px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;z-index:20}
+#toast.show{opacity:1}
+.sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Heddle<small>weaving draft studio</small></h1>
+  <select id="preset" aria-label="Preset draft"></select>
+  <span class="spacer"></span>
+  <button id="save" title="Save .json (Ctrl/Cmd+S)">Save</button>
+  <button id="open" title="Open .json or .wif (Ctrl/Cmd+O)">Open</button>
+  <button id="png" title="Export fabric PNG (E)">PNG</button>
+  <button id="wif" title="Export WIF for loom software (X)">WIF</button>
+  <button id="theme" title="Theme (T)">Theme</button>
+  <button id="help" title="Help (Ctrl/Cmd+/)">?</button>
+  <input type="file" id="file" class="sr" accept=".json,.wif,application/json">
+</header>
+<main>
+  <section>
+    <h2>Cloth</h2>
+    <canvas id="fabric"></canvas>
+    <div class="row" style="margin-top:8px">
+      <button id="fzoomOut" title="Smaller threads (−)">−</button>
+      <button id="fzoomIn" title="Larger threads (=)">+</button>
+      <div class="stats" id="stats"></div>
+    </div>
+  </section>
+  <section>
+    <h2>Draft</h2>
+    <div class="row">
+      <span class="step"><label>Shafts</label><button data-k="shafts" data-d="-1">−</button><input type="number" id="shafts" min="2" max="8"><button data-k="shafts" data-d="1">+</button></span>
+      <span class="step"><label>Treadles</label><button data-k="treadles" data-d="-1">−</button><input type="number" id="treadles" min="2" max="10"><button data-k="treadles" data-d="1">+</button></span>
+      <span class="step"><label>Ends</label><button data-k="ends" data-d="-1">−</button><input type="number" id="ends" min="2" max="64"><button data-k="ends" data-d="1">+</button></span>
+      <span class="step"><label>Picks</label><button data-k="picks" data-d="-1">−</button><input type="number" id="picks" min="2" max="64"><button data-k="picks" data-d="1">+</button></span>
+    </div>
+    <div class="row">
+      <button id="tromp" title="Treadle as threaded (W)">Tromp as writ</button>
+      <button id="mirror" title="Mirror threading into a point (M)">Mirror</button>
+      <button id="random" title="Random draft (R)">Random</button>
+      <button id="clear" title="Clear draft (C)">Clear</button>
+      <button id="dzoom" title="Draft zoom (Z)">Zoom 1×</button>
+    </div>
+    <div class="pal" id="pal"></div>
+    <p class="hint">Pick a colour, then tap the warp bar (top) or weft bar (right). Tap or drag in the threading, tie-up and treadling grids to edit.</p>
+    <div class="scroll" id="draftWrap"><canvas id="draft"></canvas></div>
+  </section>
+</main>
+<div id="overlay"><div class="card">
+  <h3>Heddle — weaving draft studio</h3>
+  <p>A weaving draft tells a loom how to make cloth: the <b>threading</b> (top) assigns each warp end to a shaft, the <b>tie-up</b> (top right) says which shafts each treadle lifts, and the <b>treadling</b> (right) says which treadle is pressed for each weft pick. Heddle computes the drawdown and renders the cloth with real floats, yarn shading and colour-and-weave effects.</p>
+  <ul>
+    <li>Tap or drag the threading, tie-up and treadling grids to edit. Pick a palette colour, then paint the warp bar (top) or weft bar (right).</li>
+    <li><b>Tromp as writ</b> copies the threading to the treadling; <b>Mirror</b> turns the threading into a point; <b>Random</b> invents a draft.</li>
+    <li><b>Save</b> writes a .json; <b>Open</b> reads a Heddle .json or any standard <b>.wif</b> loom file. <b>WIF</b> exports a file other loom software opens; <b>PNG</b> exports the cloth. Downloads work when the file is opened directly (the artifact viewer blocks them).</li>
+    <li>When the draft is zoomed, swipe sideways to pan; tap to toggle cells.</li>
+  </ul>
+  <p><b>Keys</b> (not while typing): <kbd>Ctrl/Cmd+/</kbd> help · <kbd>Esc</kbd> close · <kbd>Ctrl/Cmd+S</kbd> save · <kbd>Ctrl/Cmd+O</kbd> open · <kbd>E</kbd> PNG · <kbd>X</kbd> WIF · <kbd>T</kbd> theme · <kbd>W</kbd> tromp as writ · <kbd>M</kbd> mirror · <kbd>R</kbd> random · <kbd>C</kbd> clear · <kbd>Z</kbd> draft zoom · <kbd>−</kbd>/<kbd>=</kbd> cloth zoom · <kbd>[</kbd>/<kbd>]</kbd> previous/next preset</p>
+  <button id="closeHelp" class="primary">Close</button>
+</div></div>
+<div id="toast" role="status"></div>
+
+<script id="core">
+// Pure weaving logic. draft = {shafts, treadles, threading:[shaft|0], tieup:[treadle][shaft]=bool, treadling:[pick][treadle]=bool, warp:[hex], weft:[hex]}
+const Weave = {
+  drawdown(d){ // rows = picks, cols = ends, true = warp on top
+    return d.treadling.map(row => {
+      const lifted = new Array(d.shafts + 1).fill(false);
+      row.forEach((on, t) => { if (on) d.tieup[t].forEach((s, i) => { if (s) lifted[i + 1] = true; }); });
+      return d.threading.map(s => s > 0 && !!lifted[s]);
+    });
+  },
+  cyclicRun(arr, v){ // longest cyclic run of value v
+    const n = arr.length; if (!n) return 0;
+    if (arr.every(x => x === v)) return n;
+    let best = 0, run = 0;
+    for (let i = 0; i < 2 * n; i++) { if (arr[i % n] === v) { run++; best = Math.max(best, run); } else run = 0; }
+    return Math.min(best, n);
+  },
+  floats(dd){
+    const picks = dd.length, ends = picks ? dd[0].length : 0;
+    let warp = 0, weft = 0, up = 0;
+    for (let j = 0; j < ends; j++) warp = Math.max(warp, Weave.cyclicRun(dd.map(r => r[j]), true));
+    for (let i = 0; i < picks; i++) { weft = Math.max(weft, Weave.cyclicRun(dd[i], false)); up += dd[i].filter(Boolean).length; }
+    return { warp, weft, warpFaced: picks && ends ? up / (picks * ends) : 0 };
+  },
+  resize(d, n){ // n = {shafts, treadles, ends, picks}; patterns continue by repetition
+    const cyc = (a, len, fill) => Array.from({ length: len }, (_, i) => a.length ? a[i % a.length] : fill);
+    const shafts = n.shafts, treadles = n.treadles;
+    return {
+      shafts, treadles,
+      threading: cyc(d.threading, n.ends, 1).map(s => s > shafts ? ((s - 1) % shafts) + 1 : s),
+      tieup: Array.from({ length: treadles }, (_, t) => cyc(d.tieup[t] || [], shafts, false)),
+      treadling: cyc(d.treadling, n.picks, []).map(r => cyc(r, treadles, false)),
+      warp: cyc(d.warp, n.ends, '#ede3cd'), weft: cyc(d.weft, n.picks, '#2a2a2d')
+    };
+  },
+  mirror(d){
+    const h = Math.ceil(d.threading.length / 2), a = d.threading.slice(0, h);
+    const seq = a.concat(a.slice(0, h - 1).reverse());
+    return { ...d, threading: d.threading.map((_, j) => seq[j % seq.length]) };
+  },
+  tromp(d){
+    const ends = d.threading.length;
+    return Weave.resize({ ...d, treadling: d.threading.map(s => Array.from({ length: d.treadles }, (_, t) => t === s - 1)), weft: d.warp.slice() },
+      { shafts: d.shafts, treadles: d.treadles, ends, picks: ends });
+  },
+  toWIF(d){
+    const colors = [...new Set(d.warp.concat(d.weft))];
+    const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',');
+    const L = ['[WIF]', 'Version=1.1', 'Date=' + new Date().toDateString(), 'Developers=wif@mhsoft.com', 'Source Program=Heddle', 'Source Version=1', '',
+      '[CONTENTS]', 'COLOR PALETTE=yes', 'WEAVING=yes', 'WARP=yes', 'WEFT=yes', 'TIEUP=yes', 'THREADING=yes', 'TREADLING=yes', 'COLOR TABLE=yes', 'WARP COLORS=yes', 'WEFT COLORS=yes', '',
+      '[COLOR PALETTE]', 'Entries=' + colors.length, 'Range=0,255', '',
+      '[WEAVING]', 'Shafts=' + d.shafts, 'Treadles=' + d.treadles, 'Rising Shed=yes', '',
+      '[WARP]', 'Threads=' + d.threading.length, 'Color=' + (colors.indexOf(d.warp[0]) + 1), 'Units=centimeters', 'Spacing=0.1', 'Thickness=0.1', '',
+      '[WEFT]', 'Threads=' + d.treadling.length, 'Color=' + (colors.indexOf(d.weft[0]) + 1), 'Units=centimeters', 'Spacing=0.1', 'Thickness=0.1', '',
+      '[COLOR TABLE]', ...colors.map((c, i) => `${i + 1}=${rgb(c)}`), '',
+      '[THREADING]', ...d.threading.map((s, j) => `${j + 1}=${s}`), '',
+      '[TIEUP]', ...d.tieup.map((row, t) => `${t + 1}=${row.map((on, s) => on ? s + 1 : 0).filter(Boolean).join(',')}`), '',
+      '[TREADLING]', ...d.treadling.map((row, i) => `${i + 1}=${row.map((on, t) => on ? t + 1 : 0).filter(Boolean).join(',')}`), '',
+      '[WARP COLORS]', ...d.warp.map((c, j) => `${j + 1}=${colors.indexOf(c) + 1}`), '',
+      '[WEFT COLORS]', ...d.weft.map((c, i) => `${i + 1}=${colors.indexOf(c) + 1}`), ''];
+    return L.join('\r\n');
+  },
+  fromWIF(text){
+    const sec = {}; let cur = null;
+    text.split(/\r?\n/).forEach(line => {
+      line = line.replace(/;.*$/, '').trim(); if (!line) return;
+      const m = line.match(/^\[(.+)\]$/); if (m) { cur = m[1].toUpperCase(); sec[cur] = {}; return; }
+      const eq = line.indexOf('='); if (eq > 0 && cur) sec[cur][line.slice(0, eq).trim().toUpperCase()] = line.slice(eq + 1).trim();
+    });
+    if (!sec.WEAVING || !sec.THREADING) throw new Error('Not a WIF file');
+    const num = (o, k, dflt) => o && o[k] !== undefined ? parseInt(o[k], 10) : dflt;
+    const shafts = Math.min(8, num(sec.WEAVING, 'SHAFTS', 4)), treadles = Math.min(10, num(sec.WEAVING, 'TREADLES', 6));
+    const list = (o) => o ? Object.keys(o).map(Number).filter(n => n > 0) : [];
+    const ends = Math.min(64, num(sec.WARP, 'THREADS', Math.max(...list(sec.THREADING), 1)));
+    const picks = Math.min(64, num(sec.WEFT, 'THREADS', Math.max(...list(sec.TREADLING), 1)));
+    const nums = s => (s || '').split(',').map(x => parseInt(x, 10)).filter(n => n > 0);
+    const range = (sec['COLOR PALETTE'] && sec['COLOR PALETTE'].RANGE || '0,255').split(',').map(Number);
+    const hi = range[1] || 255, hex = v => Math.round(v * 255 / hi).toString(16).padStart(2, '0');
+    const ctab = {}; Object.entries(sec['COLOR TABLE'] || {}).forEach(([k, v]) => { const c = v.split(',').map(x => parseInt(x, 10)); if (c.length === 3 && c.every(n => n >= 0)) ctab[k] = '#' + c.map(hex).join(''); });
+    const col = (tbl, i, fallback) => (tbl && ctab[tbl[String(i + 1)]]) || fallback;
+    const warpDef = ctab[(sec.WARP || {}).COLOR] || '#ede3cd', weftDef = ctab[(sec.WEFT || {}).COLOR] || '#2a2a2d';
+    const first = s => nums(s)[0] || 0;
+    return {
+      shafts, treadles,
+      threading: Array.from({ length: ends }, (_, j) => Math.min(shafts, first(sec.THREADING[String(j + 1)]))),
+      tieup: Array.from({ length: treadles }, (_, t) => { const l = nums((sec.TIEUP || {})[String(t + 1)]); return Array.from({ length: shafts }, (_, s) => l.includes(s + 1)); }),
+      treadling: Array.from({ length: picks }, (_, i) => { const l = nums((sec.TREADLING || {})[String(i + 1)]); return Array.from({ length: treadles }, (_, t) => l.includes(t + 1)); }),
+      warp: Array.from({ length: ends }, (_, j) => col(sec['WARP COLORS'], j, warpDef)),
+      weft: Array.from({ length: picks }, (_, i) => col(sec['WEFT COLORS'], i, weftDef))
+    };
+  },
+  validate(o){
+    const d = o && o.draft;
+    return !!(o && o.app === 'Heddle' && o.version === 1 && d && Array.isArray(d.threading) && Array.isArray(d.tieup) && Array.isArray(d.treadling) && Array.isArray(d.warp) && Array.isArray(d.weft) && d.shafts >= 2 && d.treadles >= 2);
+  }
+};
+if (typeof module !== 'undefined') module.exports = Weave;
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const PALETTE = ['#ede3cd', '#2a2a2d', '#2f4b80', '#a83b2f', '#d7a632', '#2f6140', '#1c2a4d', '#b85c2b', '#7a879a', '#5e2d55', '#f8f4ec', '#121214'];
+const STD = [[1, 2], [2, 3], [3, 4], [1, 4], [1, 3], [2, 4]]; // classic 4-shaft, 6-treadle tie-up
+const straight = n => Array.from({ length: n }, (_, i) => (i % 4) + 1);
+const rep = (seq, n) => Array.from({ length: n }, (_, i) => seq[i % seq.length]);
+const runs = (spec, n) => rep(spec.flatMap(([c, k]) => Array(k).fill(PALETTE[c])), n);
+// Preset builder: threading, treadle numbers per pick, tie-up as shaft lists, colour runs [[paletteIndex, count]...]
+function build({ shafts = 4, treadles = 6, th, tr, tie = STD, warp, weft }) {
+  const ends = th.length, picks = tr.length;
+  return { shafts, treadles, threading: th, tieup: tie.map(l => Array.from({ length: shafts }, (_, s) => l.includes(s + 1))),
+    treadling: tr.map(t => Array.from({ length: treadles }, (_, i) => i === t - 1)), warp: runs(warp, ends), weft: runs(weft, picks) };
+}
+const PRESETS = {
+  'Houndstooth': () => build({ th: straight(16), tr: rep([1, 2, 3, 4], 16), warp: [[1, 4], [0, 4]], weft: [[1, 4], [0, 4]] }),
+  'Plain weave': () => build({ th: straight(16), tr: rep([5, 6], 16), warp: [[0, 1]], weft: [[2, 1]] }),
+  '2/2 Twill (denim)': () => build({ th: straight(16), tr: rep([1, 2, 3, 4], 16), warp: [[2, 1]], weft: [[10, 1]] }),
+  'Herringbone': () => build({ th: rep([1, 2, 3, 4, 1, 2, 3, 4, 3, 2, 1, 4, 3, 2, 1, 4], 16), tr: rep([1, 2, 3, 4], 16), warp: [[6, 1]], weft: [[0, 1]] }),
+  "Bird's eye": () => build({ th: rep([1, 2, 3, 4, 3, 2], 18), tr: rep([1, 2, 3, 4, 3, 2], 18), warp: [[0, 1]], weft: [[3, 1]] }),
+  'Goose eye': () => build({ th: rep([1, 2, 3, 4, 1, 2, 3, 4, 3, 2, 1, 4, 3, 2], 28), tr: rep([1, 2, 3, 4, 1, 2, 3, 4, 3, 2, 1, 4, 3, 2], 28), warp: [[5, 1]], weft: [[4, 1]] }),
+  'Rosepath': () => build({ th: rep([1, 2, 3, 4, 1, 4, 3, 2], 16), tr: rep([1, 2, 3, 4, 1, 4, 3, 2], 16), warp: [[0, 1]], weft: [[3, 1]] }),
+  'Log cabin': () => build({ th: straight(16), tr: rep([5, 6], 16), warp: [[1, 1], [0, 1], [1, 1], [0, 1], [1, 1], [0, 1], [1, 1], [0, 1], [0, 1], [1, 1], [0, 1], [1, 1], [0, 1], [1, 1], [0, 1], [1, 1]], weft: [[1, 1], [0, 1], [1, 1], [0, 1], [1, 1], [0, 1], [1, 1], [0, 1], [0, 1], [1, 1], [0, 1], [1, 1], [0, 1], [1, 1], [0, 1], [1, 1]] }),
+  'Basket weave': () => build({ th: straight(16), tr: rep([1, 1, 3, 3], 16), warp: [[4, 1]], weft: [[0, 1]] }),
+  'Tartan': () => build({ th: straight(24), tr: rep([1, 2, 3, 4], 24), warp: [[6, 6], [5, 6], [6, 2], [11, 4], [5, 6]], weft: [[6, 6], [5, 6], [6, 2], [11, 4], [5, 6]] }),
+  'Satin (5-end)': () => build({ shafts: 5, treadles: 5, th: rep([1, 2, 3, 4, 5], 20), tr: rep([1, 2, 3, 4, 5], 20), tie: [1, 3, 5, 2, 4].map(skip => [1, 2, 3, 4, 5].filter(s => s !== skip)), warp: [[9, 1]], weft: [[0, 1]] })
+};
+let draft = PRESETS['Houndstooth'](), fabricCell = 11, draftZoom = 0, color = 1, dirtyFabric = true;
+const ZOOMS = [1, 1.6, 2.4];
+
+// ---------- cloth rendering ----------
+const shade = (hex, f) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * f))).toString(16).padStart(2, '0')).join('');
+const gcache = new Map();
+function yarnGradient(ctx, hex, vertical, w, under) {
+  const key = hex + (vertical ? 'v' : 'h') + w + (under ? 'u' : 'o');
+  if (gcache.has(key)) return gcache.get(key);
+  const g = vertical ? ctx.createLinearGradient(0, 0, w, 0) : ctx.createLinearGradient(0, 0, 0, w);
+  const k = under ? 0.55 : 1;
+  g.addColorStop(0, shade(hex, 0.55 * k)); g.addColorStop(0.35, shade(hex, 1.12 * k)); g.addColorStop(0.55, shade(hex, 1.0 * k)); g.addColorStop(1, shade(hex, 0.5 * k));
+  gcache.set(key, g); return g;
+}
+function capGradient(ctx, vertical, len, atEnd) {
+  const key = 'cap' + (vertical ? 'v' : 'h') + len + atEnd;
+  if (gcache.has(key)) return gcache.get(key);
+  const g = vertical ? ctx.createLinearGradient(0, 0, 0, len) : ctx.createLinearGradient(0, 0, len, 0);
+  g.addColorStop(0, atEnd ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,.45)'); g.addColorStop(1, atEnd ? 'rgba(0,0,0,.45)' : 'rgba(0,0,0,0)');
+  gcache.set(key, g); return g;
+}
+function renderFabric() {
+  const cv = $('fabric'), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const c = fabricCell, pad = c * 0.07, w = c - 2 * pad, cap = c * 0.5, r = w * 0.35;
+  const dd = Weave.drawdown(draft), ends = draft.threading.length, picks = draft.treadling.length;
+  const nx = Math.ceil(W / c), ny = Math.ceil(H / c);
+  ctx.fillStyle = '#1a1816'; ctx.fillRect(0, 0, W, H);
+  // under layer: every thread, shadowed
+  for (let j = 0; j < nx; j++) { ctx.save(); ctx.translate(j * c + pad, 0); ctx.fillStyle = yarnGradient(ctx, draft.warp[j % ends], true, w, true); ctx.fillRect(0, 0, w, H); ctx.restore(); }
+  for (let i = 0; i < ny; i++) { ctx.save(); ctx.translate(0, i * c + pad); ctx.fillStyle = yarnGradient(ctx, draft.weft[i % picks], false, w, true); ctx.fillRect(0, 0, W, w); ctx.restore(); }
+  // over layer: each float drawn as one continuous capsule with shaded ends where it dips under
+  const capsule = (vertical, pos, start, len, hex) => {
+    ctx.save();
+    if (vertical) ctx.translate(pos * c + pad, start * c); else ctx.translate(start * c, pos * c + pad);
+    const L = len * c; ctx.fillStyle = yarnGradient(ctx, hex, vertical, w, false);
+    ctx.beginPath(); vertical ? ctx.roundRect(0, 0, w, L, r) : ctx.roundRect(0, 0, L, w, r); ctx.fill();
+    ctx.fillStyle = capGradient(ctx, vertical, cap, false); vertical ? ctx.fillRect(0, 0, w, cap) : ctx.fillRect(0, 0, cap, w);
+    ctx.fillStyle = capGradient(ctx, vertical, cap, true);
+    if (vertical) { ctx.translate(0, L - cap); ctx.fillRect(0, 0, w, cap); } else { ctx.translate(L - cap, 0); ctx.fillRect(0, 0, cap, w); }
+    ctx.restore();
+  };
+  for (let i = 0; i < ny; i++) { // weft floats along each pick
+    const row = dd[i % picks], hex = draft.weft[i % picks];
+    for (let j = 0; j < nx;) { if (row[j % ends]) { j++; continue; } let k = j; while (k < nx && !row[k % ends]) k++; capsule(false, i, j, k - j, hex); j = k; }
+  }
+  for (let j = 0; j < nx; j++) { // warp floats along each end
+    const hex = draft.warp[j % ends];
+    for (let i = 0; i < ny;) { if (!dd[i % picks][j % ends]) { i++; continue; } let k = i; while (k < ny && dd[k % picks][j % ends]) k++; capsule(true, j, i, k - i, hex); i = k; }
+  }
+  const f = Weave.floats(dd);
+  $('stats').innerHTML = `<span><b>${ends}</b> ends × <b>${picks}</b> picks</span><span><b>${draft.shafts}</b> shafts · <b>${draft.treadles}</b> treadles</span><span>longest float warp <b>${f.warp}</b> · weft <b>${f.weft}</b>${Math.max(f.warp, f.weft) > 7 ? ' ⚠' : ''}</span><span><b>${Math.round(f.warpFaced * 100)}%</b> warp on face</span>`;
+}
+
+// ---------- draft rendering & editing ----------
+function layout() {
+  const ends = draft.threading.length, picks = draft.treadling.length, wrap = $('draftWrap').clientWidth || 400;
+  const fit = Math.max(8, Math.min(26, Math.floor((wrap - 2) / (ends + draft.treadles + 2.2))));
+  const c = Math.round(fit * ZOOMS[draftZoom]), g = Math.round(c * 0.6);
+  const tx = ends * c + g, dy = c + g + draft.shafts * c + g;
+  return { c, g, ends, picks, tx, dy, W: tx + draft.treadles * c + g + c, H: dy + picks * c,
+    regions: {
+      warp: { x: 0, y: 0, cols: ends, rows: 1 }, threading: { x: 0, y: c + g, cols: ends, rows: draft.shafts },
+      tieup: { x: tx, y: c + g, cols: draft.treadles, rows: draft.shafts }, drawdown: { x: 0, y: dy, cols: ends, rows: picks },
+      treadling: { x: tx, y: dy, cols: draft.treadles, rows: picks }, weft: { x: tx + draft.treadles * c + g, y: dy, cols: 1, rows: picks } } };
+}
+function renderDraft() {
+  const L = layout(), cv = $('draft'), dpr = window.devicePixelRatio || 1, c = L.c;
+  cv.width = L.W * dpr; cv.height = L.H * dpr; cv.style.width = L.W + 'px'; cv.style.height = L.H + 'px';
+  cv.style.touchAction = L.W > $('draftWrap').clientWidth ? 'pan-x' : 'none';
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const css = getComputedStyle(document.documentElement), ink = css.getPropertyValue('--ink').trim(), grid = css.getPropertyValue('--grid').trim(), accent = css.getPropertyValue('--accent').trim();
+  ctx.fillStyle = css.getPropertyValue('--panel').trim(); ctx.fillRect(0, 0, L.W, L.H);
+  const dd = Weave.drawdown(draft), shaftAt = row => draft.shafts - row; // shaft 1 sits nearest the drawdown
+  const fills = {
+    warp: (j) => draft.warp[j], weft: (_, i) => draft.weft[i],
+    threading: (j, row) => draft.threading[j] === shaftAt(row) ? ink : null,
+    tieup: (t, row) => draft.tieup[t][shaftAt(row) - 1] ? accent : null,
+    treadling: (t, i) => draft.treadling[i][t] ? ink : null,
+    drawdown: (j, i) => dd[i][j] ? draft.warp[j] : draft.weft[i]
+  };
+  for (const [name, R] of Object.entries(L.regions)) {
+    for (let row = 0; row < R.rows; row++) for (let col = 0; col < R.cols; col++) {
+      const f = fills[name](col, row); if (f) { ctx.fillStyle = f; ctx.fillRect(R.x + col * c, R.y + row * c, c, c); }
+    }
+    ctx.strokeStyle = grid; ctx.lineWidth = 1; ctx.beginPath();
+    for (let col = 0; col <= R.cols; col++) { const x = R.x + col * c + 0.5; ctx.moveTo(x, R.y); ctx.lineTo(x, R.y + R.rows * c); }
+    for (let row = 0; row <= R.rows; row++) { const y = R.y + row * c + 0.5; ctx.moveTo(R.x, y); ctx.lineTo(R.x + R.cols * c, y); }
+    ctx.stroke();
+  }
+}
+function cellAt(px, py) {
+  const L = layout();
+  for (const [name, R] of Object.entries(L.regions)) {
+    const col = Math.floor((px - R.x) / L.c), row = Math.floor((py - R.y) / L.c);
+    if (col >= 0 && row >= 0 && col < R.cols && row < R.rows) return { name, col, row, shaft: draft.shafts - row };
+  }
+  return null;
+}
+let paint = null; // {name, value}
+function applyCell(h) {
+  if (!h || h.name !== paint.name) return;
+  const v = paint.value;
+  if (h.name === 'threading') draft.threading[h.col] = v ? h.shaft : 0;
+  else if (h.name === 'tieup') draft.tieup[h.col][h.shaft - 1] = v;
+  else if (h.name === 'treadling') draft.treadling[h.row][h.col] = v;
+  else if (h.name === 'warp') draft.warp[h.col] = v;
+  else if (h.name === 'weft') draft.weft[h.row] = v;
+  else return;
+  redraw();
+}
+$('draft').addEventListener('pointerdown', e => {
+  const rect = e.currentTarget.getBoundingClientRect(), h = cellAt(e.clientX - rect.left, e.clientY - rect.top);
+  if (!h || h.name === 'drawdown') return;
+  e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId);
+  const cur = h.name === 'threading' ? draft.threading[h.col] === h.shaft : h.name === 'tieup' ? draft.tieup[h.col][h.shaft - 1] : h.name === 'treadling' ? draft.treadling[h.row][h.col] : null;
+  paint = { name: h.name, value: cur === null ? PALETTE[color] : !cur };
+  applyCell(h);
+});
+$('draft').addEventListener('pointermove', e => {
+  if (!paint || !(e.buttons & 1) && e.pointerType === 'mouse') return;
+  const rect = e.currentTarget.getBoundingClientRect(); applyCell(cellAt(e.clientX - rect.left, e.clientY - rect.top));
+});
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => $('draft').addEventListener(t, () => { paint = null; }));
+
+// ---------- state plumbing ----------
+let raf = 0;
+function redraw() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; renderDraft(); renderFabric(); syncInputs(); }); }
+function syncInputs() { $('shafts').value = draft.shafts; $('treadles').value = draft.treadles; $('ends').value = draft.threading.length; $('picks').value = draft.treadling.length; }
+function setDraft(d) { draft = d; redraw(); }
+function dims() { return { shafts: draft.shafts, treadles: draft.treadles, ends: draft.threading.length, picks: draft.treadling.length }; }
+function setDim(k, v) {
+  const lim = { shafts: [2, 8], treadles: [2, 10], ends: [2, 64], picks: [2, 64] }[k], n = dims();
+  n[k] = Math.max(lim[0], Math.min(lim[1], v | 0)); setDraft(Weave.resize(draft, n));
+}
+document.querySelectorAll('button[data-k]').forEach(b => b.addEventListener('click', () => setDim(b.dataset.k, dims()[b.dataset.k] + +b.dataset.d)));
+['shafts', 'treadles', 'ends', 'picks'].forEach(k => $(k).addEventListener('change', () => setDim(k, +$(k).value)));
+function randomDraft() {
+  const n = dims(), pick = a => a[Math.floor(Math.random() * a.length)];
+  let s = 1, dir = 1; const th = Array.from({ length: n.ends }, () => { const v = s; if (Math.random() < 0.12) dir = -dir; s += dir; if (s > n.shafts) s = 1; if (s < 1) s = n.shafts; return v; });
+  const tieup = Array.from({ length: n.treadles }, (_, t) => Array.from({ length: n.shafts }, (_, i) => (i - t + n.shafts) % n.shafts < Math.ceil(n.shafts / 2)));
+  const c1 = pick(PALETTE), c2 = pick(PALETTE.filter(c => c !== c1)), blk = pick([1, 2, 3, 4]);
+  const d = { shafts: n.shafts, treadles: n.treadles, threading: th, tieup, treadling: [], warp: th.map((_, j) => Math.floor(j / blk) % 2 ? c1 : c2), weft: [] };
+  setDraft(Weave.tromp(d));
+}
+$('tromp').onclick = () => setDraft(Weave.tromp(draft));
+$('mirror').onclick = () => setDraft(Weave.mirror(draft));
+$('random').onclick = randomDraft;
+$('clear').onclick = () => { const n = dims(); setDraft(Weave.resize({ shafts: n.shafts, treadles: n.treadles, threading: [0], tieup: [], treadling: [[]], warp: [PALETTE[0]], weft: [PALETTE[1]] }, n)); };
+$('dzoom').onclick = () => { draftZoom = (draftZoom + 1) % ZOOMS.length; $('dzoom').textContent = 'Zoom ' + ZOOMS[draftZoom] + '×'; redraw(); };
+function fzoom(d) { fabricCell = Math.max(5, Math.min(28, fabricCell + d)); gcache.clear(); redraw(); }
+$('fzoomIn').onclick = () => fzoom(2); $('fzoomOut').onclick = () => fzoom(-2);
+PALETTE.forEach((hex, i) => { const b = document.createElement('button'); b.className = 'sw' + (i === color ? ' on' : ''); b.style.background = hex; b.title = hex; b.setAttribute('aria-label', 'Colour ' + hex);
+  b.onclick = () => { color = i; document.querySelectorAll('.sw').forEach((s, k) => s.classList.toggle('on', k === i)); }; $('pal').appendChild(b); });
+const sel = $('preset'); Object.keys(PRESETS).forEach(k => sel.add(new Option(k, k)));
+sel.onchange = () => setDraft(PRESETS[sel.value]());
+function stepPreset(d) { const i = (sel.selectedIndex + d + sel.options.length) % sel.options.length; sel.selectedIndex = i; sel.onchange(); }
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
+function applyTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem('heddle-theme', t); } catch (e) {} redraw(); }
+$('theme').onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+try { const t = localStorage.getItem('heddle-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+const showHelp = on => $('overlay').classList.toggle('show', on);
+$('help').onclick = () => showHelp(true); $('closeHelp').onclick = () => showHelp(false);
+$('overlay').addEventListener('click', e => { if (e.target === $('overlay')) showHelp(false); });
+
+// ---------- save / open / export ----------
+const today = () => new Date().toISOString().slice(0, 10);
+function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+function saveState() {
+  const state = { app: 'Heddle', version: 1, saved: new Date().toISOString(), draft, fabricCell, theme: document.documentElement.dataset.theme, preset: sel.value };
+  download(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' }), `heddle-${today()}.json`); toast('Saved heddle-' + today() + '.json');
+}
+$('save').onclick = saveState; $('open').onclick = () => $('file').click();
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const text = await f.text();
+    if (/\.wif$/i.test(f.name) || /^\s*\[WIF\]/i.test(text)) { setDraft(Weave.fromWIF(text)); toast('Opened WIF: ' + f.name); return; }
+    const o = JSON.parse(text);
+    if (!Weave.validate(o)) throw new Error('Not a Heddle file');
+    const d = o.draft; draft = Weave.resize(d, { shafts: d.shafts, treadles: d.treadles, ends: d.threading.length, picks: d.treadling.length });
+    if (o.fabricCell) fabricCell = o.fabricCell; if (o.preset && PRESETS[o.preset]) sel.value = o.preset; gcache.clear();
+    if (o.theme) applyTheme(o.theme); else redraw(); toast('Opened ' + f.name);
+  } catch (err) { toast(err.message === 'Not a Heddle file' || err.message === 'Not a WIF file' ? err.message : 'Could not read file: ' + err.message); }
+});
+$('png').onclick = () => $('fabric').toBlob(b => { download(b, `heddle-cloth-${today()}.png`); toast('Exported cloth PNG'); }, 'image/png');
+$('wif').onclick = () => { download(new Blob([Weave.toWIF(draft)], { type: 'text/plain' }), `heddle-${today()}.wif`); toast('Exported WIF'); };
+
+// ---------- keyboard map: Ctrl/Cmd+/ help · Esc · Ctrl/Cmd+S · Ctrl/Cmd+O · E · X · T · W · M · R · C · Z · - · = · [ · ] ----------
+document.addEventListener('keydown', e => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key === '/') { e.preventDefault(); showHelp(!$('overlay').classList.contains('show')); return; }
+  if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveState(); return; }
+  if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); $('file').click(); return; }
+  if (mod || e.altKey) return;
+  const k = e.key.toLowerCase();
+  const map = { escape: () => showHelp(false), e: () => $('png').click(), x: () => $('wif').click(), t: () => $('theme').click(), w: () => $('tromp').click(), m: () => $('mirror').click(),
+    r: randomDraft, c: () => $('clear').click(), z: () => $('dzoom').click(), '-': () => fzoom(-2), '=': () => fzoom(2), '[': () => stepPreset(-1), ']': () => stepPreset(1) };
+  if (map[k]) { e.preventDefault(); map[k](); }
+});
+window.addEventListener('resize', redraw);
+redraw();
+</script>
+</body>
+</html>
+
+</body></html>

@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Daily Build 2026-11-28 — RoboSLAM — Extended Kalman Filter (EKF) Sensor Fusion & SLAM Studio</title>
+<style>
+  :root {
+    --bg: #070a10; --panel: #0f1420; --card: #172033; --border: #293652;
+    --text: #f8fafc; --sub: #94a3b8; --accent: #38bdf8; --accent2: #10b981;
+    --drift: #f43f5e; --warn: #f59e0b; --shadow: rgba(0,0,0,0.65);
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9; --panel: #ffffff; --card: #f8fafc; --border: #cbd5e1;
+    --text: #0f172a; --sub: #64748b; --accent: #0284c7; --accent2: #059669;
+    --drift: #e11d48; --warn: #d97706; --shadow: rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+  header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .brand { font-weight: 700; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, label.btn, select { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 11px; border-radius: 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; user-select: none; outline: none; transition: 0.15s; }
+  button:hover, label.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #041018; border-color: var(--accent); font-weight: 700; }
+  input[type="file"] { display: none; }
+  .metrics { background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; }
+  .mcard { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
+  .mtitle { color: var(--sub); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .mval { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
+  main { flex: 1; padding: 16px; max-width: 1360px; width: 100%; margin: 0 auto; display: grid; grid-template-columns: 310px 1fr; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; box-shadow: 0 4px 10px var(--shadow); display: flex; flex-direction: column; gap: 11px; }
+  .stitle { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sub); }
+  .fg { display: flex; flex-direction: column; gap: 4px; }
+  .fg label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--sub); }
+  .fg input[type="range"], .fg select { width: 100%; accent-color: var(--accent); }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.73rem; color: var(--sub); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 10px; height: 10px; border-radius: 2px; }
+  .cbox { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; height: 480px; position: relative; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 99; padding: 16px; }
+  .modal-bg.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 430px; width: 100%; padding: 20px; box-shadow: 0 20px 30px var(--shadow); }
+  .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; font-size: 0.78rem; }
+  .srow { display: flex; justify-content: space-between; background: var(--card); border: 1px solid var(--border); padding: 6px 10px; border-radius: 5px; }
+  kbd { background: var(--panel); border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; font-weight: 600; }
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; padding: 10px; }
+    .cbox { height: 370px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>RoboSLAM — Extended Kalman Filter (EKF) Sensor Fusion & SLAM Studio</div>
+  <div class="actions">
+    <button id="pauseBtn" class="primary">⏸ Pause</button>
+    <button id="slipBtn">💥 Wheel Slip</button>
+    <button id="saveBtn">💾 Save JSON</button>
+    <label class="btn" for="openInput">📂 Open JSON</label>
+    <input type="file" id="openInput" accept=".json">
+    <button id="themeBtn">🌓 Theme</button>
+    <button id="helpBtn">❓ Help</button>
+  </div>
+</header>
+
+<div class="metrics">
+  <div class="mcard"><div class="mtitle">EKF Pose Error</div><div class="mval" id="mErr" style="color:var(--accent2);">0.11 m</div></div>
+  <div class="mcard"><div class="mtitle">Dead-Reckoning Drift</div><div class="mval" id="mDrift" style="color:var(--drift);">1.34 m</div></div>
+  <div class="mcard"><div class="mtitle">Covariance Trace tr(P)</div><div class="mval" id="mCov" style="color:var(--accent);">0.042 m²</div></div>
+  <div class="mcard"><div class="mtitle">Mapped Landmarks</div><div class="mval" id="mLm" style="color:var(--warn);">8 / 8 Locked</div></div>
+</div>
+
+<main>
+  <section class="panel">
+    <div class="stitle">Sensor Fusion &amp; Noise Model</div>
+    <div class="fg">
+      <label>Navigation Scenario</label>
+      <select id="cfgPreset">
+        <option value="loop">Warehouse Loop Closure</option>
+        <option value="slip">High-Slip Ice Corridor</option>
+        <option value="sparse">Sparse Long-Range Beacons</option>
+        <option value="dense">Dense Factory Floor</option>
+      </select>
+    </div>
+    <div class="fg"><label>Odometry Noise (σ_odom): <span id="vOdom">0.22</span></label><input id="inOdom" type="range" min="0.04" max="0.60" step="0.02" value="0.22"></div>
+    <div class="fg"><label>LiDAR Range Noise (σ_r): <span id="vLidar">0.14</span> m</label><input id="inLidar" type="range" min="0.03" max="0.45" step="0.01" value="0.14"></div>
+    <div class="fg"><label>LiDAR Max Range: <span id="vRange">5.8</span> m</label><input id="inRange" type="range" min="2.5" max="9.5" step="0.3" value="5.8"></div>
+    <div class="fg"><label>Rover Cruise Speed: <span id="vSpeed">1.5</span> m/s</label><input id="inSpeed" type="range" min="0.5" max="3.0" step="0.1" value="1.5"></div>
+    <div class="fg">
+      <label>Canvas Tap Action</label>
+      <select id="cfgTap"><option value="waypoint">Set Navigation Waypoint</option><option value="landmark">Drop Reflective Landmark</option></select>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--accent)"></i>EKF Estimate + 2σ Ellipse</span>
+      <span><i class="sw" style="background:var(--drift)"></i>Raw Odometry Drift</span>
+      <span><i class="sw" style="background:var(--accent2)"></i>Ground Truth</span>
+    </div>
+    <p style="font-size:0.74rem; color:var(--sub); line-height:1.45;">
+      <strong>Tap anywhere</strong> on the arena to route the rover or add reflective pillars—watch 2σ landmark uncertainty ellipses shrink upon loop closure.
+    </p>
+  </section>
+  <section class="panel"><div class="cbox"><canvas id="slamCanvas"></canvas></div></section>
+</main>
+
+<div class="modal-bg" id="helpModal">
+  <div class="modal">
+    <h3>RoboSLAM Guide &amp; Shortcuts</h3>
+    <p style="font-size:0.84rem; color:var(--sub); line-height:1.45;">Real-time Extended Kalman Filter (EKF) SLAM fusing noisy differential-drive odometry with range-bearing LiDAR landmark observations.</p>
+    <div class="sgrid">
+      <div class="srow"><span>Pause / Resume</span> <kbd>Space</kbd></div>
+      <div class="srow"><span>Wheel Slip Shock</span> <kbd>W</kbd></div>
+      <div class="srow"><span>Reset Run</span> <kbd>R</kbd></div>
+      <div class="srow"><span>Save JSON</span> <kbd>S</kbd></div>
+      <div class="srow"><span>Open JSON</span> <kbd>O</kbd></div>
+      <div class="srow"><span>Toggle Theme</span> <kbd>T</kbd></div>
+      <div class="srow"><span>Close Help</span> <kbd>Esc</kbd></div>
+    </div>
+    <button id="closeHelp" class="primary" style="width:100%; justify-content:center;">Got it</button>
+  </div>
+</div>
+
+<script>
+const PRESETS = {
+  loop:   { odom: 0.22, lidar: 0.14, range: 5.8, speed: 1.5, lms: [[-5.5,-3.2],[-1.8,-3.8],[2.4,-3.4],[5.6,-2.5],[5.4,2.8],[1.6,3.6],[-2.5,3.4],[-5.6,2.4]], wps: [[-4.2,-2.2],[4.2,-2.2],[4.2,2.2],[-4.2,2.2]] },
+  slip:   { odom: 0.46, lidar: 0.16, range: 6.2, speed: 1.7, lms: [[-5.2,-2.8],[0.0,-3.5],[5.2,-2.8],[5.2,2.8],[0.0,3.5],[-5.2,2.8]], wps: [[-4.0,-1.8],[4.0,-1.8],[4.0,1.8],[-4.0,1.8]] },
+  sparse: { odom: 0.24, lidar: 0.18, range: 7.4, speed: 1.6, lms: [[-5.5,-3.0],[5.5,-3.0],[5.5,3.0],[-5.5,3.0]], wps: [[-4.0,-2.0],[4.0,-2.0],[4.0,2.0],[-4.0,2.0]] },
+  dense:  { odom: 0.20, lidar: 0.12, range: 4.5, speed: 1.4, lms: [[-6.0,-3.5],[-3.0,-3.5],[0.0,-3.5],[3.0,-3.5],[6.0,-3.5],[6.0,0.0],[6.0,3.5],[3.0,3.5],[0.0,3.5],[-3.0,3.5],[-6.0,3.5],[-6.0,0.0]], wps: [[-4.5,-2.2],[4.5,-2.2],[4.5,2.2],[-4.5,2.2]] }
+};
+
+const MAX_LM = 20, DIM = 3 + 2 * MAX_LM;
+let state = {
+  preset: 'loop', odom: 0.22, lidar: 0.14, range: 5.8, speed: 1.5, tapMode: 'waypoint', playing: true,
+  truePose: { x: -4.2, y: -2.2, th: 0 }, odomPose: { x: -4.2, y: -2.2, th: 0 },
+  waypoints: [], wpIdx: 1, landmarks: [], mu: new Float64Array(DIM), P: new Float64Array(DIM * DIM),
+  seen: new Uint8Array(MAX_LM), activeRays: [], trTrue: [], trOdom: [], trEkf: []
+};
+
+const canvas = document.getElementById('slamCanvas'), ctx = canvas.getContext('2d');
+const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+const randn = () => Math.sqrt(-2 * Math.log(Math.random() || 1e-9)) * Math.cos(2 * Math.PI * Math.random());
+
+function initSLAM(key) {
+  const p = PRESETS[key] || PRESETS.loop;
+  Object.assign(state, { preset: key, odom: p.odom, lidar: p.lidar, range: p.range, speed: p.speed, wpIdx: 1 });
+  state.landmarks = p.lms.map(([x, y]) => ({ x, y }));
+  state.waypoints = p.wps.map(([x, y]) => ({ x, y }));
+  const [s0, s1] = [state.waypoints[0], state.waypoints[1]];
+  const th0 = Math.atan2(s1.y - s0.y, s1.x - s0.x);
+  state.truePose = { x: s0.x, y: s0.y, th: th0 };
+  state.odomPose = { x: s0.x, y: s0.y, th: th0 };
+  state.mu.fill(0); state.mu[0] = s0.x; state.mu[1] = s0.y; state.mu[2] = th0;
+  state.P.fill(0); state.P[0] = 0.02; state.P[DIM + 1] = 0.02; state.P[2 * DIM + 2] = 0.01;
+  state.seen.fill(0);
+  state.trTrue = [{ x: s0.x, y: s0.y }]; state.trOdom = [{ x: s0.x, y: s0.y }]; state.trEkf = [{ x: s0.x, y: s0.y }];
+  for (let i = 0; i < 45; i++) stepEKF(0.04);
+  syncUI();
+}
+
+function stepEKF(dt) {
+  const wp = state.waypoints[state.wpIdx % state.waypoints.length];
+  const dxW = wp.x - state.truePose.x, dyW = wp.y - state.truePose.y;
+  if (Math.hypot(dxW, dyW) < 0.45) state.wpIdx = (state.wpIdx + 1) % state.waypoints.length;
+  const wCmd = Math.max(-2.4, Math.min(2.4, 2.8 * wrap(Math.atan2(dyW, dxW) - state.truePose.th)));
+  const vCmd = state.speed, thT = state.truePose.th;
+
+  state.truePose.x += vCmd * dt * Math.cos(thT);
+  state.truePose.y += vCmd * dt * Math.sin(thT);
+  state.truePose.th = wrap(thT + wCmd * dt);
+
+  const vN = vCmd + randn() * state.odom * 0.45;
+  const wN = wCmd + randn() * state.odom * 0.55 + state.odom * 0.09;
+  const thO = state.odomPose.th, thE = state.mu[2];
+  state.odomPose.x += vN * dt * Math.cos(thO); state.odomPose.y += vN * dt * Math.sin(thO); state.odomPose.th = wrap(thO + wN * dt);
+  state.mu[0] += vN * dt * Math.cos(thE); state.mu[1] += vN * dt * Math.sin(thE); state.mu[2] = wrap(thE + wN * dt);
+
+  const g02 = -vN * dt * Math.sin(thE), g12 = vN * dt * Math.cos(thE), N = 3 + 2 * state.landmarks.length;
+  for (let c = 0; c < N; c++) { const p2 = state.P[2 * DIM + c]; state.P[c] += g02 * p2; state.P[DIM + c] += g12 * p2; }
+  for (let r = 0; r < N; r++) { const p2 = state.P[r * DIM + 2]; state.P[r * DIM] += g02 * p2; state.P[r * DIM + 1] += g12 * p2; }
+  const qPos = Math.pow(state.odom * dt * 1.3, 2) + 1e-5, qAng = Math.pow(state.odom * dt * 1.1, 2) + 1e-5;
+  state.P[0] += qPos; state.P[DIM + 1] += qPos; state.P[2 * DIM + 2] += qAng;
+
+  state.activeRays = [];
+  const sigR = state.lidar, sigB = state.lidar * 0.38;
+  for (let i = 0; i < state.landmarks.length; i++) {
+    const lm = state.landmarks[i], rTrue = Math.hypot(lm.x - state.truePose.x, lm.y - state.truePose.y);
+    if (rTrue > state.range) continue;
+    const bTrue = wrap(Math.atan2(lm.y - state.truePose.y, lm.x - state.truePose.x) - state.truePose.th);
+    const zR = Math.max(0.05, rTrue + randn() * sigR * 0.4), zB = wrap(bTrue + randn() * sigB * 0.4), idx = 3 + 2 * i;
+    if (!state.seen[i]) {
+      state.seen[i] = 1;
+      state.mu[idx] = state.mu[0] + zR * Math.cos(state.mu[2] + zB);
+      state.mu[idx + 1] = state.mu[1] + zR * Math.sin(state.mu[2] + zB);
+      state.P[idx * DIM + idx] = 0.85; state.P[(idx + 1) * DIM + (idx + 1)] = 0.85;
+      continue;
+    }
+    state.activeRays.push({ lx: state.mu[idx], ly: state.mu[idx + 1] });
+    const dx = state.mu[idx] - state.mu[0], dy = state.mu[idx + 1] - state.mu[1], q = Math.max(1e-4, dx * dx + dy * dy), sq = Math.sqrt(q);
+    const nu0 = zR - sq, nu1 = wrap(zB - wrap(Math.atan2(dy, dx) - state.mu[2]));
+    const H0 = new Float64Array(N), H1 = new Float64Array(N), PH0 = new Float64Array(N), PH1 = new Float64Array(N);
+    H0[0] = -dx / sq; H0[1] = -dy / sq; H0[idx] = dx / sq; H0[idx + 1] = dy / sq;
+    H1[0] = dy / q; H1[1] = -dx / q; H1[2] = -1; H1[idx] = -dy / q; H1[idx + 1] = dx / q;
+    for (let r = 0; r < N; r++) {
+      const b = r * DIM;
+      PH0[r] = state.P[b] * H0[0] + state.P[b + 1] * H0[1] + state.P[b + idx] * H0[idx] + state.P[b + idx + 1] * H0[idx + 1];
+      PH1[r] = state.P[b] * H1[0] + state.P[b + 1] * H1[1] + state.P[b + 2] * H1[2] + state.P[b + idx] * H1[idx] + state.P[b + idx + 1] * H1[idx + 1];
+    }
+    const s00 = H0[0]*PH0[0] + H0[1]*PH0[1] + H0[idx]*PH0[idx] + H0[idx+1]*PH0[idx+1] + sigR * sigR;
+    const s01 = H0[0]*PH1[0] + H0[1]*PH1[1] + H0[idx]*PH1[idx] + H0[idx+1]*PH1[idx+1];
+    const s11 = H1[0]*PH1[0] + H1[1]*PH1[1] + H1[2]*PH1[2] + H1[idx]*PH1[idx] + H1[idx+1]*PH1[idx+1] + sigB * sigB;
+    const det = s00 * s11 - s01 * s01;
+    if (det <= 1e-9) continue;
+    const inv00 = s11 / det, inv01 = -s01 / det, inv11 = s00 / det;
+    const K0 = new Float64Array(N), K1 = new Float64Array(N);
+    for (let r = 0; r < N; r++) {
+      K0[r] = PH0[r] * inv00 + PH1[r] * inv01; K1[r] = PH0[r] * inv01 + PH1[r] * inv11;
+      state.mu[r] += K0[r] * nu0 + K1[r] * nu1;
+    }
+    state.mu[2] = wrap(state.mu[2]);
+    for (let r = 0; r < N; r++) {
+      const b = r * DIM, k0 = K0[r], k1 = K1[r];
+      for (let c = 0; c < N; c++) state.P[b + c] -= k0 * PH0[c] + k1 * PH1[c];
+    }
+    for (let r = 0; r < N; r++) {
+      for (let c = r + 1; c < N; c++) { const a = 0.5 * (state.P[r * DIM + c] + state.P[c * DIM + r]); state.P[r * DIM + c] = state.P[c * DIM + r] = a; }
+      if (state.P[r * DIM + r] < 1e-4) state.P[r * DIM + r] = 1e-4;
+    }
+  }
+  state.trTrue.push({ x: state.truePose.x, y: state.truePose.y });
+  state.trOdom.push({ x: state.odomPose.x, y: state.odomPose.y });
+  state.trEkf.push({ x: state.mu[0], y: state.mu[1] });
+  if (state.trTrue.length > 260) { state.trTrue.shift(); state.trOdom.shift(); state.trEkf.shift(); }
+}
+
+function drawCovEllipse(cx, cy, pxx, pxy, pyy, scale, color) {
+  const tr = pxx + pyy, det = pxx * pyy - pxy * pxy, disc = Math.sqrt(Math.max(0, tr * tr * 0.25 - det));
+  const rx = Math.min(90, 2.2 * Math.sqrt(Math.max(1e-4, tr * 0.5 + disc)) * scale);
+  const ry = Math.min(90, 2.2 * Math.sqrt(Math.max(1e-4, tr * 0.5 - disc)) * scale);
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.5 * Math.atan2(2 * pxy, pxx - pyy));
+  ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = 1.4;
+  ctx.globalAlpha = 0.16; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+
+let viewTransform = { ox: 0, oy: 0, scale: 45 };
+function render() {
+  const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight;
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const cs = getComputedStyle(document.documentElement);
+  const accent = cs.getPropertyValue('--accent').trim(), accent2 = cs.getPropertyValue('--accent2').trim();
+  const driftCol = cs.getPropertyValue('--drift').trim(), warnCol = cs.getPropertyValue('--warn').trim();
+  const borderCol = cs.getPropertyValue('--border').trim(), textCol = cs.getPropertyValue('--text').trim();
+
+  ctx.clearRect(0, 0, w, h);
+  const scale = Math.min(w / 15.5, h / 10.2), ox = w * 0.5, oy = h * 0.5;
+  viewTransform = { ox, oy, scale };
+  const toS = (x, y) => ({ x: ox + x * scale, y: oy - y * scale });
+
+  ctx.strokeStyle = borderCol; ctx.globalAlpha = 0.25; ctx.lineWidth = 1;
+  for (let gx = -8; gx <= 8; gx++) { const sx = ox + gx * scale; ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke(); }
+  for (let gy = -6; gy <= 6; gy++) { const sy = oy - gy * scale; ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = warnCol; ctx.globalAlpha = 0.4; ctx.beginPath();
+  state.waypoints.forEach((wp, i) => { const s = toS(wp.x, wp.y); i === 0 ? ctx.moveTo(s.x, s.y) : ctx.lineTo(s.x, s.y); });
+  if (state.waypoints.length > 2) ctx.closePath();
+  ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+  state.waypoints.forEach((wp, i) => { const s = toS(wp.x, wp.y); ctx.strokeStyle = warnCol; ctx.lineWidth = i === state.wpIdx ? 2.4 : 1.2; ctx.beginPath(); ctx.arc(s.x, s.y, i === state.wpIdx ? 7 : 4.5, 0, Math.PI * 2); ctx.stroke(); });
+
+  const drawPath = (pts, col, dash) => {
+    if (pts.length < 2) return;
+    ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = dash.length ? 1.6 : 2.3; ctx.beginPath();
+    pts.forEach((p, i) => { const s = toS(p.x, p.y); i === 0 ? ctx.moveTo(s.x, s.y) : ctx.lineTo(s.x, s.y); });
+    ctx.stroke(); ctx.setLineDash([]);
+  };
+  drawPath(state.trTrue, accent2, []); drawPath(state.trOdom, driftCol, [5, 4]); drawPath(state.trEkf, accent, []);
+
+  const sEkf = toS(state.mu[0], state.mu[1]);
+  ctx.strokeStyle = accent; ctx.globalAlpha = 0.16; ctx.beginPath(); ctx.arc(sEkf.x, sEkf.y, state.range * scale, 0, Math.PI * 2); ctx.stroke();
+  ctx.globalAlpha = 0.55; ctx.lineWidth = 1.3;
+  state.activeRays.forEach(ray => { const sr = toS(ray.lx, ray.ly); ctx.beginPath(); ctx.moveTo(sEkf.x, sEkf.y); ctx.lineTo(sr.x, sr.y); ctx.stroke(); });
+  ctx.globalAlpha = 1;
+
+  for (let i = 0; i < state.landmarks.length; i++) {
+    const st = toS(state.landmarks[i].x, state.landmarks[i].y);
+    ctx.fillStyle = warnCol; ctx.beginPath(); ctx.arc(st.x, st.y, 4.5, 0, Math.PI * 2); ctx.fill();
+    if (state.seen[i]) {
+      const idx = 3 + 2 * i, se = toS(state.mu[idx], state.mu[idx + 1]);
+      drawCovEllipse(se.x, se.y, state.P[idx * DIM + idx], state.P[idx * DIM + idx + 1], state.P[(idx + 1) * DIM + idx + 1], scale, accent);
+      ctx.strokeStyle = accent; ctx.lineWidth = 1.6; ctx.strokeRect(se.x - 4, se.y - 4, 8, 8);
+    }
+  }
+
+  drawCovEllipse(sEkf.x, sEkf.y, state.P[0], state.P[1], state.P[DIM + 1], scale, accent);
+  ctx.save(); ctx.translate(sEkf.x, sEkf.y); ctx.rotate(-state.mu[2]); ctx.fillStyle = textCol;
+  ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-8, -7); ctx.lineTo(-5, 0); ctx.lineTo(-8, 7); ctx.closePath(); ctx.fill(); ctx.restore();
+
+  const ekfErr = Math.hypot(state.mu[0] - state.truePose.x, state.mu[1] - state.truePose.y);
+  const driftErr = Math.hypot(state.odomPose.x - state.truePose.x, state.odomPose.y - state.truePose.y);
+  const covTr = state.P[0] + state.P[DIM + 1] + state.P[2 * DIM + 2];
+  let locked = 0; for (let i = 0; i < state.landmarks.length; i++) if (state.seen[i]) locked++;
+  document.getElementById('mErr').innerText = `${ekfErr.toFixed(2)} m`;
+  document.getElementById('mDrift').innerText = `${driftErr.toFixed(2)} m`;
+  document.getElementById('mCov').innerText = `${covTr.toFixed(3)} m²`;
+  document.getElementById('mLm').innerText = `${locked} / ${state.landmarks.length} Locked`;
+}
+
+let lastT = performance.now();
+function loop(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; if (state.playing) stepEKF(dt); render(); requestAnimationFrame(loop); }
+
+canvas.addEventListener('pointerdown', e => {
+  const rect = canvas.getBoundingClientRect();
+  const wx = (e.clientX - rect.left - viewTransform.ox) / viewTransform.scale;
+  const wy = (viewTransform.oy - (e.clientY - rect.top)) / viewTransform.scale;
+  if (state.tapMode === 'waypoint') { state.waypoints.push({ x: wx, y: wy }); state.wpIdx = state.waypoints.length - 1; }
+  else if (state.landmarks.length < MAX_LM) state.landmarks.push({ x: wx, y: wy });
+});
+
+function syncUI() {
+  document.getElementById('cfgPreset').value = state.preset;
+  document.getElementById('inOdom').value = state.odom; document.getElementById('vOdom').innerText = state.odom.toFixed(2);
+  document.getElementById('inLidar').value = state.lidar; document.getElementById('vLidar').innerText = state.lidar.toFixed(2);
+  document.getElementById('inRange').value = state.range; document.getElementById('vRange').innerText = state.range.toFixed(1);
+  document.getElementById('inSpeed').value = state.speed; document.getElementById('vSpeed').innerText = state.speed.toFixed(1);
+  document.getElementById('cfgTap').value = state.tapMode;
+}
+
+document.getElementById('cfgPreset').addEventListener('change', e => initSLAM(e.target.value));
+document.getElementById('inOdom').addEventListener('input', e => { state.odom = parseFloat(e.target.value); syncUI(); });
+document.getElementById('inLidar').addEventListener('input', e => { state.lidar = parseFloat(e.target.value); syncUI(); });
+document.getElementById('inRange').addEventListener('input', e => { state.range = parseFloat(e.target.value); syncUI(); });
+document.getElementById('inSpeed').addEventListener('input', e => { state.speed = parseFloat(e.target.value); syncUI(); });
+document.getElementById('cfgTap').addEventListener('change', e => { state.tapMode = e.target.value; });
+document.getElementById('pauseBtn').addEventListener('click', () => { state.playing = !state.playing; document.getElementById('pauseBtn').innerText = state.playing ? '⏸ Pause' : '▶ Resume'; });
+document.getElementById('slipBtn').addEventListener('click', () => {
+  state.odomPose.x += (Math.random() - 0.5) * 1.4; state.odomPose.y += (Math.random() - 0.5) * 1.4;
+  state.odomPose.th = wrap(state.odomPose.th + 0.48); state.mu[2] = wrap(state.mu[2] + 0.35);
+  state.P[0] += 0.35; state.P[DIM + 1] += 0.35; state.P[2 * DIM + 2] += 0.25;
+});
+
+function exportJSON() {
+  const payload = { preset: state.preset, odom: state.odom, lidar: state.lidar, range: state.range, speed: state.speed, truePose: state.truePose, odomPose: state.odomPose, waypoints: state.waypoints, wpIdx: state.wpIdx, landmarks: state.landmarks, mu: Array.from(state.mu), P: Array.from(state.P), seen: Array.from(state.seen) };
+  const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = `roboslam-${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+document.getElementById('saveBtn').addEventListener('click', exportJSON);
+document.getElementById('openInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (Array.isArray(d.landmarks) && Array.isArray(d.mu)) {
+        Object.assign(state, { preset: d.preset || 'loop', odom: d.odom ?? 0.22, lidar: d.lidar ?? 0.14, range: d.range ?? 5.8, speed: d.speed ?? 1.5, truePose: d.truePose, odomPose: d.odomPose, waypoints: d.waypoints, wpIdx: d.wpIdx || 0, landmarks: d.landmarks });
+        state.mu = Float64Array.from(d.mu); state.P = Float64Array.from(d.P); state.seen = Uint8Array.from(d.seen);
+        state.trTrue = [{ x: state.truePose.x, y: state.truePose.y }]; state.trOdom = [{ x: state.odomPose.x, y: state.odomPose.y }]; state.trEkf = [{ x: state.mu[0], y: state.mu[1] }];
+        syncUI();
+      }
+    } catch { alert('Invalid RoboSLAM JSON file.'); }
+  };
+  rd.readAsText(f);
+});
+
+const helpModal = document.getElementById('helpModal');
+document.getElementById('helpBtn').addEventListener('click', () => helpModal.classList.add('open'));
+document.getElementById('closeHelp').addEventListener('click', () => helpModal.classList.remove('open'));
+document.getElementById('themeBtn').addEventListener('click', () => document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') { e.preventDefault(); document.getElementById('pauseBtn').click(); }
+  else if (k === 'w') { e.preventDefault(); document.getElementById('slipBtn').click(); }
+  else if (k === 'r') { e.preventDefault(); initSLAM(state.preset); }
+  else if (k === 's') { e.preventDefault(); exportJSON(); }
+  else if (k === 'o') { e.preventDefault(); document.getElementById('openInput').click(); }
+  else if (k === 't') { e.preventDefault(); document.getElementById('themeBtn').click(); }
+  else if (e.key === 'Escape') helpModal.classList.remove('open');
+});
+
+initSLAM('loop');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

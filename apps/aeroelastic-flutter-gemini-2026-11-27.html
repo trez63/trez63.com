@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Daily Build 2026-11-27 — AeroFlutter — Transonic Panel Flutter & Aeroelastic Limit-Cycle Studio</title>
+<style>
+  :root {
+    --bg: #070a10; --panel: #0e1320; --card: #161e31; --border: #283552;
+    --text: #f8fafc; --sub: #94a3b8; --accent: #38bdf8; --accent2: #f43f5e;
+    --ok: #10b981; --warn: #f59e0b; --shadow: rgba(0,0,0,0.65);
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9; --panel: #ffffff; --card: #f8fafc; --border: #cbd5e1;
+    --text: #0f172a; --sub: #64748b; --accent: #0284c7; --accent2: #e11d48;
+    --ok: #059669; --warn: #d97706; --shadow: rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+  header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .brand { font-weight: 700; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, label.btn, select { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 11px; border-radius: 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; user-select: none; outline: none; transition: 0.15s; }
+  button:hover, label.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #041018; border-color: var(--accent); font-weight: 700; }
+  button.primary:hover { filter: brightness(1.08); }
+  input[type="file"] { display: none; }
+  .metrics { background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+  .mcard { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
+  .mtitle { color: var(--sub); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .mval { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
+  main { flex: 1; padding: 16px; max-width: 1360px; width: 100%; margin: 0 auto; display: grid; grid-template-columns: 310px 1fr; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; box-shadow: 0 4px 10px var(--shadow); display: flex; flex-direction: column; gap: 11px; }
+  .stitle { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sub); }
+  .fg { display: flex; flex-direction: column; gap: 4px; }
+  .fg label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--sub); }
+  .fg input[type="range"], .fg select { width: 100%; accent-color: var(--accent); }
+  .stage { display: grid; grid-template-rows: 1.35fr 1fr; gap: 12px; height: 490px; }
+  .cbox { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; position: relative; overflow: hidden; min-height: 150px; }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 99; padding: 16px; }
+  .modal-bg.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 430px; width: 100%; padding: 20px; box-shadow: 0 20px 30px var(--shadow); }
+  .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; font-size: 0.78rem; }
+  .srow { display: flex; justify-content: space-between; background: var(--card); border: 1px solid var(--border); padding: 6px 10px; border-radius: 5px; }
+  kbd { background: var(--panel); border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; font-weight: 600; }
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; padding: 10px; }
+    .stage { height: 430px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>AeroFlutter — Transonic Panel Flutter & Aeroelastic Limit-Cycle Studio</div>
+  <div class="actions">
+    <button id="pauseBtn" class="primary">⏸ Pause</button>
+    <button id="impulseBtn">⚡ Gust Pulse</button>
+    <button id="saveBtn">💾 Save JSON</button>
+    <label class="btn" for="openInput">📂 Open JSON</label>
+    <input type="file" id="openInput" accept=".json">
+    <button id="themeBtn">🌓 Theme</button>
+    <button id="helpBtn">❓ Help</button>
+  </div>
+</header>
+
+<div class="metrics">
+  <div class="mcard"><div class="mtitle">Aero Regime</div><div class="mval" id="mRegime" style="color:var(--ok);">Damped</div></div>
+  <div class="mcard"><div class="mtitle">Flutter Margin (q/q_f)</div><div class="mval" id="mMargin" style="color:var(--accent);">0.74</div></div>
+  <div class="mcard"><div class="mtitle">Peak Tip Deflection</div><div class="mval" id="mTip">4.2 mm</div></div>
+  <div class="mcard"><div class="mtitle">Dominant Frequency</div><div class="mval" id="mFreq" style="color:var(--warn);">38.5 Hz</div></div>
+</div>
+
+<main>
+  <section class="panel">
+    <div class="stitle">Flow &amp; Panel Stiffness</div>
+    <div class="fg">
+      <label>Structural Configuration</label>
+      <select id="cfgPreset">
+        <option value="subsonic">Subsonic Cruise (M 0.65)</option>
+        <option value="flutter">Transonic Flutter Onset (M 0.96)</option>
+        <option value="stiffened">Carbon-Ribbed Skin Panel</option>
+        <option value="thin">Ultra-Thin Supersonic Skin</option>
+      </select>
+    </div>
+    <div class="fg">
+      <label>Dynamic Pressure (q): <span id="vQ">18.5</span> kPa</label>
+      <input id="inQ" type="range" min="2" max="55" step="0.5" value="18.5">
+    </div>
+    <div class="fg">
+      <label>Bending Rigidity (EI): <span id="vEI">140</span> N·m²</label>
+      <input id="inEI" type="range" min="40" max="360" step="5" value="140">
+    </div>
+    <div class="fg">
+      <label>Structural Damping (ζ): <span id="vZeta">2.5</span>%</label>
+      <input id="inZeta" type="range" min="0.2" max="10.0" step="0.2" value="2.5">
+    </div>
+    <div class="fg">
+      <label>Cubic Nonlinearity (β): <span id="vBeta">1.8</span></label>
+      <input id="inBeta" type="range" min="0.2" max="5.0" step="0.1" value="1.8">
+    </div>
+    <p style="font-size:0.74rem; color:var(--sub); line-height:1.45;">
+      <strong>Tap or drag</strong> along the elastic panel to apply a localized aerodynamic disturbance and observe standing-wave eigenmodes vs. limit-cycle oscillation (LCO).
+    </p>
+  </section>
+
+  <section class="panel">
+    <div class="stage">
+      <div class="cbox"><canvas id="panelCanvas"></canvas></div>
+      <div class="cbox"><canvas id="phaseCanvas"></canvas></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="helpModal">
+  <div class="modal">
+    <h3>AeroFlutter Guide &amp; Shortcuts</h3>
+    <p style="font-size:0.84rem; color:var(--sub); line-height:1.45;">Simulates 2-mode Galerkin panel aeroelasticity with piston-theory aerodynamic damping/stiffness coupling and cubic membrane stiffening.</p>
+    <div class="sgrid">
+      <div class="srow"><span>Pause / Resume</span> <kbd>Space</kbd></div>
+      <div class="srow"><span>Gust Impulse</span> <kbd>G</kbd></div>
+      <div class="srow"><span>Reset State</span> <kbd>R</kbd></div>
+      <div class="srow"><span>Save JSON</span> <kbd>S</kbd></div>
+      <div class="srow"><span>Open JSON</span> <kbd>O</kbd></div>
+      <div class="srow"><span>Toggle Theme</span> <kbd>T</kbd></div>
+      <div class="srow"><span>Close Help</span> <kbd>Esc</kbd></div>
+    </div>
+    <button id="closeHelp" class="primary" style="width:100%; justify-content:center;">Got it</button>
+  </div>
+</div>
+
+<script>
+const PRESETS = {
+  subsonic:  { q: 18.5, ei: 140, zeta: 2.5, beta: 1.8 },
+  flutter:   { q: 36.0, ei: 115, zeta: 1.2, beta: 2.4 },
+  stiffened: { q: 28.0, ei: 290, zeta: 4.0, beta: 1.2 },
+  thin:      { q: 32.0, ei: 65,  zeta: 1.4, beta: 3.1 }
+};
+
+let sim = {
+  preset: 'flutter',
+  q: 36.0,
+  ei: 115,
+  zeta: 1.2,
+  beta: 2.4,
+  playing: true,
+  // Generalized modal coordinates: mode 1 & mode 2 displacements and velocities
+  u1: 0.014, v1: 0.02,
+  u2: -0.008, v2: 0.04,
+  history: [] // { u1, v1, tipMm }
+};
+
+const panelCanvas = document.getElementById('panelCanvas');
+const pCtx = panelCanvas.getContext('2d');
+const phaseCanvas = document.getElementById('phaseCanvas');
+const phCtx = phaseCanvas.getContext('2d');
+
+function flutterDynamicPressure() {
+  // Critical dynamic pressure scales with flexural rigidity EI
+  return 26.0 * (sim.ei / 140.0);
+}
+
+function stepAero(dt) {
+  const subSteps = 8;
+  const h = dt / subSteps;
+  const qCrit = flutterDynamicPressure();
+  const qRatio = sim.q / Math.max(1, qCrit);
+  const w1 = 2 * Math.PI * (24 + sim.ei * 0.08);
+  const w2 = w1 * 2.15;
+  const dampBase = (sim.zeta / 100) * 2 * w1;
+
+  for (let s = 0; s < subSteps; s++) {
+    // Aerodynamic coupling: high dynamic pressure lowers effective mode-1 damping and couples mode 2
+    const aeroDamp1 = dampBase - qRatio * 14.5 + sim.beta * 38.0 * (sim.u1 * sim.u1 + sim.u2 * sim.u2);
+    const aeroDamp2 = dampBase * 1.15 - qRatio * 5.0;
+    const cross12 = qRatio * 420.0 * sim.u2;
+    const cross21 = -qRatio * 360.0 * sim.u1;
+
+    const a1 = -w1 * w1 * sim.u1 - sim.beta * 18000 * Math.pow(sim.u1, 3) - aeroDamp1 * sim.v1 + cross12;
+    const a2 = -w2 * w2 * sim.u2 - sim.beta * 22000 * Math.pow(sim.u2, 3) - aeroDamp2 * sim.v2 + cross21;
+
+    sim.v1 += a1 * h;
+    sim.v2 += a2 * h;
+    sim.u1 += sim.v1 * h;
+    sim.u2 += sim.v2 * h;
+
+    // Clamp numerical runaway during extreme supercritical excitation
+    const maxAmp = 0.055;
+    if (Math.abs(sim.u1) > maxAmp) { sim.u1 = Math.sign(sim.u1) * maxAmp; sim.v1 *= -0.6; }
+    if (Math.abs(sim.u2) > maxAmp) { sim.u2 = Math.sign(sim.u2) * maxAmp; sim.v2 *= -0.6; }
+  }
+
+  const tipMm = (sim.u1 - sim.u2) * 180;
+  sim.history.push({ u1: sim.u1 * 1000, v1: sim.v1 * 10, tipMm });
+  if (sim.history.length > 220) sim.history.shift();
+}
+
+function panelDeflection(xi) {
+  // Simply supported / clamped-free blended basis modes along normalized span xi in [0..1]
+  const m1 = Math.sin(Math.PI * xi);
+  const m2 = Math.sin(2 * Math.PI * xi);
+  return (sim.u1 * m1 + sim.u2 * m2) * 2600;
+}
+
+function renderAll() {
+  const pw = panelCanvas.parentElement.clientWidth;
+  const ph = panelCanvas.parentElement.clientHeight;
+  if (panelCanvas.width !== pw || panelCanvas.height !== ph) { panelCanvas.width = pw; panelCanvas.height = ph; }
+
+  const chw = phaseCanvas.parentElement.clientWidth;
+  const chh = phaseCanvas.parentElement.clientHeight;
+  if (phaseCanvas.width !== chw || phaseCanvas.height !== chh) { phaseCanvas.width = chw; phaseCanvas.height = chh; }
+
+  const cs = getComputedStyle(document.documentElement);
+  const accent = cs.getPropertyValue('--accent').trim();
+  const accent2 = cs.getPropertyValue('--accent2').trim();
+  const ok = cs.getPropertyValue('--ok').trim();
+  const warn = cs.getPropertyValue('--warn').trim();
+  const border = cs.getPropertyValue('--border').trim();
+  const sub = cs.getPropertyValue('--sub').trim();
+
+  // 1. Flow & Deflected Panel Canvas
+  pCtx.clearRect(0, 0, pw, ph);
+  const padX = 36, midY = ph * 0.54;
+  const spanW = pw - padX * 2;
+
+  // Airflow streamlines
+  const flowSpeed = Math.min(14, 2 + sim.q * 0.22);
+  const tPhase = (performance.now() * 0.001 * flowSpeed) % 36;
+  pCtx.strokeStyle = accent;
+  pCtx.globalAlpha = 0.22;
+  pCtx.lineWidth = 1.2;
+  for (let lane = 1; lane <= 4; lane++) {
+    const ly = (ph / 5) * lane;
+    for (let x = padX - 36 + tPhase; x < pw - padX; x += 48) {
+      pCtx.beginPath();
+      pCtx.moveTo(x, ly);
+      pCtx.lineTo(x + 22, ly);
+      pCtx.stroke();
+    }
+  }
+  pCtx.globalAlpha = 1;
+
+  // Undeformed datum line
+  pCtx.setLineDash([5, 5]);
+  pCtx.strokeStyle = border;
+  pCtx.lineWidth = 1.2;
+  pCtx.beginPath();
+  pCtx.moveTo(padX, midY);
+  pCtx.lineTo(padX + spanW, midY);
+  pCtx.stroke();
+  pCtx.setLineDash([]);
+
+  // Deflected elastic panel curve
+  const qCrit = flutterDynamicPressure();
+  const margin = sim.q / Math.max(1, qCrit);
+  const curveCol = margin > 1.05 ? accent2 : margin > 0.85 ? warn : ok;
+
+  pCtx.strokeStyle = curveCol;
+  pCtx.lineWidth = 4;
+  pCtx.lineCap = 'round';
+  pCtx.beginPath();
+  const steps = 90;
+  for (let i = 0; i <= steps; i++) {
+    const xi = i / steps;
+    const x = padX + xi * spanW;
+    const y = midY - panelDeflection(xi);
+    if (i === 0) pCtx.moveTo(x, y); else pCtx.lineTo(x, y);
+  }
+  pCtx.stroke();
+
+  // Clamped root & tip markers
+  pCtx.fillStyle = border;
+  pCtx.fillRect(padX - 8, midY - 28, 8, 56);
+  pCtx.fillStyle = curveCol;
+  pCtx.beginPath();
+  pCtx.arc(padX + spanW, midY - panelDeflection(1), 5, 0, Math.PI * 2);
+  pCtx.fill();
+
+  pCtx.fillStyle = sub;
+  pCtx.font = '11px monospace';
+  pCtx.fillText('ROOT (x=0)', padX, 18);
+  pCtx.fillText('AIRFLOW →', padX + spanW * 0.45, 18);
+  pCtx.fillText('TRAILING EDGE', padX + spanW - 84, 18);
+
+  // 2. Phase Portrait & Tip Time-Series Canvas
+  phCtx.clearRect(0, 0, chw, chh);
+  const splitX = Math.floor(chw * 0.42);
+
+  // Left: Mode-1 Phase Portrait (u1 vs v1)
+  phCtx.strokeStyle = border;
+  phCtx.strokeRect(10, 10, splitX - 16, chh - 20);
+  const cx = 10 + (splitX - 16) * 0.5;
+  const cy = 10 + (chh - 20) * 0.5;
+  const scaleU = (splitX - 40) * 0.018;
+  const scaleV = (chh - 44) * 0.45;
+
+  if (sim.history.length > 1) {
+    phCtx.strokeStyle = accent;
+    phCtx.lineWidth = 1.8;
+    phCtx.beginPath();
+    sim.history.forEach((pt, idx) => {
+      const px = cx + pt.u1 * scaleU;
+      const py = cy - pt.v1 * scaleV;
+      if (idx === 0) phCtx.moveTo(px, py); else phCtx.lineTo(px, py);
+    });
+    phCtx.stroke();
+  }
+  phCtx.fillStyle = sub;
+  phCtx.font = '10px monospace';
+  phCtx.fillText('PHASE ORBIT (u₁, u̇₁)', 16, 23);
+
+  // Right: Tip Deflection Trace
+  const rx = splitX + 6, rw = chw - rx - 10;
+  phCtx.strokeStyle = border;
+  phCtx.strokeRect(rx, 10, rw, chh - 20);
+  const rMidY = 10 + (chh - 20) * 0.5;
+  const scaleTip = (chh - 44) * 0.08;
+
+  if (sim.history.length > 1) {
+    phCtx.strokeStyle = curveCol;
+    phCtx.lineWidth = 2;
+    phCtx.beginPath();
+    sim.history.forEach((pt, idx) => {
+      const px = rx + 6 + (idx / Math.max(1, sim.history.length - 1)) * (rw - 12);
+      const py = rMidY - Math.max(-0.45 * (chh - 20), Math.min(0.45 * (chh - 20), pt.tipMm * scaleTip));
+      if (idx === 0) phCtx.moveTo(px, py); else phCtx.lineTo(px, py);
+    });
+    phCtx.stroke();
+  }
+  phCtx.fillStyle = sub;
+  phCtx.fillText('TIP RESPONSE (mm)', rx + 8, 23);
+
+  // Metrics bar update
+  const tipAbs = Math.abs(sim.history.length ? sim.history[sim.history.length - 1].tipMm : 0);
+  const freqHz = (24 + sim.ei * 0.08 + margin * 3.2).toFixed(1);
+  const regEl = document.getElementById('mRegime');
+  if (margin > 1.05) { regEl.innerText = 'Flutter LCO'; regEl.style.color = 'var(--accent2)'; }
+  else if (margin > 0.85) { regEl.innerText = 'Near-Critical'; regEl.style.color = 'var(--warn)'; }
+  else { regEl.innerText = 'Damped'; regEl.style.color = 'var(--ok)'; }
+
+  document.getElementById('mMargin').innerText = margin.toFixed(2);
+  document.getElementById('mTip').innerText = `${tipAbs.toFixed(1)} mm`;
+  document.getElementById('mFreq').innerText = `${freqHz} Hz`;
+}
+
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.04, (now - lastT) / 1000);
+  lastT = now;
+  if (sim.playing) stepAero(dt);
+  renderAll();
+  requestAnimationFrame(loop);
+}
+
+function applyGust(xi) {
+  sim.u1 += 0.012 * Math.sin(Math.PI * xi);
+  sim.u2 += 0.009 * Math.sin(2 * Math.PI * xi);
+  sim.v1 += 0.03 * Math.cos(Math.PI * xi);
+}
+
+let dragging = false;
+panelCanvas.addEventListener('pointerdown', e => {
+  dragging = true;
+  const r = panelCanvas.getBoundingClientRect();
+  const xi = Math.max(0.05, Math.min(1, (e.clientX - r.left - 36) / Math.max(1, r.width - 72)));
+  applyGust(xi);
+});
+window.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const r = panelCanvas.getBoundingClientRect();
+  const xi = Math.max(0.05, Math.min(1, (e.clientX - r.left - 36) / Math.max(1, r.width - 72)));
+  applyGust(xi);
+});
+window.addEventListener('pointerup', () => { dragging = false; });
+
+function syncUI() {
+  document.getElementById('cfgPreset').value = sim.preset;
+  document.getElementById('inQ').value = sim.q;
+  document.getElementById('vQ').innerText = sim.q.toFixed(1);
+  document.getElementById('inEI').value = sim.ei;
+  document.getElementById('vEI').innerText = sim.ei;
+  document.getElementById('inZeta').value = sim.zeta;
+  document.getElementById('vZeta').innerText = sim.zeta.toFixed(1);
+  document.getElementById('inBeta').value = sim.beta;
+  document.getElementById('vBeta').innerText = sim.beta.toFixed(1);
+}
+
+function loadPreset(name) {
+  const p = PRESETS[name] || PRESETS.flutter;
+  sim = { ...sim, preset: name, ...p, u1: 0.014, v1: 0.02, u2: -0.008, v2: 0.04, history: [] };
+  for (let i = 0; i < 65; i++) stepAero(0.016);
+  syncUI();
+}
+
+document.getElementById('cfgPreset').addEventListener('change', e => loadPreset(e.target.value));
+document.getElementById('inQ').addEventListener('input', e => { sim.q = parseFloat(e.target.value); syncUI(); });
+document.getElementById('inEI').addEventListener('input', e => { sim.ei = parseInt(e.target.value, 10); syncUI(); });
+document.getElementById('inZeta').addEventListener('input', e => { sim.zeta = parseFloat(e.target.value); syncUI(); });
+document.getElementById('inBeta').addEventListener('input', e => { sim.beta = parseFloat(e.target.value); syncUI(); });
+
+document.getElementById('pauseBtn').addEventListener('click', () => {
+  sim.playing = !sim.playing;
+  document.getElementById('pauseBtn').innerText = sim.playing ? '⏸ Pause' : '▶ Resume';
+});
+document.getElementById('impulseBtn').addEventListener('click', () => applyGust(0.85));
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(sim, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `aeroflutter-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('saveBtn').addEventListener('click', exportJSON);
+document.getElementById('openInput').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (typeof d.q === 'number' && typeof d.ei === 'number') {
+        sim = { ...sim, ...d };
+        syncUI();
+      }
+    } catch { alert('Invalid JSON file.'); }
+  };
+  rd.readAsText(f);
+});
+
+const helpModal = document.getElementById('helpModal');
+document.getElementById('helpBtn').addEventListener('click', () => helpModal.classList.add('open'));
+document.getElementById('closeHelp').addEventListener('click', () => helpModal.classList.remove('open'));
+document.getElementById('themeBtn').addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+});
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') { e.preventDefault(); document.getElementById('pauseBtn').click(); }
+  else if (k === 'g') { e.preventDefault(); applyGust(0.85); }
+  else if (k === 'r') { e.preventDefault(); loadPreset('flutter'); }
+  else if (k === 's') { e.preventDefault(); exportJSON(); }
+  else if (k === 'o') { e.preventDefault(); document.getElementById('openInput').click(); }
+  else if (k === 't') { e.preventDefault(); document.getElementById('themeBtn').click(); }
+  else if (e.key === 'Escape') helpModal.classList.remove('open');
+});
+
+loadPreset('flutter');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

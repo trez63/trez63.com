@@ -2807,7 +2807,8 @@
           "sha": "251f80193b44"
         }
       ],
-      "category": "edu"
+      "category": "edu",
+      "likes": 1
     },
     "neurohodgkin": {
       "title": "NeuroHodgkin",
@@ -2848,7 +2849,8 @@
           "sha": "49a5e1585d8c"
         }
       ],
-      "category": "tool"
+      "category": "tool",
+      "likes": 1
     },
     "automatasonata": {
       "title": "Automata Sonata",
@@ -2866,7 +2868,8 @@
           "sha": "fd352e48b79a"
         }
       ],
-      "category": "audio"
+      "category": "audio",
+      "likes": 1
     },
     "platen": {
       "title": "Platen",
@@ -2884,7 +2887,8 @@
           "sha": "312255177f45"
         }
       ],
-      "category": "image"
+      "category": "image",
+      "likes": 1
     },
     "reel": {
       "title": "Reel",
@@ -2974,7 +2978,8 @@
           "sha": "db4d6a9041d2"
         }
       ],
-      "category": "sim"
+      "category": "sim",
+      "likes": 1
     },
     "chromatolab": {
       "title": "ChromatoLab",
@@ -3136,7 +3141,8 @@
           "sha": "7f26a5b5d753"
         }
       ],
-      "category": "game"
+      "category": "game",
+      "likes": 1
     },
     "sightline": {
       "title": "Sightline",
@@ -3245,7 +3251,56 @@
         }
       ],
       "category": "sim"
+    },
+    "abyss": {
+      "title": "Abyss",
+      "engine": "Muse",
+      "description": "A scroll-through ocean: scroll from the surface down to the seafloor at 10,935 metres while the light fades and the depth, pressure and temperature readouts change, and tap the creatures you pass to add them to a dive log saved on your device.",
+      "source_file": "abyss-muse.html",
+      "first_published": "2026-11-27",
+      "last_updated": "2026-11-27",
+      "version": 1,
+      "sha": "87bc916a8920",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-11-27",
+          "sha": "87bc916a8920"
+        }
+      ],
+      "category": "edu",
+      "thumb": {
+        "actions": [
+          {
+            "wait": 800
+          },
+          {
+            "eval": "document.documentElement.style.scrollBehavior='auto';document.getElementById('creatures-twilight').scrollIntoView({block:'center'})"
+          },
+          {
+            "wait": 1200
+          }
+        ]
+      }
+    },
+    "aeroelastic-flutter-gemini-2026-11-27": {
+      "title": "AeroFlutter",
+      "engine": "Gemini",
+      "description": "A panel flutter simulator: set dynamic pressure, bending rigidity, damping and nonlinearity for a skin panel in an airstream, hit it with a gust or drag on it, and watch it settle or break into a limit-cycle oscillation with a live phase orbit and tip trace.",
+      "source_file": "aeroelastic-flutter-gemini-2026-11-27.html",
+      "first_published": "2026-11-27",
+      "last_updated": "2026-11-27",
+      "version": 1,
+      "sha": "83a805799000",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-11-27",
+          "sha": "83a805799000"
+        }
+      ],
+      "category": "sim"
     }
   },
-  "generated": "2026-11-27"
+  "generated": "2026-11-28"
 }

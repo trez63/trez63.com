@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Build 2026-11-29 — Symmetria</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --fg: #e8eaef;
+  --accent: #6ee7b7;
+  --accent2: #a78bfa;
+  --panel: #1a1d27;
+  --border: #2d3340;
+  --muted: #8b93a7;
+  --danger: #f87171;
+  --shadow: 0 8px 32px rgba(0,0,0,.4);
+}
+[data-theme="light"] {
+  --bg: #f7f8fc;
+  --fg: #1a1d27;
+  --accent: #059669;
+  --accent2: #7c3aed;
+  --panel: #ffffff;
+  --border: #e2e8f0;
+  --muted: #64748b;
+  --danger: #dc2626;
+  --shadow: 0 8px 32px rgba(0,0,0,.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+#app { display: flex; flex-direction: column; height: 100%; height: 100dvh; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top)); background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+header h1 { font-size: 1.15rem; font-weight: 650; letter-spacing: -0.02em; }
+header h1 span { color: var(--accent); }
+.header-actions { display: flex; gap: 8px; }
+button, select, input[type="color"], input[type="range"] { font-family: inherit; }
+button { background: var(--panel); color: var(--fg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 0.85rem; transition: all .15s; min-height: 40px; }
+button:hover, button:focus-visible { border-color: var(--accent); outline: none; }
+button.primary { background: var(--accent); color: #0f1117; border-color: var(--accent); font-weight: 600; }
+button.danger { color: var(--danger); }
+button.icon { width: 40px; padding: 0; display: grid; place-items: center; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.controls label { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+.controls select, .controls input[type="color"] { background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; padding: 6px; height: 36px; }
+.controls input[type="range"] { width: 90px; accent-color: var(--accent); }
+#canvas-wrap { flex: 1; position: relative; min-height: 0; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%); }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+#help { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; backdrop-filter: blur(4px); }
+#help.show { display: flex; }
+.help-card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; max-width: 520px; width: 100%; max-height: 85vh; overflow: auto; padding: 24px; box-shadow: var(--shadow); }
+.help-card h2 { margin-bottom: 12px; font-size: 1.3rem; }
+.help-card p, .help-card li { color: var(--muted); font-size: 0.92rem; line-height: 1.5; margin-bottom: 8px; }
+.help-card ul { padding-left: 18px; margin-bottom: 16px; }
+.help-card kbd { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; font-size: 0.8rem; font-family: ui-monospace, monospace; }
+.footer-note { text-align: center; font-size: 0.75rem; color: var(--muted); padding: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+@media (max-width: 640px) {
+  header h1 { font-size: 1rem; }
+  .controls { gap: 8px; padding: 8px 12px; }
+  button { padding: 8px 10px; font-size: 0.8rem; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Sym<span>metria</span></h1>
+    <div class="header-actions">
+      <button id="themeBtn" class="icon" title="Toggle theme (T)">◐</button>
+      <button id="helpBtn" class="icon" title="Help (H or ?)">?</button>
+    </div>
+  </header>
+  <div class="controls">
+    <label>Folds <select id="folds" title="Rotational symmetry folds"></select></label>
+    <label>Color <input type="color" id="color" value="#6ee7b7"></label>
+    <label>Size <input type="range" id="size" min="1" max="28" value="4"></label>
+    <button id="undoBtn" title="Undo (U)">Undo</button>
+    <button id="clearBtn" class="danger" title="Clear (C)">Clear</button>
+    <button id="exportBtn" title="Export PNG (E)">Export</button>
+    <button id="saveBtn" class="primary" title="Save JSON (S)">Save</button>
+    <button id="openBtn" title="Open JSON (O)">Open</button>
+    <input type="file" id="fileInput" accept=".json" hidden>
+  </div>
+  <div id="canvas-wrap"><canvas id="c"></canvas></div>
+  <div class="footer-note">Draw anywhere · works offline · each key does one thing</div>
+</div>
+<div id="help">
+  <div class="help-card">
+    <h2>Symmetria — Help</h2>
+    <p>Draw with automatic rotational symmetry. Your stroke is mirrored around the center in real time. Perfect for mandalas, logos, and geometric art.</p>
+    <ul>
+      <li><strong>Draw</strong>: Click/drag or touch and drag on the canvas.</li>
+      <li><strong>Folds</strong>: Choose how many copies (1 = freehand, 6–12 for classic mandalas).</li>
+      <li><strong>Color & Size</strong>: Pick before or while drawing.</li>
+      <li><strong>Undo / Clear</strong>: Remove last stroke or everything.</li>
+      <li><strong>Save / Open</strong>: Download or restore your full drawing as JSON.</li>
+      <li><strong>Export</strong>: Download a PNG of the current canvas.</li>
+    </ul>
+    <p><strong>Keyboard</strong> (each key = one action):</p>
+    <ul>
+      <li><kbd>H</kbd> or <kbd>?</kbd> — Toggle this help</li>
+      <li><kbd>T</kbd> — Toggle dark/light theme</li>
+      <li><kbd>C</kbd> — Clear canvas</li>
+      <li><kbd>U</kbd> — Undo last stroke</li>
+      <li><kbd>S</kbd> — Save JSON</li>
+      <li><kbd>O</kbd> — Open JSON</li>
+      <li><kbd>E</kbd> — Export PNG</li>
+    </ul>
+    <p>Theme preference is remembered. Everything runs locally — no network needed.</p>
+    <button id="closeHelp" class="primary" style="width:100%;margin-top:8px;">Close</button>
+  </div>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const foldsSel = document.getElementById('folds');
+  const colorInp = document.getElementById('color');
+  const sizeInp = document.getElementById('size');
+  const helpEl = document.getElementById('help');
+  const fileInput = document.getElementById('fileInput');
+
+  let strokes = [];
+  let current = null;
+  let drawing = false;
+  let dpr = 1;
+
+  for (let i = 1; i <= 16; i++) {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = i + (i === 1 ? ' (free)' : i === 6 || i === 8 || i === 12 ? ' ★' : '');
+    foldsSel.appendChild(opt);
+  }
+  foldsSel.value = '8';
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = Math.floor(rect.width * dpr);
+    canvas.height = Math.floor(rect.height * dpr);
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    redraw();
+  }
+
+  function getFolds() { return parseInt(foldsSel.value, 10); }
+  function getColor() { return colorInp.value; }
+  function getSize() { return parseFloat(sizeInp.value); }
+
+  function drawPoint(x, y, color, size, folds) {
+    const cx = canvas.width / dpr / 2;
+    const cy = canvas.height / dpr / 2;
+    const dx = x - cx;
+    const dy = y - cy;
+    const step = (Math.PI * 2) / folds;
+    ctx.fillStyle = color;
+    for (let i = 0; i < folds; i++) {
+      const a = i * step;
+      const rx = dx * Math.cos(a) - dy * Math.sin(a);
+      const ry = dx * Math.sin(a) + dy * Math.cos(a);
+      ctx.beginPath();
+      ctx.arc(cx + rx, cy + ry, size / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function redraw() {
+    const w = canvas.width / dpr;
+    const h = canvas.height / dpr;
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0f1117';
+    ctx.fillRect(0, 0, w, h);
+    // subtle center cross
+    ctx.strokeStyle = 'rgba(128,128,128,0.15)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(w/2, 0); ctx.lineTo(w/2, h);
+    ctx.moveTo(0, h/2); ctx.lineTo(w, h/2);
+    ctx.stroke();
+    for (const s of strokes) {
+      if (!s.points.length) continue;
+      for (const p of s.points) {
+        drawPoint(p.x, p.y, s.color, s.size, s.folds);
+      }
+    }
+  }
+
+  function pointerPos(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function startDraw(e) {
+    e.preventDefault();
+    drawing = true;
+    const p = pointerPos(e);
+    current = { points: [p], color: getColor(), size: getSize(), folds: getFolds() };
+    strokes.push(current);
+    drawPoint(p.x, p.y, current.color, current.size, current.folds);
+  }
+
+  function moveDraw(e) {
+    if (!drawing || !current) return;
+    e.preventDefault();
+    const p = pointerPos(e);
+    const last = current.points[current.points.length - 1];
+    const dist = Math.hypot(p.x - last.x, p.y - last.y);
+    if (dist < 1.2) return;
+    current.points.push(p);
+    drawPoint(p.x, p.y, current.color, current.size, current.folds);
+  }
+
+  function endDraw() { drawing = false; current = null; }
+
+  canvas.addEventListener('pointerdown', startDraw);
+  canvas.addEventListener('pointermove', moveDraw);
+  canvas.addEventListener('pointerup', endDraw);
+  canvas.addEventListener('pointercancel', endDraw);
+  canvas.addEventListener('pointerleave', endDraw);
+
+  function undo() {
+    if (strokes.length) { strokes.pop(); redraw(); }
+  }
+  function clearAll() {
+    if (strokes.length && confirm('Clear the entire drawing?')) {
+      strokes = [];
+      redraw();
+    }
+  }
+
+  function exportPNG() {
+    const a = document.createElement('a');
+    a.download = 'symmetria-' + new Date().toISOString().slice(0,10) + '.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  }
+
+  function saveJSON() {
+    const data = {
+      version: 1,
+      created: new Date().toISOString(),
+      foldsDefault: getFolds(),
+      color: getColor(),
+      size: getSize(),
+      strokes: strokes.map(s => ({
+        color: s.color,
+        size: s.size,
+        folds: s.folds,
+        points: s.points
+      }))
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.download = 'symmetria-' + new Date().toISOString().slice(0,10) + '.json';
+    a.href = URL.createObjectURL(blob);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function openJSON(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!data.strokes || !Array.isArray(data.strokes)) throw new Error('Invalid');
+        strokes = data.strokes.map(s => ({
+          color: s.color || '#6ee7b7',
+          size: s.size || 4,
+          folds: s.folds || 8,
+          points: s.points || []
+        }));
+        if (data.foldsDefault) foldsSel.value = String(data.foldsDefault);
+        if (data.color) colorInp.value = data.color;
+        if (data.size) sizeInp.value = data.size;
+        redraw();
+      } catch (err) {
+        alert('Could not load file. Make sure it is a valid Symmetria JSON.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  document.getElementById('undoBtn').onclick = undo;
+  document.getElementById('clearBtn').onclick = clearAll;
+  document.getElementById('exportBtn').onclick = exportPNG;
+  document.getElementById('saveBtn').onclick = saveJSON;
+  document.getElementById('openBtn').onclick = () => fileInput.click();
+  fileInput.onchange = () => { if (fileInput.files[0]) openJSON(fileInput.files[0]); fileInput.value = ''; };
+
+  function toggleTheme() {
+    const html = document.documentElement;
+    const next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    html.setAttribute('data-theme', next);
+    try { localStorage.setItem('symmetria-theme', next); } catch (_) {}
+    redraw();
+  }
+  function toggleHelp() { helpEl.classList.toggle('show'); }
+
+  document.getElementById('themeBtn').onclick = toggleTheme;
+  document.getElementById('helpBtn').onclick = toggleHelp;
+  document.getElementById('closeHelp').onclick = toggleHelp;
+  helpEl.onclick = (e) => { if (e.target === helpEl) toggleHelp(); };
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.matches('input, select, textarea')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'h' || e.key === '?') { e.preventDefault(); toggleHelp(); }
+    else if (k === 't') { e.preventDefault(); toggleTheme(); }
+    else if (k === 'c') { e.preventDefault(); clearAll(); }
+    else if (k === 'u') { e.preventDefault(); undo(); }
+    else if (k === 's') { e.preventDefault(); saveJSON(); }
+    else if (k === 'o') { e.preventDefault(); fileInput.click(); }
+    else if (k === 'e') { e.preventDefault(); exportPNG(); }
+  });
+
+  // Theme init
+  try {
+    const saved = localStorage.getItem('symmetria-theme');
+    if (saved) document.documentElement.setAttribute('data-theme', saved);
+    else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches)
+      document.documentElement.setAttribute('data-theme', 'light');
+  } catch (_) {}
+
+  // Demo strokes — a graceful pre-loaded mandala
+  function addDemo() {
+    const cx = 400, cy = 300; // relative, will be scaled on first resize but we draw absolute after resize
+    // We generate relative to center after first resize
+    const demo = [];
+    const colors = ['#6ee7b7', '#a78bfa', '#fbbf24', '#f472b6', '#38bdf8'];
+    for (let layer = 0; layer < 5; layer++) {
+      const pts = [];
+      const r = 40 + layer * 38;
+      const steps = 24 + layer * 8;
+      for (let i = 0; i < steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        const wobble = Math.sin(a * 3 + layer) * 12;
+        pts.push({ x: cx + Math.cos(a) * (r + wobble), y: cy + Math.sin(a) * (r + wobble * 0.7) });
+      }
+      demo.push({ color: colors[layer % colors.length], size: 3 + layer * 0.6, folds: 8, points: pts });
+    }
+    // center bloom
+    const centerPts = [];
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * Math.PI * 2;
+      centerPts.push({ x: cx + Math.cos(a) * 22, y: cy + Math.sin(a) * 22 });
+    }
+    demo.push({ color: '#ffffff', size: 5, folds: 1, points: centerPts });
+    strokes = demo;
+  }
+
+  window.addEventListener('resize', resize);
+  // Initial setup
+  resize();
+  // After first layout, inject demo scaled to actual center
+  setTimeout(() => {
+    const w = canvas.width / dpr;
+    const h = canvas.height / dpr;
+    const scaleX = w / 800;
+    const scaleY = h / 600;
+    const sc = Math.min(scaleX, scaleY);
+    const ox = w / 2 - 400 * sc;
+    const oy = h / 2 - 300 * sc;
+    strokes.forEach(s => {
+      s.points.forEach(p => {
+        p.x = ox + p.x * sc;
+        p.y = oy + p.y * sc;
+      });
+    });
+    redraw();
+  }, 50);
+
+  addDemo();
+})();
+</script>
+</body>
+</html>

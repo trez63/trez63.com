@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Daily Build 2026-11-29 — TomoRecon — CT Radon Transform & Filtered Back-Projection Studio</title>
+<style>
+  :root {
+    --bg: #070a10; --panel: #0e1320; --card: #161e31; --border: #283552;
+    --text: #f8fafc; --sub: #94a3b8; --accent: #38bdf8; --accent2: #10b981;
+    --warn: #f59e0b; --danger: #f43f5e; --shadow: rgba(0,0,0,0.65);
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9; --panel: #ffffff; --card: #f8fafc; --border: #cbd5e1;
+    --text: #0f172a; --sub: #64748b; --accent: #0284c7; --accent2: #059669;
+    --warn: #d97706; --danger: #e11d48; --shadow: rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+  header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .brand { font-weight: 700; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, label.btn, select { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 11px; border-radius: 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; user-select: none; outline: none; transition: 0.15s; }
+  button:hover, label.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #041018; border-color: var(--accent); font-weight: 700; }
+  input[type="file"] { display: none; }
+  .metrics { background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; }
+  .mcard { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
+  .mtitle { color: var(--sub); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .mval { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
+  main { flex: 1; padding: 16px; max-width: 1380px; width: 100%; margin: 0 auto; display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; box-shadow: 0 4px 10px var(--shadow); display: flex; flex-direction: column; gap: 11px; }
+  .stitle { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sub); }
+  .fg { display: flex; flex-direction: column; gap: 4px; }
+  .fg label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--sub); }
+  .fg input[type="range"], .fg select { width: 100%; accent-color: var(--accent); }
+  .triad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .vbox { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .vhead { display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: 0.05em; }
+  canvas { width: 100%; aspect-ratio: 1 / 1; display: block; border-radius: 5px; background: #030508; touch-action: none; }
+  #phantomCanvas { cursor: crosshair; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 99; padding: 16px; }
+  .modal-bg.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 440px; width: 100%; padding: 20px; box-shadow: 0 20px 30px var(--shadow); }
+  .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; font-size: 0.78rem; }
+  .srow { display: flex; justify-content: space-between; background: var(--card); border: 1px solid var(--border); padding: 6px 10px; border-radius: 5px; }
+  kbd { background: var(--panel); border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; font-weight: 600; }
+  @media (max-width: 960px) {
+    main { grid-template-columns: 1fr; padding: 10px; }
+    .triad { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>TomoRecon — CT Radon Transform & Filtered Back-Projection Studio</div>
+  <div class="actions">
+    <button id="pauseBtn" class="primary">⏸ Pause</button>
+    <button id="resweepBtn">🔄 Re-Scan</button>
+    <button id="saveBtn">💾 Save JSON</button>
+    <label class="btn" for="openInput">📂 Open JSON</label>
+    <input type="file" id="openInput" accept=".json">
+    <button id="themeBtn">🌓 Theme</button>
+    <button id="helpBtn">❓ Help</button>
+  </div>
+</header>
+
+<div class="metrics">
+  <div class="mcard"><div class="mtitle">Reconstruction PSNR</div><div class="mval" id="mPsnr" style="color:var(--accent2);">26.4 dB</div></div>
+  <div class="mcard"><div class="mtitle">Attenuation RMSE</div><div class="mval" id="mRmse" style="color:var(--accent);">0.048 μ</div></div>
+  <div class="mcard"><div class="mtitle">Gantry Sweep</div><div class="mval" id="mSweep" style="color:var(--warn);">90 / 90 Views</div></div>
+  <div class="mcard"><div class="mtitle">Sampling Regime</div><div class="mval" id="mNyq">Nyquist Full-Arc</div></div>
+</div>
+
+<main>
+  <section class="panel">
+    <div class="stitle">CT Scanner &amp; FBP Parameters</div>
+    <div class="fg">
+      <label>Specimen Phantom</label>
+      <select id="cfgPhantom">
+        <option value="brain">Shepp-Logan Brain Phantom</option>
+        <option value="turbine">Cooled Turbine Blade NDT</option>
+        <option value="reactor">Fuel Assembly Bundle</option>
+        <option value="bone">Cortical Bone &amp; Titanium Pin</option>
+      </select>
+    </div>
+    <div class="fg">
+      <label>Back-Projection Filter</label>
+      <select id="cfgFilter">
+        <option value="ramlak">Ram-Lak Ramp (High Detail)</option>
+        <option value="shepp">Shepp-Logan (Sinc Tapered)</option>
+        <option value="hann">Hann Window (Low Noise)</option>
+        <option value="none">Unfiltered (1/r Blur Halo)</option>
+      </select>
+    </div>
+    <div class="fg"><label>Projection Angles (N_θ): <span id="vAngles">90</span></label><input id="inAngles" type="range" min="12" max="144" step="6" value="90"></div>
+    <div class="fg"><label>Gantry Angular Span: <span id="vSpan">180</span>°</label><input id="inSpan" type="range" min="60" max="180" step="10" value="180"></div>
+    <div class="fg"><label>Quantum Photon Noise: <span id="vNoise">0.02</span></label><input id="inNoise" type="range" min="0.00" max="0.18" step="0.01" value="0.02"></div>
+    <div class="fg">
+      <label>Phantom Sculpt Brush</label>
+      <select id="cfgBrush">
+        <option value="dense">+ Dense Metal / Bone (+0.85 μ)</option>
+        <option value="void">- Air Cavity / Defect (-0.85 μ)</option>
+      </select>
+    </div>
+    <div class="fg">
+      <label>Display Colormap</label>
+      <select id="cfgMap">
+        <option value="bone">Radiology Grayscale</option>
+        <option value="viridis">Inferno Thermal NDT</option>
+      </select>
+    </div>
+    <p style="font-size:0.74rem; color:var(--sub); line-height:1.45;">
+      <strong>Touch or drag</strong> on the Specimen Phantom to paint dense implants or drill voids—watch sinusoidal tracks appear in the Sinogram and reconstruct live.
+    </p>
+  </section>
+
+  <section class="panel">
+    <div class="triad">
+      <div class="vbox">
+        <div class="vhead"><span>1. True Cross-Section f(x,y)</span><span id="gantryDeg">180°</span></div>
+        <canvas id="phantomCanvas" width="96" height="96"></canvas>
+      </div>
+      <div class="vbox">
+        <div class="vhead"><span>2. Radon Sinogram p(θ, s)</span><span>θ × s</span></div>
+        <canvas id="sinoCanvas" width="128" height="90"></canvas>
+      </div>
+      <div class="vbox">
+        <div class="vhead"><span>3. FBP Reconstruction f̂(x,y)</span><span id="filtTag">RAM-LAK</span></div>
+        <canvas id="reconCanvas" width="96" height="96"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="helpModal">
+  <div class="modal">
+    <h3>TomoRecon CT Studio &amp; Shortcuts</h3>
+    <p style="font-size:0.84rem; color:var(--sub); line-height:1.45;">Computes parallel-beam Radon line integrals across rotating X-ray angles and reconstructs internal cross-sections via Filtered Back-Projection (FBP).</p>
+    <div class="sgrid">
+      <div class="srow"><span>Pause / Resume</span> <kbd>Space</kbd></div>
+      <div class="srow"><span>Cycle Filter</span> <kbd>F</kbd></div>
+      <div class="srow"><span>Clear Brush Edits</span> <kbd>C</kbd></div>
+      <div class="srow"><span>Reset Scan</span> <kbd>R</kbd></div>
+      <div class="srow"><span>Save JSON</span> <kbd>S</kbd></div>
+      <div class="srow"><span>Open JSON</span> <kbd>O</kbd></div>
+      <div class="srow"><span>Toggle Theme</span> <kbd>T</kbd></div>
+      <div class="srow"><span>Close Help</span> <kbd>Esc</kbd></div>
+    </div>
+    <button id="closeHelp" class="primary" style="width:100%; justify-content:center;">Got it</button>
+  </div>
+</div>
+
+<script>
+const N = 96, NS = 128, RMAX = 1.42;
+let cfg = { phantom: 'brain', filter: 'ramlak', angles: 90, span: 180, noise: 0.02, brush: 'dense', cmap: 'bone', playing: true };
+let baseGrid = new Float32Array(N * N);
+let userDelta = new Float32Array(N * N);
+let trueGrid = new Float32Array(N * N);
+let sinoRaw = new Float32Array(144 * NS);
+let sinoFilt = new Float32Array(144 * NS);
+let reconGrid = new Float32Array(N * N);
+let sweepIdx = 0;
+
+const pCan = document.getElementById('phantomCanvas'), pCtx = pCan.getContext('2d');
+const sCan = document.getElementById('sinoCanvas'), sCtx = sCan.getContext('2d');
+const rCan = document.getElementById('reconCanvas'), rCtx = rCan.getContext('2d');
+
+function addEllipse(grid, cx, cy, rx, ry, angDeg, val) {
+  const th = angDeg * Math.PI / 180, c = Math.cos(th), s = Math.sin(th);
+  for (let y = 0; y < N; y++) {
+    const ny = (y / (N - 1)) * 2 - 1 - cy;
+    for (let x = 0; x < N; x++) {
+      const nx = (x / (N - 1)) * 2 - 1 - cx;
+      const xr = nx * c + ny * s, yr = -nx * s + ny * c;
+      if ((xr * xr) / (rx * rx) + (yr * yr) / (ry * ry) <= 1.0) grid[y * N + x] += val;
+    }
+  }
+}
+
+function buildPhantom(type) {
+  baseGrid.fill(0);
+  if (type === 'brain') {
+    addEllipse(baseGrid, 0, 0, 0.69, 0.92, 0, 1.0);
+    addEllipse(baseGrid, 0, -0.018, 0.662, 0.874, 0, -0.8);
+    addEllipse(baseGrid, 0.22, 0, 0.11, 0.31, -18, -0.18);
+    addEllipse(baseGrid, -0.22, 0, 0.16, 0.41, 18, -0.18);
+    addEllipse(baseGrid, 0, 0.35, 0.21, 0.25, 0, 0.12);
+    addEllipse(baseGrid, 0, 0.1, 0.055, 0.055, 0, 0.18);
+    addEllipse(baseGrid, -0.08, -0.605, 0.055, 0.035, 0, 0.22);
+    addEllipse(baseGrid, 0.06, -0.605, 0.04, 0.06, 0, 0.22);
+  } else if (type === 'turbine') {
+    addEllipse(baseGrid, 0, 0, 0.78, 0.38, -22, 0.75);
+    addEllipse(baseGrid, -0.35, 0.12, 0.14, 0.10, -22, -0.65);
+    addEllipse(baseGrid, 0.0, 0.0, 0.16, 0.11, -22, -0.65);
+    addEllipse(baseGrid, 0.36, -0.12, 0.12, 0.09, -22, -0.65);
+    addEllipse(baseGrid, 0.18, 0.14, 0.05, 0.05, 0, 0.45);
+  } else if (type === 'reactor') {
+    addEllipse(baseGrid, 0, 0, 0.82, 0.82, 0, 0.35);
+    addEllipse(baseGrid, 0, 0, 0.74, 0.74, 0, -0.25);
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3;
+      addEllipse(baseGrid, 0.42 * Math.cos(a), 0.42 * Math.sin(a), 0.13, 0.13, 0, 0.75);
+    }
+    addEllipse(baseGrid, 0, 0, 0.14, 0.14, 0, 0.9);
+  } else {
+    addEllipse(baseGrid, 0, 0, 0.65, 0.65, 0, 0.25);
+    addEllipse(baseGrid, -0.12, 0.05, 0.32, 0.38, 15, 0.55);
+    addEllipse(baseGrid, -0.12, 0.05, 0.16, 0.20, 15, -0.35);
+    addEllipse(baseGrid, 0.25, -0.15, 0.11, 0.11, 0, 0.95);
+  }
+  composeTrueGrid();
+}
+
+function composeTrueGrid() {
+  for (let i = 0; i < N * N; i++) trueGrid[i] = Math.max(0, Math.min(1.4, baseGrid[i] + userDelta[i]));
+}
+
+function sampleBilinear(grid, gx, gy) {
+  if (gx < 0 || gx >= N - 1 || gy < 0 || gy >= N - 1) return 0;
+  const x0 = gx | 0, y0 = gy | 0, fx = gx - x0, fy = gy - y0, i0 = y0 * N + x0;
+  return (1 - fy) * ((1 - fx) * grid[i0] + fx * grid[i0 + 1]) + fy * ((1 - fx) * grid[i0 + N] + fx * grid[i0 + N + 1]);
+}
+
+function computeSinogramAndFilter() {
+  const M = cfg.angles, spanRad = cfg.span * Math.PI / 180;
+  const ds = (2 * RMAX) / (NS - 1), half = (N - 1) * 0.5;
+  // Build spatial Ram-Lak / windowed kernel
+  const kern = new Float32Array(NS * 2 + 1), center = NS;
+  for (let k = -NS; k <= NS; k++) {
+    const ak = Math.abs(k);
+    let h = ak === 0 ? 0.25 : (ak % 2 === 1 ? -1 / (Math.PI * Math.PI * ak * ak) : 0);
+    if (cfg.filter === 'shepp' && ak > 0) h *= Math.sin(Math.PI * ak / NS) / (Math.PI * ak / NS);
+    else if (cfg.filter === 'hann') h *= 0.5 * (1 + Math.cos(Math.PI * ak / NS));
+    kern[center + k] = h;
+  }
+
+  for (let a = 0; a < M; a++) {
+    const th = (a / M) * spanRad, cosT = Math.cos(th), sinT = Math.sin(th);
+    const rowOff = a * NS;
+    for (let s = 0; s < NS; s++) {
+      const t = -RMAX + s * ds;
+      let sum = 0;
+      for (let u = -RMAX; u <= RMAX; u += ds) {
+        const wx = t * cosT - u * sinT, wy = t * sinT + u * cosT;
+        sum += sampleBilinear(trueGrid, (wx + 1) * half, (wy + 1) * half);
+      }
+      const nVal = cfg.noise > 0 ? (Math.random() - 0.5) * 2.2 * cfg.noise : 0;
+      sinoRaw[rowOff + s] = Math.max(0, sum * ds + nVal);
+    }
+    for (let s = 0; s < NS; s++) {
+      if (cfg.filter === 'none') { sinoFilt[rowOff + s] = sinoRaw[rowOff + s]; continue; }
+      let acc = 0;
+      for (let j = 0; j < NS; j++) acc += sinoRaw[rowOff + j] * kern[center + (s - j)];
+      sinoFilt[rowOff + s] = acc;
+    }
+  }
+}
+
+function backprojectAngle(a) {
+  const M = cfg.angles, spanRad = cfg.span * Math.PI / 180;
+  const th = (a / M) * spanRad, cosT = Math.cos(th), sinT = Math.sin(th);
+  const dTheta = spanRad / M, rowOff = a * NS, invDs = (NS - 1) / (2 * RMAX);
+  for (let y = 0; y < N; y++) {
+    const wy = (y / (N - 1)) * 2 - 1, ySin = wy * sinT;
+    for (let x = 0; x < N; x++) {
+      const wx = (x / (N - 1)) * 2 - 1;
+      if (wx * wx + wy * wy > 1.04) continue;
+      const u = (wx * cosT + ySin + RMAX) * invDs;
+      const u0 = u | 0;
+      if (u0 >= 0 && u0 < NS - 1) {
+        const f = u - u0;
+        const val = (1 - f) * sinoFilt[rowOff + u0] + f * sinoFilt[rowOff + u0 + 1];
+        reconGrid[y * N + x] += val * dTheta * (cfg.filter === 'none' ? 0.55 : 2.15);
+      }
+    }
+  }
+}
+
+function resetScan(instantFull = false) {
+  composeTrueGrid();
+  computeSinogramAndFilter();
+  reconGrid.fill(0);
+  sweepIdx = 0;
+  const target = instantFull ? cfg.angles : Math.max(1, Math.floor(cfg.angles * 0.65));
+  while (sweepIdx < target) backprojectAngle(sweepIdx++);
+  renderAll();
+}
+
+function mapColor(v, cmap) {
+  const t = Math.max(0, Math.min(1, v));
+  if (cmap === 'bone') { const g = (t * 255) | 0; return [g, g, Math.min(255, (g * 1.05) | 0)]; }
+  return [Math.min(255, (t * 360) | 0), Math.min(255, Math.max(0, (t - 0.25) * 340) | 0), Math.min(255, (Math.sin(t * Math.PI) * 210 + t * 90) | 0)];
+}
+
+function drawScalarField(ctxObj, w, h, buf, scaleMax, cmap) {
+  const img = ctxObj.createImageData(w, h), d = img.data;
+  for (let i = 0; i < w * h; i++) {
+    const [r, g, b] = mapColor(buf[i] / scaleMax, cmap);
+    const p = i * 4; d[p] = r; d[p + 1] = g; d[p + 2] = b; d[p + 3] = 255;
+  }
+  ctxObj.putImageData(img, 0, 0);
+}
+
+function renderAll() {
+  drawScalarField(pCtx, N, N, trueGrid, 1.15, cfg.cmap);
+  // Draw rotating X-ray beam overlay on phantom
+  const M = cfg.angles, curA = Math.min(M - 1, Math.max(0, sweepIdx - 1));
+  const th = (curA / M) * (cfg.span * Math.PI / 180);
+  const cx = N * 0.5, cy = N * 0.5, r = N * 0.47;
+  pCtx.strokeStyle = '#38bdf8'; pCtx.lineWidth = 1.1; pCtx.globalAlpha = 0.85;
+  pCtx.beginPath();
+  pCtx.moveTo(cx - r * Math.sin(th), cy + r * Math.cos(th));
+  pCtx.lineTo(cx + r * Math.sin(th), cy - r * Math.cos(th));
+  pCtx.stroke(); pCtx.globalAlpha = 1;
+
+  // Sinogram rendering (only rows up to sweepIdx)
+  if (sCan.height !== M) sCan.height = M;
+  const sImg = sCtx.createImageData(NS, M), sd = sImg.data;
+  for (let a = 0; a < M; a++) {
+    const active = a < sweepIdx;
+    for (let s = 0; s < NS; s++) {
+      const p = (a * NS + s) * 4;
+      if (!active) { sd[p] = 8; sd[p + 1] = 12; sd[p + 2] = 20; sd[p + 3] = 255; continue; }
+      const [rCol, gCol, bCol] = mapColor(sinoRaw[a * NS + s] / 1.25, cfg.cmap);
+      sd[p] = rCol; sd[p + 1] = gCol; sd[p + 2] = bCol; sd[p + 3] = 255;
+    }
+  }
+  sCtx.putImageData(sImg, 0, 0);
+
+  drawScalarField(rCtx, N, N, reconGrid, 1.15, cfg.cmap);
+
+  // Compute PSNR & RMSE inside unit disk
+  let mse = 0, cnt = 0;
+  for (let y = 0; y < N; y++) {
+    const wy = (y / (N - 1)) * 2 - 1;
+    for (let x = 0; x < N; x++) {
+      const wx = (x / (N - 1)) * 2 - 1;
+      if (wx * wx + wy * wy > 0.92) continue;
+      const diff = trueGrid[y * N + x] - Math.max(0, reconGrid[y * N + x]);
+      mse += diff * diff; cnt++;
+    }
+  }
+  const rmse = Math.sqrt(mse / Math.max(1, cnt));
+  const psnr = 20 * Math.log10(1.2 / Math.max(1e-4, rmse));
+  const deg = Math.round((sweepIdx / M) * cfg.span);
+
+  document.getElementById('mPsnr').innerText = `${psnr.toFixed(1)} dB`;
+  document.getElementById('mRmse').innerText = `${rmse.toFixed(3)} μ`;
+  document.getElementById('mSweep').innerText = `${sweepIdx} / ${M} Views`;
+  document.getElementById('gantryDeg').innerText = `${deg}°`;
+  document.getElementById('filtTag').innerText = cfg.filter.toUpperCase();
+  const nyqEl = document.getElementById('mNyq');
+  if (cfg.span < 170) { nyqEl.innerText = 'Limited-Angle Wedge'; nyqEl.style.color = 'var(--danger)'; }
+  else if (cfg.angles < 48) { nyqEl.innerText = 'Sparse Streak Aliasing'; nyqEl.style.color = 'var(--warn)'; }
+  else { nyqEl.innerText = 'Nyquist Full-Arc'; nyqEl.style.color = 'var(--accent2)'; }
+}
+
+function tick() {
+  if (cfg.playing && sweepIdx < cfg.angles) {
+    const step = Math.max(1, Math.ceil(cfg.angles / 55));
+    for (let k = 0; k < step && sweepIdx < cfg.angles; k++) backprojectAngle(sweepIdx++);
+    renderAll();
+  }
+  requestAnimationFrame(tick);
+}
+
+// Interactive touch/mouse sculpting on Phantom Canvas
+let painting = false;
+function sculptAt(e) {
+  const rect = pCan.getBoundingClientRect();
+  const gx = Math.floor(((e.clientX - rect.left) / rect.width) * N);
+  const gy = Math.floor(((e.clientY - rect.top) / rect.height) * N);
+  const delta = cfg.brush === 'dense' ? 0.85 : -0.85;
+  for (let dy = -3; dy <= 3; dy++) {
+    for (let dx = -3; dx <= 3; dx++) {
+      if (dx * dx + dy * dy > 10) continue;
+      const px = gx + dx, py = gy + dy;
+      if (px >= 0 && px < N && py >= 0 && py < N) userDelta[py * N + px] = delta;
+    }
+  }
+  resetScan(true);
+}
+pCan.addEventListener('pointerdown', e => { painting = true; sculptAt(e); });
+window.addEventListener('pointermove', e => { if (painting) sculptAt(e); });
+window.addEventListener('pointerup', () => { painting = false; });
+
+function syncUI() {
+  document.getElementById('cfgPhantom').value = cfg.phantom;
+  document.getElementById('cfgFilter').value = cfg.filter;
+  document.getElementById('inAngles').value = cfg.angles; document.getElementById('vAngles').innerText = cfg.angles;
+  document.getElementById('inSpan').value = cfg.span; document.getElementById('vSpan').innerText = cfg.span;
+  document.getElementById('inNoise').value = cfg.noise; document.getElementById('vNoise').innerText = cfg.noise.toFixed(2);
+  document.getElementById('cfgBrush').value = cfg.brush;
+  document.getElementById('cfgMap').value = cfg.cmap;
+}
+
+document.getElementById('cfgPhantom').addEventListener('change', e => { cfg.phantom = e.target.value; userDelta.fill(0); buildPhantom(cfg.phantom); resetScan(false); });
+document.getElementById('cfgFilter').addEventListener('change', e => { cfg.filter = e.target.value; resetScan(true); });
+document.getElementById('inAngles').addEventListener('input', e => { cfg.angles = parseInt(e.target.value, 10); syncUI(); resetScan(true); });
+document.getElementById('inSpan').addEventListener('input', e => { cfg.span = parseInt(e.target.value, 10); syncUI(); resetScan(true); });
+document.getElementById('inNoise').addEventListener('input', e => { cfg.noise = parseFloat(e.target.value); syncUI(); resetScan(true); });
+document.getElementById('cfgBrush').addEventListener('change', e => { cfg.brush = e.target.value; });
+document.getElementById('cfgMap').addEventListener('change', e => { cfg.cmap = e.target.value; renderAll(); });
+document.getElementById('pauseBtn').addEventListener('click', () => { cfg.playing = !cfg.playing; document.getElementById('pauseBtn').innerText = cfg.playing ? '⏸ Pause' : '▶ Resume'; });
+document.getElementById('resweepBtn').addEventListener('click', () => { cfg.playing = true; document.getElementById('pauseBtn').innerText = '⏸ Pause'; resetScan(false); });
+
+function exportJSON() {
+  const payload = { cfg, userDelta: Array.from(userDelta) };
+  const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = `tomorecon-${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+document.getElementById('saveBtn').addEventListener('click', exportJSON);
+document.getElementById('openInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (d.cfg && Array.isArray(d.userDelta)) {
+        cfg = { ...cfg, ...d.cfg };
+        userDelta = Float32Array.from(d.userDelta);
+        syncUI(); buildPhantom(cfg.phantom); resetScan(true);
+      }
+    } catch { alert('Invalid TomoRecon JSON file.'); }
+  };
+  rd.readAsText(f);
+});
+
+const helpModal = document.getElementById('helpModal');
+document.getElementById('helpBtn').addEventListener('click', () => helpModal.classList.add('open'));
+document.getElementById('closeHelp').addEventListener('click', () => helpModal.classList.remove('open'));
+document.getElementById('themeBtn').addEventListener('click', () => document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+const FILTERS = ['ramlak', 'shepp', 'hann', 'none'];
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') { e.preventDefault(); document.getElementById('pauseBtn').click(); }
+  else if (k === 'f') { e.preventDefault(); cfg.filter = FILTERS[(FILTERS.indexOf(cfg.filter) + 1) % FILTERS.length]; syncUI(); resetScan(true); }
+  else if (k === 'c') { e.preventDefault(); userDelta.fill(0); resetScan(true); }
+  else if (k === 'r') { e.preventDefault(); document.getElementById('resweepBtn').click(); }
+  else if (k === 's') { e.preventDefault(); exportJSON(); }
+  else if (k === 'o') { e.preventDefault(); document.getElementById('openInput').click(); }
+  else if (k === 't') { e.preventDefault(); document.getElementById('themeBtn').click(); }
+  else if (e.key === 'Escape') helpModal.classList.remove('open');
+});
+
+syncUI();
+buildPhantom('brain');
+resetScan(false);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

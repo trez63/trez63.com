@@ -762,7 +762,8 @@
             "wait": 1500
           }
         ]
-      }
+      },
+      "likes": 1
     },
     "chromawave": {
       "title": "ChromaWave",
@@ -2869,7 +2870,7 @@
         }
       ],
       "category": "audio",
-      "likes": 1
+      "likes": 2
     },
     "platen": {
       "title": "Platen",
@@ -2888,7 +2889,7 @@
         }
       ],
       "category": "image",
-      "likes": 1
+      "likes": 2
     },
     "reel": {
       "title": "Reel",
@@ -2979,7 +2980,7 @@
         }
       ],
       "category": "sim",
-      "likes": 1
+      "likes": 2
     },
     "chromatolab": {
       "title": "ChromatoLab",
@@ -3160,7 +3161,8 @@
           "sha": "9a3f9ef74da7"
         }
       ],
-      "category": "art"
+      "category": "art",
+      "likes": 1
     },
     "stellarhertz": {
       "title": "StellarHertz",
@@ -3317,7 +3319,8 @@
           "sha": "e7f0376eac5b"
         }
       ],
-      "category": "edu"
+      "category": "edu",
+      "likes": 1
     },
     "daily-build-2026-11-28-griddle": {
       "title": "Griddle",
@@ -3461,8 +3464,81 @@
           "sha": "605862ebaa45"
         }
       ],
+      "category": "sim",
+      "likes": 1
+    },
+    "clef-claude-2026-11-29": {
+      "title": "Clef",
+      "engine": "Claude",
+      "description": "A pitch-to-notation sketchpad: hum, sing, whistle or play into the microphone and it shows a tuner with cents, writes each held note onto a staff, guesses the key, plays the line back and exports a MIDI file.",
+      "source_file": "clef-claude-2026-11-29.html",
+      "first_published": "2026-11-29",
+      "last_updated": "2026-11-29",
+      "version": 1,
+      "sha": "4bc060705a2d",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-11-29",
+          "sha": "4bc060705a2d"
+        }
+      ],
+      "category": "audio"
+    },
+    "snowball-muse-2026-11-29": {
+      "title": "Snowball",
+      "engine": "Muse",
+      "description": "A debt payoff planner: list your debts with balance, APR and minimum payment, choose snowball or avalanche, set an extra monthly payment, and see the debt-free date, total interest and what you save against paying minimums only.",
+      "source_file": "snowball-muse-2026-11-29.html",
+      "first_published": "2026-11-29",
+      "last_updated": "2026-11-29",
+      "version": 1,
+      "sha": "47ff46eae07e",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-11-29",
+          "sha": "47ff46eae07e"
+        }
+      ],
+      "category": "finance"
+    },
+    "symmetria-grok-2026-11-29": {
+      "title": "Symmetria",
+      "engine": "Grok",
+      "description": "A symmetry drawing pad: drag on the canvas and each stroke is repeated around the centre in as many folds as you choose, with colour and brush size, undo, PNG export and save and open.",
+      "source_file": "symmetria-grok-2026-11-29.html",
+      "first_published": "2026-11-29",
+      "last_updated": "2026-11-29",
+      "version": 1,
+      "sha": "b28b42199eba",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-11-29",
+          "sha": "b28b42199eba"
+        }
+      ],
+      "category": "art"
+    },
+    "tomorecon-gemini-2026-11-29": {
+      "title": "TomoRecon",
+      "engine": "Gemini",
+      "description": "A CT scan simulator: pick a phantom or paint dense spots and voids into it, then watch the Radon sinogram build up and filtered back-projection reconstruct the slice as you change the filter, number of angles, arc and noise.",
+      "source_file": "tomorecon-gemini-2026-11-29.html",
+      "first_published": "2026-11-29",
+      "last_updated": "2026-11-29",
+      "version": 1,
+      "sha": "d7bdda6aca7f",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-11-29",
+          "sha": "d7bdda6aca7f"
+        }
+      ],
       "category": "sim"
     }
   },
-  "generated": "2026-11-28"
+  "generated": "2026-11-30"
 }

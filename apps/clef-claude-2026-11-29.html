@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Build 2026-11-29 ? Clef</title>
+<style>
+  :root{
+    --bg:#f6f3ec; --panel:#ffffff; --ink:#1d1a16; --muted:#6f685c; --line:#d9d2c4;
+    --accent:#b4432b; --accent-ink:#fff; --soft:#efe9dc; --ok:#2d7a4f; --sel:#2b6cb0;
+  }
+  [data-theme="dark"]{
+    --bg:#15130f; --panel:#1f1c17; --ink:#efe9dc; --muted:#a39b8b; --line:#3a352c;
+    --accent:#e36a4f; --accent-ink:#1a110e; --soft:#2a261f; --ok:#5fc48c; --sel:#6fb0ff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.4 ui-sans-serif,-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif}
+  body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overflow-x:hidden}
+  main{max-width:960px;margin:0 auto;padding:12px 16px 32px;display:grid;gap:12px}
+  header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  h1{font-size:28px;margin:0;letter-spacing:-.02em;font-weight:800}
+  h1 small{font-size:13px;color:var(--muted);font-weight:500;margin-left:8px;letter-spacing:0}
+  @media(max-width:520px){h1 small{display:none} header button,header label.btn{padding:0 10px}}
+  .note.idle{color:var(--muted);font-size:48px}
+  .spacer{flex:1}
+  button,label.btn{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation}
+  button:active{transform:translateY(1px)}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+  button.primary.live{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 30%,transparent);animation:pulse 1.2s infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--accent) 12%,transparent)}}
+  button:disabled{opacity:.45;cursor:default}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .tuner{display:grid;grid-template-columns:1fr;gap:10px;align-items:center}
+  @media(min-width:640px){.tuner{grid-template-columns:140px 1fr 160px}}
+  .note{font-size:72px;font-weight:800;line-height:1;text-align:center;letter-spacing:-.04em}
+  .note sup{font-size:26px;vertical-align:top;margin-left:2px}
+  .meter{position:relative;height:56px;border-radius:10px;background:var(--soft);overflow:hidden}
+  .meter .tick{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+  .meter .tick.c{width:2px;background:var(--ok)}
+  .meter .needle{position:absolute;top:6px;bottom:6px;width:4px;border-radius:2px;background:var(--accent);
+    left:50%;transform:translateX(-50%);transition:left .08s linear}
+  .meter .lbl{position:absolute;bottom:2px;font-size:11px;color:var(--muted)}
+  .hz{text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
+  .hz b{display:block;font-size:22px;color:var(--ink)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .staffwrap{overflow-x:auto;overflow-y:hidden;border-radius:10px;background:var(--soft);touch-action:pan-x}
+  canvas{display:block}
+  .info{color:var(--muted);font-size:14px;display:flex;gap:14px;flex-wrap:wrap}
+  .info b{color:var(--ink)}
+  input[type=number]{font:inherit;font-size:16px;width:84px;min-height:44px;padding:0 8px;border-radius:10px;
+    border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+  .status{font-size:14px;color:var(--muted);min-height:1.4em}
+  .status.err{color:var(--accent)}
+  #help{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+  #help.open{display:flex}
+  #help .card{max-width:520px;width:100%;max-height:90vh;overflow:auto}
+  #help h2{margin:0 0 8px}
+  #help kbd{font:600 12px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--soft)}
+  #help li{margin:4px 0}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Clef <small>sing it, see it</small></h1>
+    <div class="spacer"></div>
+    <button id="saveBtn" title="Save (Ctrl/Cmd+S)">Save</button>
+    <label class="btn" title="Open (Ctrl/Cmd+O)">Open<input id="openInput" type="file" accept=".json,application/json" class="hidden"></label>
+    <button id="themeBtn" title="Theme (T)">Dark</button>
+    <button id="helpBtn" title="Help (Ctrl/Cmd+/)">?</button>
+  </header>
+
+  <section class="card tuner">
+    <div class="note idle" id="noteName">?</div>
+    <div>
+      <div class="meter" id="meter">
+        <div class="tick" style="left:10%"></div><div class="tick" style="left:30%"></div>
+        <div class="tick c" style="left:50%"></div>
+        <div class="tick" style="left:70%"></div><div class="tick" style="left:90%"></div>
+        <div class="lbl" style="left:8px">?50¢</div><div class="lbl" style="right:8px">+50¢</div>
+        <div class="needle" id="needle"></div>
+      </div>
+    </div>
+    <div class="hz"><b id="hz">0.0 Hz</b><span id="cents">tap Listen</span></div>
+  </section>
+
+  <section class="card" style="display:grid;gap:10px">
+    <div class="row">
+      <button id="listenBtn" class="primary" style="flex:1 1 160px">? Listen</button>
+      <button id="playBtn" title="Play / stop (Space)">? Play</button>
+      <button id="clearBtn" title="Clear all notes">Clear</button>
+      <button id="midiBtn" title="Export MIDI (M)">? MIDI</button>
+    </div>
+    <div class="staffwrap" id="staffwrap"><canvas id="staff"></canvas></div>
+    <div class="row">
+      <button id="upBtn" title="Raise selected note (?)">? up</button>
+      <button id="downBtn" title="Lower selected note (?)">? down</button>
+      <button id="delBtn" title="Delete selected note (Backspace)">? note</button>
+      <div class="spacer"></div>
+      <label class="row" style="gap:6px;color:var(--muted);font-size:14px">A4 <input id="a4" type="number" min="400" max="480" step="1" value="440"> Hz</label>
+    </div>
+    <div class="info"><span>Key <b id="key">?</b></span><span>Notes <b id="count">0</b></span><span>Length <b id="len">0.0 s</b></span></div>
+    <div class="status" id="status">Pre-loaded demo melody. Tap ? Play, or ? Listen and hum your own.</div>
+  </section>
+</main>
+
+<div id="help" role="dialog" aria-modal="true">
+  <div class="card">
+    <h2>Clef</h2>
+    <p>Hum, sing, whistle or play an instrument at your phone. Clef detects the pitch (McLeod autocorrelation, no libraries), shows a tuner with cents, and writes each held note onto the staff as it happens. Note width is how long you held it. It also guesses the key (Krumhansl profiles), plays the line back, and exports a standard MIDI file.</p>
+    <ul>
+      <li><kbd>L</kbd> Listen / stop &nbsp; <kbd>Space</kbd> play / stop &nbsp; <kbd>M</kbd> export MIDI</li>
+      <li><kbd>?</kbd> <kbd>?</kbd> select note &nbsp; <kbd>?</kbd> <kbd>?</kbd> move it a semitone &nbsp; <kbd>Backspace</kbd> delete it</li>
+      <li><kbd>Ctrl/Cmd+S</kbd> save &nbsp; <kbd>Ctrl/Cmd+O</kbd> open &nbsp; <kbd>T</kbd> theme &nbsp; <kbd>Ctrl/Cmd+/</kbd> this help &nbsp; <kbd>Esc</kbd> close</li>
+    </ul>
+    <p>Tap a note on the staff to select it and hear it. Everything runs offline in this one file. Save downloads a JSON file with the notes and settings; Open restores it. Save works when the file is opened directly (the artifact viewer blocks downloads).</p>
+    <button id="helpClose" class="primary">Close</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ---------- PURE START (also unit-tested in node) ----------
+const NAMES = ['C','C?','D','D?','E','F','F?','G','G?','A','A?','B'];
+const midiToHz = (m, a4 = 440) => a4 * Math.pow(2, (m - 69) / 12);
+const hzToMidi = (f, a4 = 440) => 69 + 12 * Math.log2(f / a4);
+const noteName = m => NAMES[((Math.round(m) % 12) + 12) % 12] + (Math.floor(Math.round(m) / 12) - 1);
+
+// McLeod pitch method: normalised square difference function, first strong peak, parabolic refine.
+function detectPitch(buf, sampleRate, minHz = 60, maxHz = 1500) {
+  const n = buf.length; let rms = 0;
+  for (let i = 0; i < n; i++) rms += buf[i] * buf[i];
+  rms = Math.sqrt(rms / n);
+  if (rms < 0.008) return null;
+  const maxTau = Math.min(n - 1, Math.floor(sampleRate / minHz));
+  const minTau = Math.max(2, Math.floor(sampleRate / maxHz));
+  const nsdf = new Float32Array(maxTau + 1);
+  for (let tau = minTau; tau <= maxTau; tau++) {
+    let acf = 0, norm = 0;
+    for (let i = 0, j = tau; j < n; i++, j++) { acf += buf[i] * buf[j]; norm += buf[i] * buf[i] + buf[j] * buf[j]; }
+    nsdf[tau] = norm ? 2 * acf / norm : 0;
+  }
+  // Collect the maximum of every positive lobe after the first negative dip.
+  const peaks = []; let tau = minTau;
+  while (tau <= maxTau && nsdf[tau] > 0) tau++;
+  while (tau <= maxTau) {
+    while (tau <= maxTau && nsdf[tau] <= 0) tau++;
+    let best = -1, bestV = 0;
+    while (tau <= maxTau && nsdf[tau] > 0) { if (nsdf[tau] > bestV) { bestV = nsdf[tau]; best = tau; } tau++; }
+    if (best > 0) peaks.push(best);
+  }
+  if (!peaks.length) return null;
+  const top = Math.max(...peaks.map(p => nsdf[p]));
+  const pick = peaks.find(p => nsdf[p] >= 0.9 * top);
+  const clarity = nsdf[pick];
+  if (clarity < 0.85) return null;
+  const a = nsdf[pick - 1] || 0, b = nsdf[pick], c = nsdf[pick + 1] || 0;
+  const shift = (a - c) / (2 * (a - 2 * b + c) || 1);
+  return { hz: sampleRate / (pick + (isFinite(shift) ? shift : 0)), clarity };
+}
+
+// Krumhansl?Schmuckler key finding, weighted by note duration.
+const MAJ = [6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+const MIN = [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+function estimateKey(notes) {
+  if (!notes.length) return '?';
+  const hist = new Array(12).fill(0);
+  for (const n of notes) hist[((n.m % 12) + 12) % 12] += n.d;
+  const corr = (x, y) => { const mx = x.reduce((a, b) => a + b) / 12, my = y.reduce((a, b) => a + b) / 12;
+    let sxy = 0, sxx = 0, syy = 0;
+    for (let i = 0; i < 12; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += (x[i] - mx) ** 2; syy += (y[i] - my) ** 2; }
+    return sxy / Math.sqrt(sxx * syy || 1); };
+  let best = { r: -2 };
+  for (let k = 0; k < 12; k++) {
+    const rot = p => p.map((_, i) => p[((i - k) % 12 + 12) % 12]);
+    const rM = corr(hist, rot(MAJ)), rm = corr(hist, rot(MIN));
+    if (rM > best.r) best = { r: rM, name: NAMES[k] + ' major' };
+    if (rm > best.r) best = { r: rm, name: NAMES[k] + ' minor' };
+  }
+  return best.name;
+}
+
+// Standard MIDI File, format 0, 480 ticks per quarter at 120 bpm (so 1 ms = 0.96 ticks).
+function buildMidi(notes) {
+  const vlq = v => { const out = [v & 0x7f]; while ((v >>= 7) > 0) out.unshift((v & 0x7f) | 0x80); return out; };
+  const ev = [];
+  for (const n of notes) { ev.push([n.t, 0x90, n.m, 96]); ev.push([n.t + n.d, 0x80, n.m, 0]); }
+  ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const track = [0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20]; // tempo 500000 µs
+  let last = 0;
+  for (const [t, st, m, v] of ev) { const tick = Math.round(t * 0.96); track.push(...vlq(tick - last), st, m & 0x7f, v); last = tick; }
+  track.push(0, 0xff, 0x2f, 0);
+  const be32 = v => [v >>> 24 & 255, v >>> 16 & 255, v >>> 8 & 255, v & 255];
+  return new Uint8Array([77,84,104,100, ...be32(6), 0,0, 0,1, 1,224, 77,84,114,107, ...be32(track.length), ...track]);
+}
+// ---------- PURE END ----------
+
+const $ = id => document.getElementById(id);
+const APP = 'Clef', VERSION = 1;
+const state = { notes: [], a4: 440, sel: -1 };
+// Demo: the opening of Beethoven's "Ode to Joy" (1824, public domain). m = MIDI note, t = start ms, d = duration ms.
+(() => { const seq = [64,64,65,67,67,65,64,62,60,60,62,64,64,62,62, 64,64,65,67,67,65,64,62,60,60,62,64,62,60,60];
+  const dur = i => i % 15 === 12 ? 600 : i % 15 === 13 ? 200 : i % 15 === 14 ? 800 : 400;
+  let t = 0; state.notes = seq.map((m, i) => { const n = { m, t, d: dur(i) }; t += dur(i); return n; }); })();
+
+/* ---------- staff rendering ---------- */
+const cv = $('staff'), ctx = cv.getContext('2d');
+const GAP = 10, LEFT = 46;
+const STEP = [0,0,1,1,2,3,3,4,4,5,5,6], SHARP = [0,1,0,1,0,0,1,0,1,0,1,0];
+const diatonic = m => Math.floor(m / 12) * 7 + STEP[m % 12];
+let layout = { x0: LEFT, pxMs: 0.25, shift: 0, bottom: 0 };
+
+function draw(playheadMs = -1) {
+  const wrap = $('staffwrap'), W = wrap.clientWidth, dpr = devicePixelRatio || 1;
+  const lastN = cur || state.notes[state.notes.length - 1], total = lastN ? lastN.t + lastN.d : 0;
+  const pxMs = Math.max(0.06, Math.min(0.25, (W - LEFT - 24) / Math.max(total, 1)));
+  const width = Math.max(W, LEFT + total * pxMs + 24), H = 200;
+  cv.width = width * dpr; cv.height = H * dpr; cv.style.width = width + 'px'; cv.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, width, H);
+  const css = getComputedStyle(document.body), ink = css.getPropertyValue('--ink'), muted = css.getPropertyValue('--muted');
+  // Auto octave shift so bass voices still land near the staff; shown as 8vb/8va.
+  const mids = state.notes.map(n => n.m).sort((a, b) => a - b), med = mids.length ? mids[mids.length >> 1] : 67;
+  const shift = med < 57 ? 12 : med > 86 ? -12 : 0;
+  const bottom = 124; layout = { x0: LEFT, pxMs, shift, bottom };
+  ctx.strokeStyle = muted; ctx.lineWidth = 1;
+  for (let i = 0; i < 5; i++) { const y = bottom - i * GAP; ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(width - 8, y); ctx.stroke(); }
+  drawClef(ink, bottom);
+  if (shift) { ctx.fillStyle = muted; ctx.font = '600 11px sans-serif'; ctx.fillText(shift > 0 ? '8vb' : '8va', 10, bottom + 28); }
+  const yOf = m => bottom - (diatonic(m + shift) - 30) * GAP / 2;
+  const list = cur ? [...state.notes, { m: Math.round(cur.m), t: cur.t, d: cur.d, live: true }] : state.notes;   // the note being sung, growing
+  list.forEach((n, i) => {
+    const x = LEFT + n.t * pxMs + 7, w = Math.max(6, n.d * pxMs - 3), y = yOf(n.m), step = diatonic(n.m + shift);
+    const selected = i === state.sel, color = n.live ? css.getPropertyValue('--accent') : selected ? css.getPropertyValue('--sel') : ink;
+    ctx.fillStyle = color; ctx.strokeStyle = color; ctx.globalAlpha = 0.18;
+    ctx.fillRect(x, y - 3, w, 6); ctx.globalAlpha = 1;               // duration bar
+    for (let s = 28; s >= step; s -= 2) ledger(x, bottom - (s - 30) * GAP / 2, color);
+    for (let s = 40; s <= step; s += 2) ledger(x, bottom - (s - 30) * GAP / 2, color);
+    ctx.beginPath(); ctx.ellipse(x + 5, y, 6, 4.3, -0.35, 0, Math.PI * 2); ctx.fill();   // note head
+    ctx.lineWidth = 1.4; ctx.beginPath();
+    if (step < 34) { ctx.moveTo(x + 10.5, y - 1); ctx.lineTo(x + 10.5, y - 30); } else { ctx.moveTo(x - 0.5, y + 1); ctx.lineTo(x - 0.5, y + 30); }
+    ctx.stroke();
+    if (SHARP[((n.m + shift) % 12 + 12) % 12]) { ctx.font = '600 13px sans-serif'; ctx.fillText('?', x - 11, y + 5); }
+    if (selected || n.d > 60 / pxMs) { ctx.font = '11px sans-serif'; ctx.fillStyle = muted; ctx.fillText(noteName(n.m), x, bottom + 42); }
+  });
+  if (playheadMs >= 0) { ctx.strokeStyle = css.getPropertyValue('--accent'); ctx.lineWidth = 2; const x = LEFT + playheadMs * pxMs + 7;
+    ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, 170); ctx.stroke(); }
+  $('key').textContent = estimateKey(state.notes); $('count').textContent = state.notes.length; $('len').textContent = (total / 1000).toFixed(1) + ' s';
+}
+function ledger(x, y, color) { ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.lineTo(x + 14, y); ctx.stroke(); }
+function drawClef(ink, bottom) {   // a stylised treble clef curling around the G line
+  const g = bottom - GAP, x = 24; ctx.strokeStyle = ink; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.beginPath();
+  ctx.moveTo(x, bottom + 22); ctx.lineTo(x, bottom - 62);
+  ctx.bezierCurveTo(x, bottom - 76, x + 14, bottom - 72, x + 8, bottom - 50);
+  ctx.bezierCurveTo(x + 2, bottom - 36, x - 12, bottom - 20, x - 10, g + 2);
+  ctx.bezierCurveTo(x - 8, g + 14, x + 10, g + 14, x + 10, g + 2);
+  ctx.bezierCurveTo(x + 10, g - 7, x - 4, g - 7, x - 4, g + 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x - 2, bottom + 24, 3, 0, Math.PI * 2); ctx.fillStyle = ink; ctx.fill();
+}
+
+/* ---------- audio: listening & segmentation ---------- */
+let ac, analyser, stream, listening = false, buf, timer, cur = null, lastVoiced = 0, hist = [], startWall = 0;
+const MIN_NOTE = 120, GAP_MS = 120, TICK_MS = 20;
+async function startListening() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch (e) { setStatus('Microphone not available: ' + e.message, true); return; }
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)(); await ac.resume();
+  analyser = ac.createAnalyser(); analyser.fftSize = 2048; buf = new Float32Array(analyser.fftSize);
+  ac.createMediaStreamSource(stream).connect(analyser);
+  listening = true; $('listenBtn').textContent = '? Stop'; $('listenBtn').classList.add('live');
+  const last = state.notes[state.notes.length - 1]; startWall = performance.now() - (last ? last.t + last.d + 300 : 0);
+  cur = null; hist = []; lastVoiced = 0; setStatus('Listening? hold each note steady; notes appear as you sing.');
+  timer = setInterval(tick, TICK_MS);   // a timer, not rAF: analysis must not slow down when the tab throttles drawing
+}
+function stopListening() {
+  listening = false; clearInterval(timer); if (stream) stream.getTracks().forEach(t => t.stop());
+  closeNote(lastVoiced); $('listenBtn').textContent = '? Listen'; $('listenBtn').classList.remove('live');
+  showTuner(null); setStatus(state.notes.length + ' notes on the staff. Press ? to hear them, ? MIDI to export.'); draw();
+}
+function tick() {
+  if (!listening) return;
+  analyser.getFloatTimeDomainData(buf);
+  const p = detectPitch(buf, ac.sampleRate), now = performance.now() - startWall, prevVoiced = lastVoiced;
+  if (p) {
+    const m = hzToMidi(p.hz, state.a4); hist.push(m); if (hist.length > 3) hist.shift();
+    const med = [...hist].sort((a, b) => a - b)[hist.length >> 1];   // 3-frame median kills octave blips
+    showTuner(med, p.hz); lastVoiced = now;
+    if (cur && Math.abs(med - cur.m) < 0.6) { cur.sum += med; cur.n++; cur.m = cur.sum / cur.n; cur.d = now - cur.t; }
+    else { closeNote(cur ? prevVoiced + TICK_MS / 2 : now); cur = { m: med, sum: med, n: 1, t: now, d: 0 }; }   // old note ends when it was last heard
+    requestDraw();
+  } else { showTuner(null); hist = []; if (cur && now - lastVoiced > GAP_MS) { closeNote(lastVoiced + TICK_MS / 2); requestDraw(); } }
+}
+function closeNote(end) {
+  if (!cur) return;
+  if (end - cur.t >= MIN_NOTE) { state.notes.push({ m: Math.round(cur.m), t: Math.round(cur.t), d: Math.round(end - cur.t) }); scrollToEnd(); }
+  cur = null;
+}
+let drawPending = false;
+function requestDraw() { if (drawPending) return; drawPending = true; requestAnimationFrame(() => { drawPending = false; draw(); }); }
+function showTuner(m, hz) {
+  $('noteName').classList.toggle('idle', m == null);
+  if (m == null) { $('noteName').textContent = '?'; $('needle').style.left = '50%'; $('hz').textContent = '0.0 Hz'; $('cents').textContent = listening ? 'listening' : 'tap Listen'; return; }
+  const r = Math.round(m), cents = Math.round((m - r) * 100), nm = noteName(r);
+  $('noteName').innerHTML = nm.slice(0, -1) + '<sup>' + nm.slice(-1) + '</sup>';
+  $('needle').style.left = (50 + cents * 0.8) + '%'; $('hz').textContent = hz.toFixed(1) + ' Hz';
+  $('cents').textContent = (cents > 0 ? '+' : '') + cents + '¢ ' + (Math.abs(cents) < 6 ? 'in tune' : cents > 0 ? 'sharp' : 'flat');
+}
+const scrollToEnd = () => { const w = $('staffwrap'); w.scrollLeft = w.scrollWidth; };
+
+/* ---------- playback ---------- */
+let playing = false, playTimer;
+function beep(m, when, dur) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = midiToHz(m, state.a4);
+  g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(0.35, when + 0.015); g.gain.setTargetAtTime(0, when + dur - 0.05, 0.03);
+  o.connect(g).connect(ac.destination); o.start(when); o.stop(when + dur + 0.1);
+}
+async function togglePlay() {
+  if (playing) { stopPlay(); return; }
+  if (!state.notes.length) return;
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)(); await ac.resume();
+  playing = true; $('playBtn').textContent = '? Stop';
+  const t0 = ac.currentTime + 0.05, wall0 = performance.now() + 50;
+  for (const n of state.notes) beep(n.m, t0 + n.t / 1000, n.d / 1000);
+  const last = state.notes[state.notes.length - 1], end = last.t + last.d;
+  const step = () => { const ms = performance.now() - wall0; if (!playing) return; if (ms > end + 100) { stopPlay(); return; } draw(ms); playTimer = requestAnimationFrame(step); };
+  step();
+}
+function stopPlay() { playing = false; cancelAnimationFrame(playTimer); $('playBtn').textContent = '? Play'; draw(); }
+async function previewNote(m) { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); await ac.resume(); beep(m, ac.currentTime, 0.3); }
+
+/* ---------- editing ---------- */
+function select(i) { state.sel = i; draw(); if (i >= 0) previewNote(state.notes[i].m); }
+function shiftSel(semi) { const n = state.notes[state.sel]; if (!n) return; n.m = Math.max(24, Math.min(108, n.m + semi)); draw(); previewNote(n.m); }
+function deleteSel() {
+  if (state.sel < 0) return; const [gone] = state.notes.splice(state.sel, 1);
+  for (const n of state.notes) if (n.t > gone.t) n.t -= gone.d;   // close the gap
+  state.sel = Math.min(state.sel, state.notes.length - 1); draw();
+}
+let downX = 0;
+cv.addEventListener('pointerdown', e => { downX = e.clientX; });
+cv.addEventListener('pointerup', e => {
+  if (Math.abs(e.clientX - downX) > 8) return;   // a swipe scrolls the staff; a tap selects
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left;
+  const i = state.notes.findIndex(n => x >= layout.x0 + n.t * layout.pxMs + 2 && x <= layout.x0 + (n.t + n.d) * layout.pxMs + 6);
+  select(i);
+});
+
+/* ---------- save / open ---------- */
+const today = () => new Date().toISOString().slice(0, 10);
+function download(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+function save() {
+  const data = { app: APP, version: VERSION, saved: new Date().toISOString(), a4: state.a4, theme: document.documentElement.dataset.theme || 'light', notes: state.notes };
+  download(`clef-${today()}.json`, new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' })); setStatus('Saved clef-' + today() + '.json to Downloads.');
+}
+function open(file) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const d = JSON.parse(rd.result);
+      if (d.app !== APP || typeof d.version !== 'number') throw new Error('not a Clef file');
+      if (d.version > VERSION) throw new Error('saved by a newer Clef (v' + d.version + ')');
+      if (!Array.isArray(d.notes) || !d.notes.every(n => Number.isFinite(n.m) && Number.isFinite(n.t) && Number.isFinite(n.d))) throw new Error('notes are malformed');
+      state.notes = d.notes.map(n => ({ m: Math.round(n.m), t: Math.round(n.t), d: Math.round(n.d) })); state.sel = -1;
+      if (Number.isFinite(d.a4)) { state.a4 = d.a4; $('a4').value = d.a4; }
+      if (d.theme === 'dark' || d.theme === 'light') setTheme(d.theme);
+      draw(); setStatus('Opened ' + file.name + ': ' + state.notes.length + ' notes.');
+    } catch (e) { setStatus('Could not open "' + file.name + '": ' + e.message + '.', true); }
+  };
+  rd.readAsText(file);
+}
+function exportMidi() { if (!state.notes.length) return; download(`clef-${today()}.mid`, new Blob([buildMidi(state.notes)], { type: 'audio/midi' })); setStatus('Exported clef-' + today() + '.mid ? open it in any DAW or notation app.'); }
+
+/* ---------- ui wiring ---------- */
+function setStatus(msg, err) { const s = $('status'); s.textContent = msg; s.classList.toggle('err', !!err); }
+function setTheme(t) { document.documentElement.dataset.theme = t; $('themeBtn').textContent = t === 'dark' ? 'Light' : 'Dark'; try { localStorage.setItem('clef-theme', t); } catch (e) {} draw(); }
+const toggleHelp = (on) => $('help').classList.toggle('open', on ?? !$('help').classList.contains('open'));
+$('listenBtn').onclick = () => listening ? stopListening() : startListening();
+$('playBtn').onclick = togglePlay;
+$('clearBtn').onclick = () => { state.notes = []; state.sel = -1; draw(); setStatus('Cleared. Tap ? Listen to start a new line.'); };
+$('midiBtn').onclick = exportMidi;
+$('upBtn').onclick = () => shiftSel(1); $('downBtn').onclick = () => shiftSel(-1); $('delBtn').onclick = deleteSel;
+$('saveBtn').onclick = save;
+$('openInput').onchange = e => { if (e.target.files[0]) open(e.target.files[0]); e.target.value = ''; };
+$('themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+$('helpBtn').onclick = () => toggleHelp(); $('helpClose').onclick = () => toggleHelp(false);
+$('help').addEventListener('pointerdown', e => { if (e.target === $('help')) toggleHelp(false); });
+$('a4').onchange = e => { const v = +e.target.value; if (v >= 400 && v <= 480) state.a4 = v; };
+document.addEventListener('keydown', e => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key === '/') { e.preventDefault(); toggleHelp(); return; }
+  if (e.key === 'Escape') { toggleHelp(false); return; }
+  if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
+  if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); $('openInput').click(); return; }
+  if (typing || mod || e.altKey) return;
+  switch (e.key) {
+    case ' ': e.preventDefault(); togglePlay(); break;
+    case 'l': case 'L': $('listenBtn').click(); break;
+    case 'm': case 'M': exportMidi(); break;
+    case 't': case 'T': $('themeBtn').click(); break;
+    case 'ArrowUp': e.preventDefault(); shiftSel(1); break;
+    case 'ArrowDown': e.preventDefault(); shiftSel(-1); break;
+    case 'ArrowLeft': e.preventDefault(); if (state.notes.length) select(state.sel <= 0 ? state.notes.length - 1 : state.sel - 1); break;
+    case 'ArrowRight': e.preventDefault(); if (state.notes.length) select((state.sel + 1) % state.notes.length); break;
+    case 'Backspace': case 'Delete': e.preventDefault(); deleteSel(); break;
+  }
+});
+window.addEventListener('resize', () => draw());
+(() => { let t = 'light'; try { t = localStorage.getItem('clef-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {} setTheme(t); })();
+</script>
+</body>
+</html>

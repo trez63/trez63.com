@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Daily Build 2026-11-30 — Gift List</title>
+<style>
+/* ============ Palette & base ============ */
+:root{
+  --evergreen:#14351f; --evergreen-2:#1d4a2c;
+  --cranberry:#a31621; --cranberry-dark:#7f1019;
+  --cream:#f7f2e7; --paper:#fffdf7; --ink:#22271f; --muted:#6b6f66;
+  --gold:#c9a227; --gold-soft:#efe3bb;
+  --line:#e2dac6; --chip:#efe9d8;
+  --ok:#1d6b3a; --danger:#b3261e;
+  --radius:14px;
+  --shadow:0 2px 10px rgba(20,53,31,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --cream:#101a13; --paper:#1a261e; --ink:#f0ead8; --muted:#b6bfae;
+    --line:#33473a; --chip:#243529;
+    --gold-soft:#3a3220; --shadow:0 2px 10px rgba(0,0,0,.4);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.45;font-size:16px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+/* ============ Header ============ */
+header{background:var(--evergreen);color:#f7f2e7;padding:22px 16px 18px;
+  border-bottom:4px solid var(--gold)}
+header .wrap,main{max-width:860px;margin:0 auto}
+header h1{margin:0;font-size:1.7rem;letter-spacing:.01em}
+header p{margin:4px 0 0;color:#d9cf9f;font-size:.95rem}
+
+/* ============ Layout ============ */
+main{padding:16px 14px 48px}
+h2{font-size:1.1rem;margin:0 0 10px}
+
+/* ============ Stats strip ============ */
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+@media(min-width:620px){.stats{grid-template-columns:repeat(5,1fr)}}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+  padding:12px 14px;box-shadow:var(--shadow)}
+.stat .label{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.stat .value{font-size:1.35rem;font-weight:700;margin-top:2px}
+.stat .value.over{color:var(--danger)}
+
+/* ============ Toolbar & filters ============ */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.btn{min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);
+  background:var(--paper);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.primary{background:var(--cranberry);border-color:var(--cranberry);color:#fff}
+.btn.primary:active{background:var(--cranberry-dark)}
+.btn.gold{background:var(--evergreen);border-color:var(--evergreen);color:#f7f2e7}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.chip{min-height:44px;padding:9px 18px;border-radius:999px;border:1px solid var(--line);
+  background:var(--chip);font-weight:600}
+.chip[aria-pressed="true"]{background:var(--evergreen);color:#f7f2e7;border-color:var(--evergreen)}
+
+/* ============ Person cards ============ */
+.person{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
+.person-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.person-head h3{margin:0;font-size:1.25rem}
+.person-head .budget{color:var(--muted);font-size:.95rem}
+.person-head .spacer{flex:1}
+.remove-person{min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);
+  background:transparent;color:var(--cranberry);font-weight:600}
+.remove-person.armed{background:var(--cranberry);color:#fff;border-color:var(--cranberry)}
+.bar{height:12px;border-radius:999px;background:var(--chip);overflow:hidden;margin:12px 0 8px;border:1px solid var(--line)}
+.bar > div{height:100%;background:var(--ok);border-radius:999px;transition:width .3s ease}
+.bar > div.over{background:var(--danger)}
+.person-meta{font-size:.9rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
+.warn{margin-top:8px;color:var(--danger);font-weight:700;font-size:.92rem}
+
+/* ============ Gift rows ============ */
+.gifts{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}
+.gift{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.gift:last-child{border-bottom:none}
+.gift-info{flex:1 1 160px;min-width:0}
+.gift-name{font-weight:600;overflow-wrap:anywhere}
+.gift-store{color:var(--muted);font-size:.88rem}
+.gift-price{font-weight:700;white-space:nowrap}
+.status-btn{min-height:44px;min-width:96px;padding:9px 12px;border-radius:999px;font-weight:700;
+  border:1px solid var(--line);background:var(--chip)}
+.status-btn.st-idea{background:#efe9d8;color:#5c4a12}
+.status-btn.st-bought{background:#dcefe0;color:#14532d}
+.status-btn.st-wrapped{background:#f6dfc2;color:#7a4416}
+.status-btn.st-given{background:var(--evergreen);color:#f7f2e7;border-color:var(--evergreen)}
+@media (prefers-color-scheme: dark){
+  .status-btn.st-idea{background:#3a3220;color:#e8d98a}
+  .status-btn.st-bought{background:#1d3a26;color:#9fd8ae}
+  .status-btn.st-wrapped{background:#43301c;color:#f0c98f}
+}
+.del{min-height:44px;min-width:44px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);
+  background:transparent;color:var(--cranberry);font-size:1.05rem;font-weight:700}
+.del.armed{background:var(--cranberry);color:#fff;border-color:var(--cranberry);font-size:.85rem}
+.empty-note{color:var(--muted);font-style:italic;padding:12px 2px 2px;margin:0}
+
+/* ============ Forms ============ */
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
+.panel h2{color:var(--evergreen)}
+@media (prefers-color-scheme: dark){.panel h2{color:var(--gold)}}
+.form-grid{display:grid;gap:10px}
+@media(min-width:620px){
+  .form-grid.gift-form{grid-template-columns:1.1fr 1.6fr .8fr 1.2fr auto}
+  .form-grid.person-form{grid-template-columns:1.6fr .9fr auto}
+}
+label{display:block;font-size:.85rem;font-weight:600;color:var(--muted);margin-bottom:4px}
+input,select{min-height:44px;width:100%;padding:10px 12px;border:1px solid var(--line);
+  border-radius:9px;background:var(--cream)}
+.field{align-self:end}
+.submit{align-self:end;white-space:nowrap}
+.hint{font-size:.85rem;color:var(--muted);margin:10px 0 0}
+kbd{background:var(--chip);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:.85em}
+
+/* ============ Toast ============ */
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);
+  background:var(--evergreen);color:#f7f2e7;padding:12px 20px;border-radius:999px;
+  box-shadow:0 6px 20px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+  max-width:calc(100vw - 32px);text-align:center;font-weight:600;z-index:50}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ============ Motion ============ */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== Header ===== -->
+<header>
+  <div class="wrap">
+    <h1>🎁 Gift List</h1>
+    <p>A calm holiday gift planner — one budget per person, every gift tracked.</p>
+  </div>
+</header>
+
+<main>
+  <!-- ===== Stats strip ===== -->
+  <section class="stats" aria-label="Summary">
+    <div class="stat"><div class="label">Total budget</div><div class="value" id="st-budget">$0</div></div>
+    <div class="stat"><div class="label">Planned</div><div class="value" id="st-planned">$0</div></div>
+    <div class="stat"><div class="label">Spent</div><div class="value" id="st-spent">$0</div></div>
+    <div class="stat"><div class="label">Remaining</div><div class="value" id="st-remaining">$0</div></div>
+    <div class="stat"><div class="label">Bought</div><div class="value" id="st-bought">0 / 0 gifts</div></div>
+  </section>
+
+  <!-- ===== Actions ===== -->
+  <div class="toolbar">
+    <button class="btn primary" id="btn-copy" type="button">Copy summary</button>
+    <button class="btn" id="btn-save" type="button">Save (S)</button>
+    <button class="btn" id="btn-open" type="button">Open (O)</button>
+    <button class="btn" id="btn-reset" type="button">Reset to sample</button>
+    <input type="file" id="file-input" accept=".json,application/json" hidden>
+  </div>
+
+  <!-- ===== Filters ===== -->
+  <div class="filters" role="group" aria-label="Filter gifts by status" id="filters">
+    <button class="chip" type="button" data-filter="all" aria-pressed="true">All</button>
+    <button class="chip" type="button" data-filter="idea" aria-pressed="false">Ideas</button>
+    <button class="chip" type="button" data-filter="bought" aria-pressed="false">Bought</button>
+    <button class="chip" type="button" data-filter="wrapped" aria-pressed="false">Wrapped</button>
+    <button class="chip" type="button" data-filter="given" aria-pressed="false">Given</button>
+  </div>
+
+  <!-- ===== People (rendered by JS) ===== -->
+  <div id="people"></div>
+
+  <!-- ===== Add gift ===== -->
+  <section class="panel" aria-labelledby="add-gift-h">
+    <h2 id="add-gift-h">Add a gift</h2>
+    <form id="gift-form" class="form-grid gift-form">
+      <div class="field"><label for="gf-person">Person</label>
+        <select id="gf-person" required></select></div>
+      <div class="field"><label for="gf-name">Gift name</label>
+        <input id="gf-name" type="text" maxlength="80" required placeholder="e.g. Wool gloves"></div>
+      <div class="field"><label for="gf-price">Price ($)</label>
+        <input id="gf-price" type="number" min="0" max="100000" step="0.01" required placeholder="0"></div>
+      <div class="field"><label for="gf-store">Store (optional)</label>
+        <input id="gf-store" type="text" maxlength="60" placeholder="e.g. Target"></div>
+      <button class="btn primary submit" type="submit">Add gift</button>
+    </form>
+  </section>
+
+  <!-- ===== Add person ===== -->
+  <section class="panel" aria-labelledby="add-person-h">
+    <h2 id="add-person-h">Add a person</h2>
+    <form id="person-form" class="form-grid person-form">
+      <div class="field"><label for="pf-name">Name</label>
+        <input id="pf-name" type="text" maxlength="60" required placeholder="e.g. Priya"></div>
+      <div class="field"><label for="pf-budget">Budget ($)</label>
+        <input id="pf-budget" type="number" min="1" max="100000" step="0.01" required placeholder="75"></div>
+      <button class="btn gold submit" type="submit">Add person</button>
+    </form>
+    <p class="hint">Shortcuts: press <kbd>S</kbd> to save your list as a file, <kbd>O</kbd> to open a saved file. Your list also autosaves in this browser.</p>
+  </section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ================================================================
+   Gift List — holiday gift planner (single file, no dependencies)
+   Sections: constants · sample data · state & storage · validation
+             · stats · rendering · actions · forms · file I/O · keys
+   ================================================================ */
+
+/* ---------- Constants ---------- */
+var STATUSES = ["idea", "bought", "wrapped", "given"];
+var STATUS_LABEL = { idea: "Idea", bought: "Bought", wrapped: "Wrapped", given: "Given" };
+var STORAGE_KEY = "gift-list-v1";
+var MAX_PEOPLE = 50, MAX_GIFTS_TOTAL = 200;
+
+/* ---------- Sample data (shown on first load, never blank) ---------- */
+function sampleData() {
+  return { version: 1, people: [
+    { id: "p-mum", name: "Mum", budget: 150, gifts: [
+      { id: "g-mum-1", name: "Cashmere scarf", price: 68, store: "Nordstrom", status: "bought" },
+      { id: "g-mum-2", name: "Photo book of the family", price: 42, store: "Chatbooks", status: "idea" } ] },
+    { id: "p-dad", name: "Dad", budget: 120, gifts: [
+      { id: "g-dad-1", name: "Whisky stones set", price: 35, store: "Amazon", status: "wrapped" },
+      { id: "g-dad-2", name: "Grill thermometer", price: 28, store: "Home Depot", status: "idea" } ] },
+    { id: "p-alex", name: "Alex", budget: 80, gifts: [
+      { id: "g-alex-1", name: "Board game — Azul", price: 40, store: "Local game shop", status: "given" },
+      { id: "g-alex-2", name: "Coffee beans subscription", price: 24, store: "Blue Bottle", status: "bought" } ] },
+    { id: "p-nora", name: "Nora", budget: 60, gifts: [
+      { id: "g-nora-1", name: "Watercolour set", price: 32, store: "Michaels", status: "idea" } ] },
+    { id: "p-samjo", name: "Sam & Jo", budget: 100, gifts: [
+      { id: "g-samjo-1", name: "Olive oil gift set", price: 55, store: "Williams Sonoma", status: "idea" } ] }
+  ]};
+}
+
+/* ---------- Validation (strict: typeof + Number.isFinite only) ---------- */
+function isValidData(d) {
+  if (!d || typeof d !== "object" || Array.isArray(d)) return false;
+  if (d.version !== 1) return false;
+  if (!Array.isArray(d.people) || d.people.length < 1 || d.people.length > MAX_PEOPLE) return false;
+  var personIds = {}, giftIds = {}, totalGifts = 0;
+  for (var i = 0; i < d.people.length; i++) {
+    var p = d.people[i];
+    if (!p || typeof p !== "object" || Array.isArray(p)) return false;
+    if (typeof p.id !== "string" || p.id.length < 1 || personIds[p.id]) return false;
+    personIds[p.id] = true;
+    if (typeof p.name !== "string" || p.name.trim().length < 1 || p.name.trim().length > 60) return false;
+    if (typeof p.budget !== "number" || !Number.isFinite(p.budget) || p.budget < 1 || p.budget > 100000) return false;
+    if (!Array.isArray(p.gifts)) return false;
+    totalGifts += p.gifts.length;
+    if (totalGifts > MAX_GIFTS_TOTAL) return false;
+    for (var j = 0; j < p.gifts.length; j++) {
+      var g = p.gifts[j];
+      if (!g || typeof g !== "object" || Array.isArray(g)) return false;
+      if (typeof g.id !== "string" || g.id.length < 1 || giftIds[g.id]) return false;
+      giftIds[g.id] = true;
+      if (typeof g.name !== "string" || g.name.trim().length < 1 || g.name.trim().length > 80) return false;
+      if (typeof g.price !== "number" || !Number.isFinite(g.price) || g.price < 0 || g.price > 100000) return false;
+      if (typeof g.store !== "string" || g.store.length > 60) return false;
+      if (STATUSES.indexOf(g.status) === -1) return false;
+    }
+  }
+  return true;
+}
+
+/* ---------- State & storage ---------- */
+var data = loadInitial();
+var filter = "all";
+var idCounter = 0;
+
+function loadInitial() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (isValidData(parsed)) return parsed;
+    }
+  } catch (e) { /* corrupt storage → fall through to sample */ }
+  return sampleData();
+}
+function persist() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { /* storage full/blocked */ }
+}
+function newId(prefix) {
+  idCounter++;
+  return prefix + "-" + Date.now().toString(36) + "-" + idCounter + "-" + Math.floor(Math.random() * 1e6).toString(36);
+}
+
+/* ---------- Helpers ---------- */
+function money(n) {
+  return "$" + n.toLocaleString("en-US", { minimumFractionDigits: (n % 1 === 0 ? 0 : 2), maximumFractionDigits: 2 });
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+var toastTimer = null;
+function toast(msg) {
+  var el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2600);
+}
+function personTotals(p) {
+  var planned = 0, spent = 0, bought = 0;
+  p.gifts.forEach(function (g) {
+    planned += g.price;
+    if (g.status !== "idea") { spent += g.price; bought++; }
+  });
+  return { planned: planned, spent: spent, bought: bought, count: p.gifts.length };
+}
+
+/* ---------- Rendering ---------- */
+function render() {
+  /* Stats strip */
+  var totalBudget = 0, planned = 0, spent = 0, bought = 0, total = 0;
+  data.people.forEach(function (p) {
+    var t = personTotals(p);
+    totalBudget += p.budget; planned += t.planned; spent += t.spent;
+    bought += t.bought; total += t.count;
+  });
+  var remaining = totalBudget - planned;
+  document.getElementById("st-budget").textContent = money(totalBudget);
+  document.getElementById("st-planned").textContent = money(planned);
+  document.getElementById("st-spent").textContent = money(spent);
+  var remEl = document.getElementById("st-remaining");
+  remEl.textContent = money(remaining);
+  remEl.classList.toggle("over", remaining < 0);
+  document.getElementById("st-bought").textContent = bought + " / " + total + " gifts";
+
+  /* Person dropdown for the add-gift form */
+  var sel = document.getElementById("gf-person");
+  var prev = sel.value;
+  sel.innerHTML = data.people.map(function (p) {
+    return '<option value="' + esc(p.id) + '">' + esc(p.name) + "</option>";
+  }).join("");
+  if (prev && data.people.some(function (p) { return p.id === prev; })) sel.value = prev;
+
+  /* Person cards */
+  var wrap = document.getElementById("people");
+  wrap.innerHTML = "";
+  data.people.forEach(function (p) {
+    var t = personTotals(p);
+    var over = t.planned > p.budget;
+    var pct = p.budget > 0 ? Math.min(100, (t.spent / p.budget) * 100) : 0;
+    var card = document.createElement("section");
+    card.className = "person";
+    var visible = p.gifts.filter(function (g) { return filter === "all" || g.status === filter; });
+    var rows = visible.map(function (g) {
+      return '<li class="gift">' +
+        '<div class="gift-info"><div class="gift-name">' + esc(g.name) + "</div>" +
+        (g.store ? '<div class="gift-store">' + esc(g.store) + "</div>" : "") + "</div>" +
+        '<span class="gift-price">' + money(g.price) + "</span>" +
+        '<button type="button" class="status-btn st-' + g.status + '" data-status="' + p.id + "|" + g.id +
+          '" aria-label="Change status of ' + esc(g.name) + '">' + STATUS_LABEL[g.status] + "</button>" +
+        '<button type="button" class="del" data-del="' + p.id + "|" + g.id +
+          '" aria-label="Delete ' + esc(g.name) + '">×</button></li>';
+    }).join("");
+    card.innerHTML =
+      '<div class="person-head"><h3>' + esc(p.name) + '</h3>' +
+      '<span class="budget">Budget ' + money(p.budget) + '</span><span class="spacer"></span>' +
+      '<button type="button" class="remove-person" data-remove="' + esc(p.id) + '">Remove person</button></div>' +
+      '<div class="bar" role="img" aria-label="Spent ' + money(t.spent) + ' of ' + money(p.budget) + ' budget">' +
+        '<div style="width:' + pct + '%" class="' + (t.spent > p.budget ? "over" : "") + '"></div></div>' +
+      '<div class="person-meta"><span>Spent ' + money(t.spent) + "</span><span>Planned " + money(t.planned) +
+        "</span><span>Bought " + t.bought + " / " + t.count + " gifts</span></div>" +
+      (over ? '<p class="warn">⚠ Over budget by ' + money(t.planned - p.budget) + " (planned vs budget)</p>" : "") +
+      (visible.length
+        ? '<ul class="gifts">' + rows + "</ul>"
+        : '<p class="empty-note">' + (p.gifts.length ? "No gifts match this filter." : "No gifts yet — add one below.") + "</p>");
+    wrap.appendChild(card);
+  });
+}
+
+/* ---------- Two-tap confirm helper ---------- */
+function armButton(btn, armedText, action) {
+  if (btn.dataset.armed === "1") {
+    btn.dataset.armed = "";
+    action();
+    return;
+  }
+  btn.dataset.armed = "1";
+  var original = btn.textContent;
+  btn.textContent = armedText;
+  btn.classList.add("armed");
+  setTimeout(function () {
+    if (btn.dataset.armed === "1") {
+      btn.dataset.armed = "";
+      btn.textContent = original;
+      btn.classList.remove("armed");
+    }
+  }, 3000);
+}
+
+/* ---------- Delegated clicks: status cycle, deletes, remove person ---------- */
+document.getElementById("people").addEventListener("click", function (e) {
+  var statusBtn = e.target.closest("[data-status]");
+  if (statusBtn) {
+    var parts = statusBtn.dataset.status.split("|");
+    var person = data.people.find(function (p) { return p.id === parts[0]; });
+    var gift = person && person.gifts.find(function (g) { return g.id === parts[1]; });
+    if (gift) {
+      gift.status = STATUSES[(STATUSES.indexOf(gift.status) + 1) % STATUSES.length];
+      persist(); render();
+      toast("“" + gift.name + "” is now " + STATUS_LABEL[gift.status]);
+    }
+    return;
+  }
+  var delBtn = e.target.closest("[data-del]");
+  if (delBtn) {
+    armButton(delBtn, "Sure?", function () {
+      var pp = delBtn.dataset.del.split("|");
+      var per = data.people.find(function (p) { return p.id === pp[0]; });
+      if (per) {
+        var idx = per.gifts.findIndex(function (g) { return g.id === pp[1]; });
+        if (idx > -1) { var nm = per.gifts[idx].name; per.gifts.splice(idx, 1); persist(); render(); toast("Deleted “" + nm + "”"); }
+      }
+    });
+    return;
+  }
+  var remBtn = e.target.closest("[data-remove]");
+  if (remBtn) {
+    armButton(remBtn, "Sure?", function () {
+      var id = remBtn.dataset.remove;
+      var per2 = data.people.find(function (p) { return p.id === id; });
+      data.people = data.people.filter(function (p) { return p.id !== id; });
+      if (data.people.length === 0) {
+        data = sampleData();
+        toast("Last person removed — sample list restored");
+      } else {
+        toast("Removed " + (per2 ? per2.name : "person"));
+      }
+      persist(); render();
+    });
+  }
+});
+
+/* ---------- Filters ---------- */
+document.getElementById("filters").addEventListener("click", function (e) {
+  var chip = e.target.closest("[data-filter]");
+  if (!chip) return;
+  filter = chip.dataset.filter;
+  this.querySelectorAll(".chip").forEach(function (c) {
+    c.setAttribute("aria-pressed", c === chip ? "true" : "false");
+  });
+  render();
+});
+
+/* ---------- Add gift / add person forms ---------- */
+document.getElementById("gift-form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var personId = document.getElementById("gf-person").value;
+  var name = document.getElementById("gf-name").value.trim();
+  var price = Number(document.getElementById("gf-price").value);
+  var store = document.getElementById("gf-store").value.trim();
+  var person = data.people.find(function (p) { return p.id === personId; });
+  if (!person) { toast("Pick a person first"); return; }
+  if (name.length < 1 || name.length > 80) { toast("Gift name must be 1–80 characters"); return; }
+  if (!Number.isFinite(price) || price < 0 || price > 100000) { toast("Price must be between $0 and $100,000"); return; }
+  if (store.length > 60) { toast("Store name is too long (max 60)"); return; }
+  person.gifts.push({ id: newId("g"), name: name, price: price, store: store, status: "idea" });
+  persist(); render();
+  document.getElementById("gf-name").value = "";
+  document.getElementById("gf-price").value = "";
+  document.getElementById("gf-store").value = "";
+  toast("Gift added for " + person.name);
+});
+
+document.getElementById("person-form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var name = document.getElementById("pf-name").value.trim();
+  var budget = Number(document.getElementById("pf-budget").value);
+  if (name.length < 1 || name.length > 60) { toast("Name must be 1–60 characters"); return; }
+  if (!Number.isFinite(budget) || budget < 1 || budget > 100000) { toast("Budget must be between $1 and $100,000"); return; }
+  var dupe = data.people.some(function (p) { return p.name.toLowerCase() === name.toLowerCase(); });
+  if (dupe) { toast("“" + name + "” is already on the list"); return; }
+  if (data.people.length >= MAX_PEOPLE) { toast("List is full (50 people max)"); return; }
+  data.people.push({ id: newId("p"), name: name, budget: budget, gifts: [] });
+  persist(); render();
+  document.getElementById("pf-name").value = "";
+  document.getElementById("pf-budget").value = "";
+  toast("Added " + name);
+});
+
+/* ---------- Copy summary (with clipboard fallback) ---------- */
+function buildSummary() {
+  var totalBudget = 0, planned = 0, spent = 0, bought = 0, total = 0;
+  var lines = data.people.map(function (p) {
+    var t = personTotals(p);
+    totalBudget += p.budget; planned += t.planned; spent += t.spent; bought += t.bought; total += t.count;
+    return "• " + p.name + " — budget " + money(p.budget) + ", planned " + money(t.planned) +
+      ", spent " + money(t.spent) + ", bought " + t.bought + "/" + t.count + " gifts";
+  });
+  return "Gift List summary\n" +
+    "Total budget: " + money(totalBudget) + " · Planned: " + money(planned) +
+    " · Spent: " + money(spent) + " · Remaining: " + money(totalBudget - planned) +
+    " · Bought: " + bought + "/" + total + " gifts\n" + lines.join("\n");
+}
+document.getElementById("btn-copy").addEventListener("click", function () {
+  var text = buildSummary();
+  function done() { toast("Summary copied to clipboard"); }
+  function fallback() {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done(); }
+    catch (err) { toast("Copy failed — your browser blocked it"); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, fallback);
+  } else { fallback(); }
+});
+
+/* ---------- Save / Open / Reset ---------- */
+function saveFile() {
+  var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = "gift-list.json";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  toast("Saved gift-list.json");
+}
+document.getElementById("btn-save").addEventListener("click", saveFile);
+
+var fileInput = document.getElementById("file-input");
+document.getElementById("btn-open").addEventListener("click", function () { fileInput.click(); });
+fileInput.addEventListener("change", function () {
+  var file = fileInput.files[0];
+  fileInput.value = "";
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    var parsed;
+    try { parsed = JSON.parse(String(reader.result)); }
+    catch (err) { toast("That file isn't valid JSON — list unchanged"); return; }
+    if (!isValidData(parsed)) { toast("That file isn't a valid Gift List — list unchanged"); return; }
+    data = parsed;
+    persist(); render();
+    toast("List loaded from file");
+  };
+  reader.onerror = function () { toast("Couldn't read that file — list unchanged"); };
+  reader.readAsText(file);
+});
+
+document.getElementById("btn-reset").addEventListener("click", function () {
+  data = sampleData();
+  persist(); render();
+  toast("Reset to the sample list");
+});
+
+/* ---------- Keyboard: S = save, O = open (never while typing) ---------- */
+document.addEventListener("keydown", function (e) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  var t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+  var k = e.key.toLowerCase();
+  if (k === "s") { e.preventDefault(); saveFile(); }
+  else if (k === "o") { e.preventDefault(); fileInput.click(); }
+});
+
+/* ---------- First paint ---------- */
+render();
+</script>
+</body>
+</html>

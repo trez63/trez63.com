@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Daily Build 2026-11-30 — BeamForm — Phased-Array Radar & Ultrasonic Beamforming Studio</title>
+<style>
+  :root {
+    --bg: #070a10; --panel: #0e1320; --card: #161e31; --border: #283552;
+    --text: #f8fafc; --sub: #94a3b8; --accent: #38bdf8; --accent2: #10b981;
+    --warn: #f59e0b; --danger: #f43f5e; --shadow: rgba(0,0,0,0.65);
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9; --panel: #ffffff; --card: #f8fafc; --border: #cbd5e1;
+    --text: #0f172a; --sub: #64748b; --accent: #0284c7; --accent2: #059669;
+    --warn: #d97706; --danger: #e11d48; --shadow: rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+  header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .brand { font-weight: 700; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, label.btn, select { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 11px; border-radius: 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; user-select: none; outline: none; transition: 0.15s; }
+  button:hover, label.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #041018; border-color: var(--accent); font-weight: 700; }
+  button.active { border-color: var(--accent2); color: var(--accent2); }
+  input[type="file"] { display: none; }
+  .metrics { background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; }
+  .mcard { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
+  .mtitle { color: var(--sub); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .mval { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
+  main { flex: 1; padding: 16px; max-width: 1380px; width: 100%; margin: 0 auto; display: grid; grid-template-columns: 305px 1fr; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; box-shadow: 0 4px 10px var(--shadow); display: flex; flex-direction: column; gap: 11px; }
+  .stitle { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sub); }
+  .fg { display: flex; flex-direction: column; gap: 4px; }
+  .fg label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--sub); }
+  .fg input[type="range"], .fg select { width: 100%; accent-color: var(--accent); }
+  .vis-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; height: 470px; }
+  .vbox { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; min-height: 210px; }
+  .vhead { display: flex; justify-content: space-between; align-items: center; font-size: 0.73rem; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: 0.05em; }
+  canvas { width: 100%; flex: 1; display: block; border-radius: 5px; touch-action: none; }
+  #fieldCanvas { cursor: crosshair; }
+  .elem-bar { display: flex; gap: 4px; justify-content: center; align-items: center; padding-top: 4px; flex-wrap: wrap; }
+  .el-node { width: 14px; height: 14px; border-radius: 3px; background: var(--accent2); border: 1px solid var(--border); cursor: pointer; transition: 0.12s; }
+  .el-node.dead { background: var(--danger); opacity: 0.55; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 99; padding: 16px; }
+  .modal-bg.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 440px; width: 100%; padding: 20px; box-shadow: 0 20px 30px var(--shadow); }
+  .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; font-size: 0.78rem; }
+  .srow { display: flex; justify-content: space-between; background: var(--card); border: 1px solid var(--border); padding: 6px 10px; border-radius: 5px; }
+  kbd { background: var(--panel); border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; font-weight: 600; }
+  @media (max-width: 920px) {
+    main { grid-template-columns: 1fr; padding: 10px; }
+    .vis-grid { grid-template-columns: 1fr; height: auto; }
+    .vbox { height: 290px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>BeamForm — Phased-Array Radar & Ultrasonic Beamforming Studio</div>
+  <div class="actions">
+    <button id="pauseBtn" class="primary">⏸ Pause</button>
+    <button id="sweepBtn">📡 Auto-Sweep</button>
+    <button id="saveBtn">💾 Save JSON</button>
+    <label class="btn" for="openInput">📂 Open JSON</label>
+    <input type="file" id="openInput" accept=".json">
+    <button id="themeBtn">🌓 Theme</button>
+    <button id="helpBtn">❓ Help</button>
+  </div>
+</header>
+
+<div class="metrics">
+  <div class="mcard"><div class="mtitle">Beam Steering (θ₀)</div><div class="mval" id="mSteer" style="color:var(--accent);">+24.0°</div></div>
+  <div class="mcard"><div class="mtitle">-3 dB Beamwidth</div><div class="mval" id="mHpbw" style="color:var(--accent2);">6.8°</div></div>
+  <div class="mcard"><div class="mtitle">Peak Sidelobe (PSLL)</div><div class="mval" id="mPsll" style="color:var(--warn);">-13.3 dB</div></div>
+  <div class="mcard"><div class="mtitle">Spatial Sampling</div><div class="mval" id="mAlias">Alias-Free (d ≤ λ/2)</div></div>
+</div>
+
+<main>
+  <section class="panel">
+    <div class="stitle">Phased-Array Synthesis</div>
+    <div class="fg"><label>Array Elements (N): <span id="vNum">16</span></label><input id="inNum" type="range" min="4" max="24" step="1" value="16"></div>
+    <div class="fg"><label>Element Spacing (d/λ): <span id="vSpace">0.50</span> λ</label><input id="inSpace" type="range" min="0.25" max="1.25" step="0.05" value="0.50"></div>
+    <div class="fg"><label>Electronic Steer (θ₀): <span id="vSteer">+24</span>°</label><input id="inSteer" type="range" min="-65" max="65" step="1" value="24"></div>
+    <div class="fg">
+      <label>Amplitude Tapering (Window)</label>
+      <select id="cfgWin">
+        <option value="uniform">Uniform (Max Gain, -13 dB SLL)</option>
+        <option value="hann">Hann Taper (-31 dB Low Sidelobes)</option>
+        <option value="hamming">Hamming (-42 dB Deep Nulls)</option>
+        <option value="blackman">Blackman (-58 dB Ultra-Clean)</option>
+      </select>
+    </div>
+    <div class="fg">
+      <label>Phase Delay Geometry</label>
+      <select id="cfgFocus">
+        <option value="far">Far-Field Plane Wave Steering</option>
+        <option value="focal">Near-Field Spherical Focal Point</option>
+      </select>
+    </div>
+    <div class="fg"><label>Transducer Health (Tap to Toggle Fault)</label><div class="elem-bar" id="elemBar"></div></div>
+    <p style="font-size:0.74rem; color:var(--sub); line-height:1.45;">
+      <strong>Touch or drag</strong> across the 2D Wavefield to steer or focus the beam onto a target, and tap element tiles above to simulate hardware dropouts.
+    </p>
+  </section>
+
+  <section class="panel">
+    <div class="vis-grid">
+      <div class="vbox">
+        <div class="vhead"><span>2D Coherent Wavefield Re(E)</span><span id="modeTag">FAR-FIELD</span></div>
+        <canvas id="fieldCanvas"></canvas>
+      </div>
+      <div class="vbox">
+        <div class="vhead"><span>Polar Array Factor Gain (dB)</span><span id="winTag">UNIFORM</span></div>
+        <canvas id="polarCanvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="helpModal">
+  <div class="modal">
+    <h3>BeamForm Studio &amp; Shortcuts</h3>
+    <p style="font-size:0.84rem; color:var(--sub); line-height:1.45;">Synthesizes coherent electromagnetic or ultrasonic phased-array radiation patterns using complex progressive phase delays and amplitude apodization windows.</p>
+    <div class="sgrid">
+      <div class="srow"><span>Pause / Resume</span> <kbd>Space</kbd></div>
+      <div class="srow"><span>Auto-Sweep Scan</span> <kbd>A</kbd></div>
+      <div class="srow"><span>Cycle Window</span> <kbd>W</kbd></div>
+      <div class="srow"><span>Far / Focal Mode</span> <kbd>F</kbd></div>
+      <div class="srow"><span>Reset &amp; Repair</span> <kbd>R</kbd></div>
+      <div class="srow"><span>Save JSON</span> <kbd>S</kbd></div>
+      <div class="srow"><span>Open JSON</span> <kbd>O</kbd></div>
+      <div class="srow"><span>Toggle Theme</span> <kbd>T</kbd></div>
+      <div class="srow"><span>Close Help</span> <kbd>Esc</kbd></div>
+    </div>
+    <button id="closeHelp" class="primary" style="width:100%; justify-content:center;">Got it</button>
+  </div>
+</div>
+
+<script>
+const FW = 168, FH = 128;
+let cfg = { n: 16, d: 0.50, steer: 24, win: 'uniform', focus: 'far', playing: true, sweep: false, sweepDir: 1, target: { nx: 0.68, ny: 0.58 }, faults: new Array(24).fill(false) };
+
+const fieldC = document.createElement('canvas'); fieldC.width = FW; fieldC.height = FH;
+const fOffCtx = fieldC.getContext('2d'), fImg = fOffCtx.createImageData(FW, FH);
+const fieldCanvas = document.getElementById('fieldCanvas'), fCtx = fieldCanvas.getContext('2d');
+const polarCanvas = document.getElementById('polarCanvas'), pCtx = polarCanvas.getContext('2d');
+
+let reBuf = new Float32Array(FW * FH), imBuf = new Float32Array(FW * FH), envBuf = new Float32Array(FW * FH), gainDb = new Float32Array(361), omegaT = 0;
+
+function getWeights(N, type) {
+  const w = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const x = N > 1 ? i / (N - 1) : 0.5;
+    if (type === 'hann') w[i] = 0.5 * (1 - Math.cos(2 * Math.PI * x));
+    else if (type === 'hamming') w[i] = 0.54 - 0.46 * Math.cos(2 * Math.PI * x);
+    else if (type === 'blackman') w[i] = 0.42 - 0.5 * Math.cos(2 * Math.PI * x) + 0.08 * Math.cos(4 * Math.PI * x);
+    else w[i] = 1.0;
+    if (cfg.faults[i]) w[i] = 0.0;
+  }
+  return w;
+}
+
+function rebuildField() {
+  const N = cfg.n, d = cfg.d, w = getWeights(N, cfg.win);
+  let wSum = 0; for (let i = 0; i < N; i++) wSum += w[i];
+  const norm = wSum > 1e-5 ? 1.0 / wSum : 1.0;
+  const spanX = 18.0, minY = 0.25, spanY = 13.25;
+  const xs = new Float32Array(N), phis = new Float32Array(N);
+  const steerRad = cfg.steer * Math.PI / 180, fx = (cfg.target.nx - 0.5) * spanX, fy = minY + cfg.target.ny * spanY, rFocus0 = Math.hypot(fx, fy);
+
+  for (let i = 0; i < N; i++) {
+    xs[i] = (i - (N - 1) * 0.5) * d;
+    phis[i] = cfg.focus === 'focal' ? 2 * Math.PI * (Math.hypot(xs[i] - fx, fy) - rFocus0) : 2 * Math.PI * xs[i] * Math.sin(steerRad);
+  }
+
+  for (let py = 0; py < FH; py++) {
+    const wy = minY + (py / (FH - 1)) * spanY, wy2 = wy * wy, row = py * FW;
+    for (let px = 0; px < FW; px++) {
+      const wx = ((px / (FW - 1)) - 0.5) * spanX;
+      let c = 0, s = 0;
+      for (let i = 0; i < N; i++) {
+        const wi = w[i]; if (wi <= 0) continue;
+        const dx = wx - xs[i], r = Math.sqrt(dx * dx + wy2), atten = wi / Math.sqrt(0.45 + r * 0.28), phase = 2 * Math.PI * r - phis[i];
+        c += atten * Math.cos(phase); s += atten * Math.sin(phase);
+      }
+      const idx = row + px;
+      reBuf[idx] = c * norm; imBuf[idx] = s * norm; envBuf[idx] = Math.hypot(c, s) * norm;
+    }
+  }
+  updatePolarAndMetrics(w, xs, phis);
+}
+
+function updatePolarAndMetrics(w, xs, phis) {
+  const N = cfg.n, lin = new Float32Array(361);
+  let maxLin = 1e-6, peakIdx = 180;
+  for (let a = 0; a <= 360; a++) {
+    const sinT = Math.sin((-90 + a * 0.5) * Math.PI / 180);
+    let c = 0, s = 0;
+    for (let i = 0; i < N; i++) {
+      if (w[i] <= 0) continue;
+      const ph = 2 * Math.PI * xs[i] * sinT - phis[i];
+      c += w[i] * Math.cos(ph); s += w[i] * Math.sin(ph);
+    }
+    lin[a] = Math.hypot(c, s);
+    if (lin[a] > maxLin) maxLin = lin[a];
+  }
+  for (let a = 0; a <= 360; a++) {
+    gainDb[a] = 20 * Math.log10(Math.max(1e-3, lin[a] / maxLin));
+    if (lin[a] >= lin[peakIdx]) peakIdx = a;
+  }
+
+  let leftIdx = peakIdx, rightIdx = peakIdx;
+  while (leftIdx > 0 && gainDb[leftIdx] > -3.0) leftIdx--;
+  while (rightIdx < 360 && gainDb[rightIdx] > -3.0) rightIdx++;
+  const hpbw = Math.max(0.5, (rightIdx - leftIdx) * 0.5);
+
+  let psll = -60.0;
+  for (let a = 1; a < 360; a++) {
+    if (a >= leftIdx - 3 && a <= rightIdx + 3) continue;
+    if (gainDb[a] >= gainDb[a - 1] && gainDb[a] >= gainDb[a + 1] && gainDb[a] > psll) psll = gainDb[a];
+  }
+
+  document.getElementById('mSteer').innerText = `${cfg.steer > 0 ? '+' : ''}${cfg.steer.toFixed(1)}°`;
+  document.getElementById('mHpbw').innerText = `${hpbw.toFixed(1)}°`;
+  document.getElementById('mPsll').innerText = `${psll.toFixed(1)} dB`;
+  document.getElementById('modeTag').innerText = cfg.focus === 'focal' ? 'NEAR-FOCAL' : 'FAR-FIELD';
+  document.getElementById('winTag').innerText = cfg.win.toUpperCase();
+
+  const limitD = 1.0 / (1.0 + Math.abs(Math.sin(cfg.steer * Math.PI / 180)));
+  const alEl = document.getElementById('mAlias');
+  if (cfg.d > limitD + 0.01) { alEl.innerText = 'Grating Lobe Aliasing'; alEl.style.color = 'var(--danger)'; }
+  else if (cfg.d > 0.55) { alEl.innerText = 'Wide-Spacing Guard'; alEl.style.color = 'var(--warn)'; }
+  else { alEl.innerText = 'Alias-Free (d ≤ λ/2)'; alEl.style.color = 'var(--accent2)'; }
+}
+
+function renderWavefield() {
+  const w = fieldCanvas.parentElement.clientWidth, h = fieldCanvas.parentElement.clientHeight - 24;
+  if (fieldCanvas.width !== w || fieldCanvas.height !== h) { fieldCanvas.width = w; fieldCanvas.height = h; }
+  const cosT = Math.cos(omegaT), sinT = Math.sin(omegaT), d = fImg.data;
+  for (let i = 0; i < FW * FH; i++) {
+    const val = (reBuf[i] * cosT + imBuf[i] * sinT) * 1.45, env = Math.min(1.0, envBuf[i] * 1.35), p = i * 4;
+    if (val >= 0) {
+      const v = Math.min(1.0, val);
+      d[p] = Math.min(255, (14 + env * 35 + v * 50) | 0); d[p + 1] = Math.min(255, (22 + env * 95 + v * 155) | 0); d[p + 2] = Math.min(255, (38 + env * 130 + v * 215) | 0);
+    } else {
+      const v = Math.min(1.0, -val);
+      d[p] = Math.min(255, (14 + env * 45 + v * 215) | 0); d[p + 1] = Math.min(255, (18 + env * 35 + v * 45) | 0); d[p + 2] = Math.min(255, (34 + env * 70 + v * 95) | 0);
+    }
+    d[p + 3] = 255;
+  }
+  fOffCtx.putImageData(fImg, 0, 0);
+  fCtx.clearRect(0, 0, w, h); fCtx.drawImage(fieldC, 0, 0, w, h);
+
+  for (let i = 0; i < cfg.n; i++) {
+    const px = (((i - (cfg.n - 1) * 0.5) * cfg.d / 18.0) + 0.5) * w;
+    fCtx.fillStyle = cfg.faults[i] ? '#f43f5e' : '#10b981';
+    fCtx.fillRect(px - 3, 2, 6, 7);
+  }
+  const tx = cfg.target.nx * w, ty = cfg.target.ny * h;
+  fCtx.strokeStyle = '#f59e0b'; fCtx.lineWidth = 1.6;
+  fCtx.beginPath(); fCtx.arc(tx, ty, 8, 0, Math.PI * 2); fCtx.stroke();
+  fCtx.beginPath(); fCtx.moveTo(tx - 13, ty); fCtx.lineTo(tx + 13, ty); fCtx.moveTo(tx, ty - 13); fCtx.lineTo(tx, ty + 13); fCtx.stroke();
+}
+
+function renderPolar() {
+  const w = polarCanvas.parentElement.clientWidth, h = polarCanvas.parentElement.clientHeight - 24;
+  if (polarCanvas.width !== w || polarCanvas.height !== h) { polarCanvas.width = w; polarCanvas.height = h; }
+  const cs = getComputedStyle(document.documentElement);
+  const accent = cs.getPropertyValue('--accent').trim(), warn = cs.getPropertyValue('--warn').trim();
+  const border = cs.getPropertyValue('--border').trim(), sub = cs.getPropertyValue('--sub').trim();
+
+  pCtx.clearRect(0, 0, w, h);
+  const cx = w * 0.5, cy = h * 0.14, rad = Math.min(w * 0.45, h * 0.78);
+  pCtx.strokeStyle = border; pCtx.lineWidth = 1; pCtx.fillStyle = sub; pCtx.font = '10px monospace';
+  [0, -10, -20, -30, -40].forEach(db => {
+    const r = rad * ((db + 45) / 45);
+    pCtx.beginPath(); pCtx.arc(cx, cy, r, 0, Math.PI); pCtx.stroke();
+    if (db > -40) pCtx.fillText(`${db}dB`, cx + r + 3, cy + 10);
+  });
+  [-60, -30, 0, 30, 60].forEach(deg => {
+    const a = (deg + 90) * Math.PI / 180;
+    pCtx.beginPath(); pCtx.moveTo(cx, cy); pCtx.lineTo(cx - rad * Math.cos(a), cy + rad * Math.sin(a)); pCtx.stroke();
+  });
+
+  const stA = (cfg.steer + 90) * Math.PI / 180;
+  pCtx.setLineDash([4, 4]); pCtx.strokeStyle = warn;
+  pCtx.beginPath(); pCtx.moveTo(cx, cy); pCtx.lineTo(cx - rad * Math.cos(stA), cy + rad * Math.sin(stA)); pCtx.stroke();
+  pCtx.setLineDash([]);
+
+  pCtx.strokeStyle = accent; pCtx.fillStyle = accent; pCtx.lineWidth = 2.2;
+  pCtx.beginPath(); pCtx.moveTo(cx, cy);
+  for (let a = 0; a <= 360; a++) {
+    const th = (-90 + a * 0.5 + 90) * Math.PI / 180, r = rad * ((Math.max(-45, gainDb[a]) + 45) / 45);
+    pCtx.lineTo(cx - r * Math.cos(th), cy + r * Math.sin(th));
+  }
+  pCtx.closePath(); pCtx.globalAlpha = 0.22; pCtx.fill(); pCtx.globalAlpha = 1.0; pCtx.stroke();
+}
+
+function loop() {
+  if (cfg.playing) {
+    omegaT = (omegaT + 0.22) % (Math.PI * 2);
+    if (cfg.sweep) {
+      cfg.steer += cfg.sweepDir * 0.45;
+      if (cfg.steer >= 55) { cfg.steer = 55; cfg.sweepDir = -1; }
+      else if (cfg.steer <= -55) { cfg.steer = -55; cfg.sweepDir = 1; }
+      const sr = cfg.steer * Math.PI / 180;
+      cfg.target.nx = Math.max(0.08, Math.min(0.92, 0.5 + 0.42 * Math.sin(sr)));
+      cfg.target.ny = Math.max(0.18, Math.min(0.88, 0.55 * Math.cos(sr)));
+      syncUI(); rebuildField();
+    }
+  }
+  renderWavefield(); renderPolar(); requestAnimationFrame(loop);
+}
+
+let dragging = false;
+function steerFromPointer(e) {
+  const rect = fieldCanvas.getBoundingClientRect();
+  const nx = Math.max(0.04, Math.min(0.96, (e.clientX - rect.left) / rect.width));
+  const ny = Math.max(0.08, Math.min(0.94, (e.clientY - rect.top) / rect.height));
+  cfg.target = { nx, ny };
+  cfg.steer = Math.max(-65, Math.min(65, Math.round(Math.atan2((nx - 0.5) * 18.0, 0.25 + ny * 13.25) * 180 / Math.PI)));
+  cfg.sweep = false; document.getElementById('sweepBtn').classList.remove('active');
+  syncUI(); rebuildField();
+}
+fieldCanvas.addEventListener('pointerdown', e => { dragging = true; steerFromPointer(e); });
+window.addEventListener('pointermove', e => { if (dragging) steerFromPointer(e); });
+window.addEventListener('pointerup', () => { dragging = false; });
+
+function buildElementBar() {
+  const bar = document.getElementById('elemBar'); bar.innerHTML = '';
+  for (let i = 0; i < cfg.n; i++) {
+    const el = document.createElement('div');
+    el.className = 'el-node' + (cfg.faults[i] ? ' dead' : '');
+    el.title = `Element #${i + 1} (${cfg.faults[i] ? 'Faulted' : 'Active'})`;
+    el.addEventListener('click', () => { cfg.faults[i] = !cfg.faults[i]; buildElementBar(); rebuildField(); });
+    bar.appendChild(el);
+  }
+}
+
+function syncUI() {
+  document.getElementById('inNum').value = cfg.n; document.getElementById('vNum').innerText = cfg.n;
+  document.getElementById('inSpace').value = cfg.d; document.getElementById('vSpace').innerText = cfg.d.toFixed(2);
+  document.getElementById('inSteer').value = Math.round(cfg.steer);
+  document.getElementById('vSteer').innerText = (cfg.steer > 0 ? '+' : '') + Math.round(cfg.steer);
+  document.getElementById('cfgWin').value = cfg.win; document.getElementById('cfgFocus').value = cfg.focus;
+}
+
+document.getElementById('inNum').addEventListener('input', e => { cfg.n = parseInt(e.target.value, 10); buildElementBar(); syncUI(); rebuildField(); });
+document.getElementById('inSpace').addEventListener('input', e => { cfg.d = parseFloat(e.target.value); syncUI(); rebuildField(); });
+document.getElementById('inSteer').addEventListener('input', e => {
+  cfg.steer = parseFloat(e.target.value); const sr = cfg.steer * Math.PI / 180;
+  cfg.target.nx = 0.5 + 0.42 * Math.sin(sr); cfg.target.ny = 0.55 * Math.cos(sr); syncUI(); rebuildField();
+});
+document.getElementById('cfgWin').addEventListener('change', e => { cfg.win = e.target.value; rebuildField(); });
+document.getElementById('cfgFocus').addEventListener('change', e => { cfg.focus = e.target.value; rebuildField(); });
+document.getElementById('pauseBtn').addEventListener('click', () => { cfg.playing = !cfg.playing; document.getElementById('pauseBtn').innerText = cfg.playing ? '⏸ Pause' : '▶ Resume'; });
+document.getElementById('sweepBtn').addEventListener('click', () => { cfg.sweep = !cfg.sweep; document.getElementById('sweepBtn').classList.toggle('active', cfg.sweep); });
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(cfg)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = `beamform-${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+document.getElementById('saveBtn').addEventListener('click', exportJSON);
+document.getElementById('openInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (typeof d.n === 'number' && typeof d.d === 'number') { cfg = { ...cfg, ...d }; buildElementBar(); syncUI(); rebuildField(); }
+    } catch { alert('Invalid BeamForm JSON file.'); }
+  };
+  rd.readAsText(f);
+});
+
+const helpModal = document.getElementById('helpModal');
+document.getElementById('helpBtn').addEventListener('click', () => helpModal.classList.add('open'));
+document.getElementById('closeHelp').addEventListener('click', () => helpModal.classList.remove('open'));
+document.getElementById('themeBtn').addEventListener('click', () => document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+const WINS = ['uniform', 'hann', 'hamming', 'blackman'];
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') { e.preventDefault(); document.getElementById('pauseBtn').click(); }
+  else if (k === 'a') { e.preventDefault(); document.getElementById('sweepBtn').click(); }
+  else if (k === 'w') { e.preventDefault(); cfg.win = WINS[(WINS.indexOf(cfg.win) + 1) % WINS.length]; syncUI(); rebuildField(); }
+  else if (k === 'f') { e.preventDefault(); cfg.focus = cfg.focus === 'far' ? 'focal' : 'far'; syncUI(); rebuildField(); }
+  else if (k === 'r') { e.preventDefault(); cfg.faults.fill(false); cfg.steer = 24; cfg.d = 0.50; cfg.n = 16; cfg.win = 'uniform'; cfg.focus = 'far'; buildElementBar(); syncUI(); rebuildField(); }
+  else if (k === 's') { e.preventDefault(); exportJSON(); }
+  else if (k === 'o') { e.preventDefault(); document.getElementById('openInput').click(); }
+  else if (k === 't') { e.preventDefault(); document.getElementById('themeBtn').click(); }
+  else if (e.key === 'Escape') helpModal.classList.remove('open');
+});
+
+buildElementBar(); syncUI(); rebuildField(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

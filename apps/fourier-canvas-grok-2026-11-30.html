@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Daily Build 2026-11-30 — Fourier Canvas</title>
+<style>
+:root {
+  --bg: #0f0f13;
+  --fg: #e8e8f0;
+  --accent: #6cf;
+  --accent2: #f6c;
+  --panel: #1a1a22;
+  --border: #333;
+  --trail: #6cf8;
+  --circle: #fff4;
+  --path: #f6c;
+}
+body.light {
+  --bg: #f5f5f8;
+  --fg: #1a1a22;
+  --accent: #06c;
+  --accent2: #c06;
+  --panel: #fff;
+  --border: #ccc;
+  --trail: #06c8;
+  --circle: #0003;
+  --path: #c06;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); }
+#app { display: flex; flex-direction: column; height: 100%; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+canvas { flex: 1; width: 100%; background: var(--bg); touch-action: none; display: block; }
+#controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; background: var(--panel); border-top: 1px solid var(--border); align-items: center; justify-content: center; }
+button, input[type=range] { background: var(--panel); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; font-size: 14px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+input[type=range] { width: 100px; accent-color: var(--accent); }
+label { font-size: 13px; display: flex; align-items: center; gap: 4px; }
+#help { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+#help.show { display: flex; }
+#help-content { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; max-width: 420px; max-height: 80vh; overflow: auto; }
+#help h2 { margin-bottom: 12px; color: var(--accent); }
+#help ul { list-style: none; }
+#help li { margin: 8px 0; }
+#help kbd { background: var(--bg); padding: 2px 6px; border-radius: 4px; font-family: monospace; }
+#status { font-size: 12px; opacity: .7; text-align: center; width: 100%; }
+@media (max-width: 600px) {
+  #controls { gap: 6px; padding: 6px; }
+  button, input { padding: 10px 8px; font-size: 13px; }
+  input[type=range] { width: 80px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="canvas"></canvas>
+  <div id="status">Loading demo…</div>
+  <div id="controls">
+    <button id="btnDraw">Draw (D)</button>
+    <button id="btnAnim">Pause (Space)</button>
+    <button id="btnClear">Clear (C)</button>
+    <label>Harmonics <input type="range" id="harmonics" min="1" max="40" value="12"></label>
+    <label>Speed <input type="range" id="speed" min="0.2" max="3" step="0.1" value="1"></label>
+    <button id="btnTheme">Theme (T)</button>
+    <button id="btnHelp">Help (H/?)</button>
+    <button id="btnSave">Save</button>
+    <button id="btnOpen">Open</button>
+  </div>
+</div>
+<div id="help">
+  <div id="help-content">
+    <h2>Fourier Canvas</h2>
+    <p>Draw any closed shape. The app approximates it with rotating circles (epicycles) using Fourier series — pure browser math.</p>
+    <ul>
+      <li><kbd>D</kbd> — Draw mode (or click Draw)</li>
+      <li><kbd>Space</kbd> — Pause / resume animation</li>
+      <li><kbd>C</kbd> — Clear</li>
+      <li><kbd>T</kbd> — Toggle theme</li>
+      <li><kbd>H</kbd> or <kbd>?</kbd> — This help</li>
+      <li><kbd>↑ / ↓</kbd> — More / fewer harmonics</li>
+      <li><kbd>← / →</kbd> — Slower / faster</li>
+      <li>Touch or mouse to draw a closed path</li>
+    </ul>
+    <p>Save downloads your path as JSON. Open restores it. Demo heart loads instantly.</p>
+    <button onclick="document.getElementById('help').classList.remove('show')">Close</button>
+  </div>
+</div>
+<input type="file" id="fileInput" accept=".json" style="display:none">
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const statusEl = document.getElementById('status');
+const helpEl = document.getElementById('help');
+const harmSlider = document.getElementById('harmonics');
+const speedSlider = document.getElementById('speed');
+const btnAnim = document.getElementById('btnAnim');
+
+let points = [];
+let coeffs = [];
+let animating = true;
+let drawing = false;
+let currentPath = [];
+let time = 0;
+let maxHarm = 12;
+let speed = 1;
+let theme = localStorage.getItem('theme') || 'dark';
+
+function applyTheme() {
+  document.body.classList.toggle('light', theme === 'light');
+  localStorage.setItem('theme', theme);
+}
+applyTheme();
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = canvas.clientWidth * dpr;
+  canvas.height = canvas.clientHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+function generateHeart(n = 180) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const t = (i / n) * Math.PI * 2;
+    const x = 16 * Math.pow(Math.sin(t), 3);
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    pts.push({ x: x * 8, y: -y * 8 });
+  }
+  return pts;
+}
+
+function computeFourier(pts, maxK) {
+  if (pts.length < 2) return [];
+  const N = pts.length;
+  const cs = [];
+  for (let k = -maxK; k <= maxK; k++) {
+    let re = 0, im = 0;
+    for (let n = 0; n < N; n++) {
+      const ang = -2 * Math.PI * k * n / N;
+      const c = Math.cos(ang), s = Math.sin(ang);
+      const px = pts[n].x, py = pts[n].y;
+      re += px * c + py * s;
+      im += py * c - px * s;
+    }
+    re /= N; im /= N;
+    if (Math.abs(re) + Math.abs(im) > 0.01) cs.push({ k, re, im, mag: Math.hypot(re, im) });
+  }
+  cs.sort((a, b) => Math.abs(a.k) - Math.abs(b.k) || b.mag - a.mag);
+  return cs;
+}
+
+function getColors() {
+  const isLight = theme === 'light';
+  return {
+    path: isLight ? '#c06' : '#f6c',
+    accent: isLight ? '#06c' : '#6cf',
+    accent2: isLight ? '#c06' : '#f6c',
+    circle: isLight ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.25)',
+    trail: isLight ? 'rgba(0,102,204,0.7)' : 'rgba(102,204,255,0.8)'
+  };
+}
+
+function centerAndScale(pts) {
+  if (!pts.length) return pts;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  pts.forEach(p => { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); });
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const scale = Math.min(canvas.clientWidth, canvas.clientHeight) * 0.35 / Math.max(maxX - minX, maxY - minY, 1);
+  return pts.map(p => ({ x: (p.x - cx) * scale, y: (p.y - cy) * scale }));
+}
+
+function setPoints(newPts) {
+  points = centerAndScale(newPts);
+  maxHarm = parseInt(harmSlider.value);
+  coeffs = computeFourier(points, maxHarm);
+  statusEl.textContent = `Path with ${points.length} points · ${coeffs.length} components`;
+}
+
+function drawFrame() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const col = getColors();
+  ctx.clearRect(0, 0, w, h);
+  if (!points.length) return;
+
+  // Original path faint
+  ctx.beginPath();
+  ctx.strokeStyle = col.path;
+  ctx.globalAlpha = 0.25;
+  ctx.lineWidth = 1;
+  points.forEach((p, i) => {
+    const x = w / 2 + p.x, y = h / 2 + p.y;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.closePath();
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  if (!animating || !coeffs.length) {
+    // Just show path
+    ctx.beginPath();
+    ctx.strokeStyle = col.path;
+    ctx.lineWidth = 2;
+    points.forEach((p, i) => {
+      const x = w / 2 + p.x, y = h / 2 + p.y;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    return;
+  }
+
+  // Epicycles
+  let x = w / 2, y = h / 2;
+  ctx.lineWidth = 1;
+  for (const c of coeffs) {
+    const prevX = x, prevY = y;
+    const ang = 2 * Math.PI * c.k * time;
+    const dx = c.re * Math.cos(ang) - c.im * Math.sin(ang);
+    const dy = c.re * Math.sin(ang) + c.im * Math.cos(ang);
+    x += dx; y += dy;
+    ctx.beginPath();
+    ctx.arc(prevX, prevY, Math.hypot(dx, dy), 0, Math.PI * 2);
+    ctx.strokeStyle = col.circle;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(prevX, prevY);
+    ctx.lineTo(x, y);
+    ctx.strokeStyle = col.accent;
+    ctx.stroke();
+  }
+
+  // Draw current tip
+  ctx.beginPath();
+  ctx.arc(x, y, 4, 0, Math.PI * 2);
+  ctx.fillStyle = col.accent2;
+  ctx.fill();
+
+  // Approximate path by sampling
+  ctx.beginPath();
+  ctx.strokeStyle = col.trail;
+  ctx.lineWidth = 2;
+  const steps = 200;
+  for (let i = 0; i <= steps; i++) {
+    const t = (i / steps);
+    let px = w / 2, py = h / 2;
+    for (const c of coeffs) {
+      const ang = 2 * Math.PI * c.k * t;
+      px += c.re * Math.cos(ang) - c.im * Math.sin(ang);
+      py += c.re * Math.sin(ang) + c.im * Math.cos(ang);
+    }
+    i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+}
+
+function loop(ts) {
+  if (animating) time = (time + 0.002 * speed) % 1;
+  drawFrame();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// Drawing
+function startDraw(e) {
+  drawing = true;
+  currentPath = [];
+  animating = false;
+  btnAnim.textContent = 'Play (Space)';
+  const rect = canvas.getBoundingClientRect();
+  const pt = getPos(e, rect);
+  currentPath.push(pt);
+}
+function moveDraw(e) {
+  if (!drawing) return;
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const pt = getPos(e, rect);
+  currentPath.push(pt);
+  // live preview
+  const col = getColors();
+  ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+  ctx.beginPath();
+  ctx.strokeStyle = col.accent;
+  ctx.lineWidth = 2;
+  currentPath.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+  ctx.stroke();
+}
+function endDraw() {
+  if (!drawing || currentPath.length < 10) { drawing = false; return; }
+  drawing = false;
+  // close it
+  currentPath.push(currentPath[0]);
+  setPoints(currentPath.map(p => ({ x: p.x - canvas.clientWidth / 2, y: p.y - canvas.clientHeight / 2 })));
+  animating = true;
+  btnAnim.textContent = 'Pause (Space)';
+  time = 0;
+}
+function getPos(e, rect) {
+  const t = e.touches ? e.touches[0] : e;
+  return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+}
+canvas.addEventListener('mousedown', startDraw);
+canvas.addEventListener('mousemove', moveDraw);
+canvas.addEventListener('mouseup', endDraw);
+canvas.addEventListener('mouseleave', endDraw);
+canvas.addEventListener('touchstart', e => { startDraw(e); }, { passive: false });
+canvas.addEventListener('touchmove', moveDraw, { passive: false });
+canvas.addEventListener('touchend', endDraw);
+
+// Controls
+document.getElementById('btnDraw').onclick = () => { drawing = true; currentPath = []; statusEl.textContent = 'Draw a closed shape…'; };
+document.getElementById('btnAnim').onclick = () => {
+  animating = !animating;
+  btnAnim.textContent = animating ? 'Pause (Space)' : 'Play (Space)';
+};
+document.getElementById('btnClear').onclick = () => { points = []; coeffs = []; statusEl.textContent = 'Cleared. Draw or load.'; };
+harmSlider.oninput = () => { maxHarm = parseInt(harmSlider.value); if (points.length) coeffs = computeFourier(points, maxHarm); };
+speedSlider.oninput = () => { speed = parseFloat(speedSlider.value); };
+document.getElementById('btnTheme').onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); };
+document.getElementById('btnHelp').onclick = () => helpEl.classList.toggle('show');
+document.getElementById('btnSave').onclick = () => {
+  const data = { points: points, harmonics: maxHarm, speed };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'fourier-canvas.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+document.getElementById('btnOpen').onclick = () => document.getElementById('fileInput').click();
+document.getElementById('fileInput').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      if (data.points) {
+        points = data.points;
+        if (data.harmonics) { harmSlider.value = data.harmonics; maxHarm = data.harmonics; }
+        if (data.speed) { speedSlider.value = data.speed; speed = data.speed; }
+        coeffs = computeFourier(points, maxHarm);
+        statusEl.textContent = 'Loaded path';
+        animating = true;
+      }
+    } catch (err) { statusEl.textContent = 'Invalid file'; }
+  };
+  r.readAsText(f);
+  e.target.value = '';
+};
+
+// Keyboard - each key one action
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (k === 'h' || e.key === '?') { e.preventDefault(); helpEl.classList.toggle('show'); }
+  else if (k === 't') { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); }
+  else if (e.key === ' ') { e.preventDefault(); animating = !animating; btnAnim.textContent = animating ? 'Pause (Space)' : 'Play (Space)'; }
+  else if (k === 'd') { drawing = true; currentPath = []; statusEl.textContent = 'Draw a closed shape…'; }
+  else if (k === 'c') { points = []; coeffs = []; statusEl.textContent = 'Cleared.'; }
+  else if (e.key === 'ArrowUp') { harmSlider.value = Math.min(40, parseInt(harmSlider.value) + 1); harmSlider.oninput(); }
+  else if (e.key === 'ArrowDown') { harmSlider.value = Math.max(1, parseInt(harmSlider.value) - 1); harmSlider.oninput(); }
+  else if (e.key === 'ArrowRight') { speedSlider.value = Math.min(3, parseFloat(speedSlider.value) + 0.2).toFixed(1); speedSlider.oninput(); }
+  else if (e.key === 'ArrowLeft') { speedSlider.value = Math.max(0.2, parseFloat(speedSlider.value) - 0.2).toFixed(1); speedSlider.oninput(); }
+  else if (e.key === 'Escape') { helpEl.classList.remove('show'); drawing = false; }
+});
+
+// Demo load
+setPoints(generateHeart());
+statusEl.textContent = 'Demo heart · Adjust harmonics or draw your own';
+</script>
+</body>
+</html>

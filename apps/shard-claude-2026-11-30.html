@@ -1,0 +1,297 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Daily Build 2026-11-30 — Shard</title>
+<style>
+:root{--bg:#f3f1ec;--panel:#fffdf9;--ink:#1d1b17;--muted:#6f6a60;--line:#d8d2c6;--accent:#8a3b12;--accent2:#1f6f8b;--ok:#2b7a4b;--err:#b3261e;--btn:#ebe6dc;--btn2:#ddd6c8;--shadow:0 1px 3px rgba(0,0,0,.08)}
+:root[data-theme=dark]{--bg:#13151a;--panel:#1b1e25;--ink:#ebe6da;--muted:#9a948a;--line:#3c414d;--accent:#e49a5f;--accent2:#7cc4e0;--ok:#6fcf93;--err:#f0706b;--btn:#272b35;--btn2:#333947;--shadow:0 1px 3px rgba(0,0,0,.4)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh;overflow-x:hidden}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line)}
+h1{font-size:26px;font-weight:600;letter-spacing:.06em;margin:0 6px 0 0}
+.sub{color:var(--muted);font-size:14px;flex:1;min-width:140px}
+button,textarea{font:inherit;color:var(--ink)}
+button{background:var(--btn);border:1px solid var(--line);border-radius:10px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer;box-shadow:var(--shadow);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:active{background:var(--btn2)}
+button.primary{background:var(--accent);color:#fff;border-color:transparent}
+.tabs{display:flex;background:var(--btn);border-radius:12px;padding:3px;border:1px solid var(--line)}
+.tabs button{box-shadow:none;border:0;background:transparent;border-radius:9px;min-height:44px}
+.tabs button.on{background:var(--panel);box-shadow:var(--shadow);color:var(--accent)}
+main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
+.panel{display:none}.panel.on{display:block}
+textarea{width:100%;min-height:96px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:16px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.grow{flex:1 1 auto}
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.stepper button{border:0;border-radius:0;box-shadow:none;background:transparent;font-size:20px}
+.stepper span{min-width:92px;text-align:center;font-variant-numeric:tabular-nums}
+.stepper small{display:block;color:var(--muted);font-size:12px;line-height:1}
+#status{min-height:22px;color:var(--muted);font-size:14px;margin:4px 0 8px}
+#status.err{color:var(--err)}#status.ok{color:var(--ok)}
+.cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;align-items:center;break-inside:avoid}
+.card canvas{width:100%;max-width:220px;height:auto;image-rendering:pixelated;border-radius:6px}
+.card h3{margin:0;font-size:15px;font-weight:600}
+.card .meta{color:var(--muted);font-size:13px;margin:0}
+.card code{font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;color:var(--muted);width:100%;max-height:52px;overflow:hidden}
+.card button{width:100%}
+#curveWrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px 4px;margin:12px 0}
+#curve{width:100%;height:150px;display:block}
+.cap{color:var(--muted);font-size:13px;margin:4px 0 6px}
+#result{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px;display:none}
+#result.on{display:block}
+#secretOut{font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;margin:6px 0 10px;padding:10px;border-radius:10px;background:var(--bg);border:1px dashed var(--line)}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#overlay[hidden]{display:none}
+.sheet{background:var(--panel);border-radius:16px;max-width:580px;width:100%;max-height:90vh;overflow:auto;padding:22px 24px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.sheet h2{margin:0 0 8px;font-weight:600}.sheet p{margin:8px 0}
+.sheet table{border-collapse:collapse;width:100%;margin:8px 0}
+.sheet td{padding:5px 6px;border-top:1px solid var(--line);font-size:15px}
+kbd{font:13px ui-monospace,Menlo,monospace;background:var(--btn);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+@media (max-width:560px){h1{font-size:22px}.sub{display:none}header{padding:10px}.row>button{flex:1 1 40%}.stepper{flex:1 1 45%}.stepper span{min-width:0;flex:1}}
+@media print{header,.row,#status,#curveWrap,#overlay,textarea,#combine,.card button{display:none!important}body{background:#fff;color:#000}.cards{display:block}.card{page-break-after:always;border:1px solid #000;margin:0 auto 12mm;max-width:90mm}.card canvas{max-width:80mm}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Shard</h1><span class="sub">split a secret so any K of N pieces rebuild it, none fewer</span>
+ <div class="tabs" role="tablist"><button id="tabSplit" class="on" role="tab">Split</button><button id="tabCombine" role="tab">Combine</button></div>
+ <button id="theme" title="Dark / light (D)">Dark</button>
+ <button id="helpBtn" title="Help (Ctrl+/)">?</button>
+</header>
+<main>
+ <section id="split" class="panel on">
+  <textarea id="secret" placeholder="Type the secret: a password, a recovery phrase, a safe combination…" aria-label="Secret" spellcheck="false"></textarea>
+  <div class="row">
+   <div class="stepper"><button id="nDown" aria-label="Fewer shares">−</button><span><b id="nVal">5</b><small>shares (N)</small></span><button id="nUp" aria-label="More shares">+</button></div>
+   <div class="stepper"><button id="kDown" aria-label="Lower threshold">−</button><span><b id="kVal">3</b><small>needed (K)</small></span><button id="kUp" aria-label="Higher threshold">+</button></div>
+   <button id="doSplit" class="primary grow">Split into shares</button>
+  </div>
+  <div id="status" aria-live="polite"></div>
+  <div id="curveWrap"><canvas id="curve"></canvas><p class="cap" id="curveCap"></p></div>
+  <div class="row"><button id="save">Save</button><button id="open">Open</button><button id="print">Print cards</button></div>
+  <div class="cards" id="cards"></div>
+ </section>
+ <section id="combine" class="panel">
+  <textarea id="pasted" placeholder="Paste shares here, one per line (extra text around them is ignored). Point a phone camera at a share card to read its QR, then paste the text." aria-label="Shares to combine" spellcheck="false"></textarea>
+  <div class="row"><button id="doCombine" class="primary grow">Recover the secret</button><button id="clearPaste">Clear</button></div>
+  <div id="result"><div id="resultMeta" class="cap"></div><div id="secretOut"></div><button id="copyOut">Copy secret</button></div>
+ </section>
+</main>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<div id="overlay" hidden>
+ <div class="sheet">
+  <h2>Shard</h2>
+  <p>Shamir's Secret Sharing, in one file that never touches the network. Each byte of your secret becomes the constant term of a random polynomial of degree K−1 over GF(256); share <i>i</i> is that polynomial evaluated at <i>x = i</i>. Any K shares rebuild the polynomial by Lagrange interpolation; K−1 shares reveal nothing at all (every secret value is equally consistent with them).</p>
+  <p><b>Split:</b> type the secret, choose N shares and the K needed, tap Split. Each card carries its share as text and as a QR code drawn by this page's own encoder (same Galois field, Reed–Solomon level M, versions 1–15, which covers secrets up to about 290 bytes; longer secrets get text-only shares). Give the cards to different people or places. A 16-bit checksum travels inside the secret so a wrong or mixed-up set is detected.</p>
+  <p><b>Combine:</b> paste any K share strings (an email, a note, or the text a camera read from the QR) and tap Recover.</p>
+  <p><b>Save / Open</b> keep the share cards and settings as JSON; the plaintext secret is deliberately never written to disk. Downloads work when the file is opened directly (the artifact viewer blocks page downloads).</p>
+  <table>
+   <tr><td><kbd>1</kbd> / <kbd>2</kbd></td><td>Split / Combine tab</td><td><kbd>D</kbd></td><td>Dark / light</td></tr>
+   <tr><td><kbd>P</kbd></td><td>Print the cards</td><td><kbd>Esc</kbd></td><td>Close this help</td></tr>
+   <tr><td><kbd>Ctrl/⌘ ⏎</kbd></td><td>Split or Recover (also inside the text box)</td><td><kbd>Ctrl/⌘ S</kbd> <kbd>Ctrl/⌘ O</kbd></td><td>Save / Open</td></tr>
+   <tr><td><kbd>Ctrl/⌘ /</kbd> or <kbd>?</kbd></td><td>This help</td><td></td><td>Single keys are ignored while typing</td></tr>
+  </table>
+  <button id="closeHelp" style="width:100%">Close</button>
+ </div>
+</div>
+<script>
+'use strict';
+/* ============ LOGIC (pure, DOM-free; unit-tested with node) ============ */
+// One Galois field GF(2^8), polynomial 0x11D, serves both the secret sharing and the QR Reed–Solomon code.
+const EXP=new Uint8Array(512),LOG=new Uint8Array(256);
+for(let i=0,x=1;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&256)x^=0x11D}
+for(let i=255;i<512;i++)EXP[i]=EXP[i-255];
+const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+const div=(a,b)=>a?EXP[LOG[a]-LOG[b]+255]:0;
+
+const crc16=bytes=>{let c=0xFFFF;for(const b of bytes){c^=b<<8;for(let i=0;i<8;i++)c=c&0x8000?(c<<1^0x1021)&0xFFFF:c<<1&0xFFFF}return c};
+const utf8=s=>new TextEncoder().encode(s), fromUtf8=b=>new TextDecoder().decode(b);
+const b64=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+
+// Shamir: each secret byte is the constant term of a random degree-(k-1) polynomial; share x is p(x).
+function split(text,n,k){
+ const body=utf8(text),c=crc16(body),secret=new Uint8Array([...body,c>>8,c&255]);
+ const rnd=new Uint8Array(secret.length*(k-1));crypto.getRandomValues(rnd);
+ return Array.from({length:n},(_,i)=>{
+  const x=i+1,ys=secret.map((s,p)=>{let y=s,xp=1;for(let j=1;j<k;j++){xp=mul(xp,x);y^=mul(rnd[p*(k-1)+j-1],xp)}return y});
+  return 'shard:'+b64(new Uint8Array([1,k,x,...ys]));
+ });
+}
+const parseShare=s=>{const m=/^shard:([A-Za-z0-9_-]+)$/.exec(s.trim());if(!m)return null;
+ try{const b=unb64(m[1]);return b[0]===1&&b.length>5&&b[2]>0?{k:b[1],x:b[2],ys:b.subarray(3)}:null}catch{return null}};
+const findShares=text=>(text.match(/shard:[A-Za-z0-9_-]+/g)||[]).map(parseShare).filter(Boolean);
+// Lagrange interpolation at x = 0, byte by byte. Returns {text, used} or throws a readable error.
+function combine(shares){
+ const seen=new Map();for(const s of shares)if(!seen.has(s.x))seen.set(s.x,s);
+ const list=[...seen.values()];if(!list.length)throw Error('No shares found. Each one starts with "shard:".');
+ const k=list[0].k,len=list[0].ys.length;
+ if(list.some(s=>s.k!==k||s.ys.length!==len))throw Error('These shares come from different secrets (threshold or length differ).');
+ if(list.length<k)throw Error(`This secret needs ${k} shares; ${list.length} found.`);
+ const use=list.slice(0,k),out=new Uint8Array(len);
+ for(let p=0;p<len;p++){let acc=0;
+  for(const a of use){let w=1;for(const b of use)if(b!==a)w=mul(w,div(b.x,a.x^b.x));acc^=mul(a.ys[p],w)}
+  out[p]=acc}
+ const body=out.subarray(0,len-2);
+ if(crc16(body)!==(out[len-2]<<8|out[len-1]))throw Error('Checksum failed: at least one share is corrupted or belongs to another secret.');
+ return {text:fromUtf8(body),used:use.map(s=>s.x).sort((a,b)=>a-b),k,total:list.length};
+}
+
+// QR encoder: byte mode, error-correction level M, versions 1–15. Returns a square array of 0/1 rows.
+const QR=(()=>{
+ const EC=[,[10,[16]],[16,[28]],[26,[44]],[18,[32,32]],[24,[43,43]],[16,[27,27,27,27]],[18,[31,31,31,31]],[22,[38,38,39,39]],[22,[36,36,36,37,37]],[26,[43,43,43,43,44]],[30,[50,51,51,51,51]],[22,[36,36,36,36,36,36,37,37]],[22,[37,37,37,37,37,37,37,37,38]],[24,[40,40,40,40,41,41,41,41,41]],[24,[41,41,41,41,41,42,42,42,42,42]]];
+ const ALIGN=[,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70]];
+ const rsEC=(data,n)=>{let g=[1];for(let i=0;i<n;i++){const ng=new Array(g.length+1).fill(0);for(let j=0;j<g.length;j++){ng[j]^=g[j];ng[j+1]^=mul(g[j],EXP[i])}g=ng}
+  const r=new Array(n).fill(0);for(const d of data){const f=d^r.shift();r.push(0);if(f)for(let j=0;j<n;j++)r[j]^=mul(g[j+1],f)}return r};
+ const bch=(v,poly,deg)=>{let r=v<<deg;for(let i=31-Math.clz32(r);i>=deg;i--)if(r>>i&1)r^=poly<<(i-deg);return v<<deg|r};   // BCH remainder appended to v
+ const MASK=[(x,y)=>(x+y)%2,(x,y)=>y%2,(x,y)=>x%3,(x,y)=>(x+y)%3,(x,y)=>((y>>1)+Math.floor(x/3))%2,(x,y)=>x*y%2+x*y%3,(x,y)=>(x*y%2+x*y%3)%2,(x,y)=>((x+y)%2+x*y%3)%2];
+ function penalty(m){const n=m.length;let s=0;
+  const runs=line=>{let r=1;for(let i=1;i<=n;i++){if(i<n&&line(i)===line(i-1))r++;else{if(r>=5)s+=r-2;r=1}}};
+  for(let i=0;i<n;i++){runs(j=>m[i][j]);runs(j=>m[j][i])}
+  for(let y=0;y<n-1;y++)for(let x=0;x<n-1;x++)if(m[y][x]===m[y][x+1]&&m[y][x]===m[y+1][x]&&m[y][x]===m[y+1][x+1])s+=3;
+  const pat=/10111010000|00001011101/g;
+  for(let i=0;i<n;i++){s+=40*((m[i].join('').match(pat)||[]).length+(m.map(r=>r[i]).join('').match(pat)||[]).length)}
+  const dark=m.flat().reduce((a,b)=>a+b,0);return s+10*(Math.ceil(Math.abs(dark*20-n*n*10)/(n*n))-1)}
+ return function encode(text){
+  const bytes=utf8(text);let v=1;
+  while(v<=15&&EC[v][1].reduce((a,b)=>a+b)*8<4+(v<10?8:16)+bytes.length*8)v++;
+  if(v>15)return null;
+  const [ecn,blocks]=EC[v],cap=blocks.reduce((a,b)=>a+b);
+  const bits=[],push=(val,len)=>{for(let i=len-1;i>=0;i--)bits.push(val>>i&1)};
+  push(4,4);push(bytes.length,v<10?8:16);bytes.forEach(b=>push(b,8));
+  push(0,Math.min(4,cap*8-bits.length));while(bits.length%8)bits.push(0);
+  const data=[];for(let i=0;i<bits.length;i+=8)data.push(parseInt(bits.slice(i,i+8).join(''),2));
+  for(let p=0xEC;data.length<cap;p^=0xEC^0x11)data.push(p);
+  let off=0;const db=blocks.map(len=>data.slice(off,off+=len)),eb=db.map(d=>rsEC(d,ecn)),cw=[];
+  for(let i=0;i<Math.max(...blocks);i++)db.forEach(d=>{if(i<d.length)cw.push(d[i])});
+  for(let i=0;i<ecn;i++)eb.forEach(e=>cw.push(e[i]));
+  const n=17+4*v,m=Array.from({length:n},()=>new Array(n).fill(0)),fn=Array.from({length:n},()=>new Array(n).fill(false));
+  const set=(x,y,b)=>{m[y][x]=b;fn[y][x]=true};
+  const finder=(cx,cy)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=n||y>=n)continue;
+   const d=Math.max(Math.abs(dx),Math.abs(dy));set(x,y,d!==2&&d!==4?1:0)}};
+  finder(3,3);finder(n-4,3);finder(3,n-4);
+  const al=ALIGN[v];al.forEach(cx=>al.forEach(cy=>{if(fn[cy][cx])return;   // skip the three that would sit on a finder
+   for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(cx+dx,cy+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1?1:0)}));
+  for(let i=8;i<n-8;i++){set(6,i,i%2^1);set(i,6,i%2^1)}
+  for(let i=0;i<9;i++){set(8,i,0);set(i,8,0);if(i<8){set(n-1-i,8,0);set(8,n-1-i,0)}}
+  if(v>=7)for(let i=0;i<18;i++){const b=bch(v,0x1F25,12)>>i&1,a=n-11+i%3,c=i/3|0;set(a,c,b);set(c,a,b)}
+  let i=0;for(let right=n-1;right>=1;right-=2){if(right===6)right=5;
+   for(let vert=0;vert<n;vert++)for(let j=0;j<2;j++){const x=right-j,y=(right+1)&2?vert:n-1-vert;
+    if(!fn[y][x]&&i<cw.length*8){m[y][x]=cw[i>>3]>>(7-(i&7))&1;i++}}}
+  const fmt=(mask,g)=>{const f=bch(mask,0x537,10)^0x5412,b=i=>f>>i&1;
+   for(let i=0;i<=5;i++)g[i][8]=b(i);g[7][8]=b(6);g[8][8]=b(7);g[8][7]=b(8);for(let i=9;i<15;i++)g[8][14-i]=b(i);
+   for(let i=0;i<8;i++)g[8][n-1-i]=b(i);for(let i=8;i<15;i++)g[n-15+i][8]=b(i);g[n-8][8]=1};
+  let best=null,bestScore=1/0;
+  for(let mk=0;mk<8;mk++){const g=m.map((row,y)=>row.map((b,x)=>fn[y][x]?b:b^(MASK[mk](x,y)===0?1:0)));fmt(mk,g);
+   const sc=penalty(g);if(sc<bestScore){bestScore=sc;best=g}}
+  return best;
+ };
+})();
+/* ============ END LOGIC ============ */
+if(typeof document!=='undefined'){
+const $=id=>document.getElementById(id);
+const S={n:5,k:3,shares:[],tab:'split'};
+const status=(t,cls='')=>{$('status').textContent=t;$('status').className=cls};
+const today=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`};
+
+function drawQR(cv,text){
+ const q=QR(text);if(!q){cv.hidden=true;return false}
+ const n=q.length,sc=4,pad=4*sc;cv.hidden=false;cv.width=cv.height=n*sc+2*pad;
+ const g=cv.getContext('2d');                 // always black on white: inverted codes defeat many camera apps
+ g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#111';
+ q.forEach((row,y)=>row.forEach((b,x)=>{if(b)g.fillRect(pad+x*sc,pad+y*sc,sc,sc)}));return true;
+}
+function renderCards(){
+ const box=$('cards');box.innerHTML='';let noQR=0;
+ S.shares.forEach((s,i)=>{
+  const card=document.createElement('div');card.className='card';
+  card.innerHTML=`<h3>Share ${i+1} of ${S.n}</h3><p class="meta">any ${S.k} rebuild the secret</p><canvas></canvas><code>${s}</code><button>Copy</button>`;
+  if(!drawQR(card.querySelector('canvas'),s))noQR++;
+  card.querySelector('button').onclick=e=>copy(s,e.target);box.appendChild(card);
+ });
+ return noQR;
+}
+function copy(text,btn){const done=()=>{const t=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=t,1200)};
+ if(navigator.clipboard)navigator.clipboard.writeText(text).then(done,()=>prompt('Copy this share:',text));else prompt('Copy this share:',text)}
+function doSplit(){
+ const text=$('secret').value;if(!text){status('Type a secret first.','err');return}
+ if(utf8(text).length>1000){status('Secrets are limited to 1000 bytes.','err');return}
+ S.shares=split(text,S.n,S.k);const noQR=renderCards();drawCurve();
+ status(`${S.n} shares made; any ${S.k} recover the secret, ${S.k-1} reveal nothing.`+(noQR?` ${noQR} too long for a QR, text only.`:''),'ok');
+}
+// Intuition sketch over the reals: K points fix a degree K−1 curve; the secret is where it crosses x = 0.
+function drawCurve(){
+ const cv=$('curve'),W=cv.clientWidth,H=150,dpr=Math.min(3,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+ const css=getComputedStyle(document.documentElement),C=v=>css.getPropertyValue(v).trim();
+ const co=[0.55];for(let j=1;j<S.k;j++)co.push((Math.random()-.5)*2.2/Math.pow(S.n,j));   // small, so the curve stays in frame
+ const f=x=>co.reduce((a,c,j)=>a+c*Math.pow(x,j),0),px=x=>34+x*(W-50)/(S.n+.6),py=y=>H-16-Math.max(-.2,Math.min(1.2,y))*(H-32);
+ g.strokeStyle=C('--line');g.lineWidth=1;g.beginPath();g.moveTo(px(0),8);g.lineTo(px(0),H-14);g.moveTo(px(0),py(0));g.lineTo(W-8,py(0));g.stroke();
+ g.strokeStyle=C('--accent2');g.lineWidth=2;g.beginPath();
+ for(let x=0;x<=S.n+.5;x+=.05){const X=px(x),Y=py(f(x));x?g.lineTo(X,Y):g.moveTo(X,Y)}g.stroke();
+ g.font='12px -apple-system,Segoe UI,sans-serif';g.textAlign='center';
+ for(let i=1;i<=S.n;i++){g.fillStyle=i<=S.k?C('--accent2'):C('--muted');g.beginPath();g.arc(px(i),py(f(i)),5,0,7);g.fill();g.fillText(i,px(i),H-2)}
+ g.fillStyle=C('--accent');g.beginPath();g.arc(px(0),py(co[0]),6,0,7);g.fill();g.textAlign='left';g.fillText('secret',px(0)+9,py(co[0])-8);
+ $('curveCap').textContent=`A degree-${S.k-1} curve through ${S.n} share points. Any ${S.k} points pin it down and give the crossing at x = 0; ${S.k-1} points fit every possible crossing.`;
+}
+function doCombine(){
+ const res=$('result');try{
+  const r=combine(findShares($('pasted').value));
+  $('secretOut').textContent=r.text;
+  $('resultMeta').textContent=`Recovered from shares ${r.used.join(', ')} (${r.k} of ${r.total} pasted); checksum verified.`;
+  res.classList.add('on');
+ }catch(e){$('secretOut').textContent='';$('resultMeta').textContent=e.message;res.classList.add('on')}
+}
+function setTab(t){S.tab=t;$('split').classList.toggle('on',t==='split');$('combine').classList.toggle('on',t==='combine');
+ $('tabSplit').classList.toggle('on',t==='split');$('tabCombine').classList.toggle('on',t==='combine');if(t==='split')drawCurve()}
+function setNK(n,k){S.n=Math.max(2,Math.min(10,n));S.k=Math.max(2,Math.min(S.n,k));$('nVal').textContent=S.n;$('kVal').textContent=S.k;drawCurve()}
+
+// Save / Open: shares and settings only — the secret itself is never written to disk.
+function download(fn,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+function save(){const d={app:'shard',version:1,n:S.n,k:S.k,shares:S.shares,pasted:$('pasted').value,theme:document.documentElement.dataset.theme};
+ download(`shard-${today()}.json`,new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));status(`Saved shard-${today()}.json (shares and settings; the secret is not stored).`,'ok')}
+function openFile(file){file.text().then(t=>{
+ const d=JSON.parse(t);
+ if(d.app!=='shard'||d.version!==1||!Array.isArray(d.shares)||!d.shares.every(s=>parseShare(s)))throw 0;
+ setNK(d.n|0,d.k|0);S.shares=d.shares;$('pasted').value=d.pasted||'';renderCards();setTab('split');
+ status(`Opened ${file.name}: ${S.shares.length} shares restored.`,'ok');
+}).catch(()=>status('Not a Shard file: expected JSON with "app":"shard", "version":1 and a shares array.','err'))}
+
+$('tabSplit').onclick=()=>setTab('split');$('tabCombine').onclick=()=>setTab('combine');
+$('nUp').onclick=()=>setNK(S.n+1,S.k);$('nDown').onclick=()=>setNK(S.n-1,S.k);
+$('kUp').onclick=()=>setNK(S.n,S.k+1);$('kDown').onclick=()=>setNK(S.n,S.k-1);
+$('doSplit').onclick=doSplit;$('doCombine').onclick=doCombine;$('clearPaste').onclick=()=>{$('pasted').value='';$('result').classList.remove('on')};
+$('copyOut').onclick=e=>copy($('secretOut').textContent,e.target);
+$('save').onclick=save;$('open').onclick=()=>$('file').click();$('print').onclick=()=>print();
+$('file').onchange=e=>{if(e.target.files[0])openFile(e.target.files[0]);e.target.value=''};
+const setTheme=t=>{document.documentElement.dataset.theme=t;$('theme').textContent=t==='dark'?'Light':'Dark';renderCards();if(S.tab==='split')drawCurve()};
+$('theme').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+const help=on=>{$('overlay').hidden=!on};$('helpBtn').onclick=()=>help(true);$('closeHelp').onclick=()=>help(false);
+$('overlay').onclick=e=>{if(e.target.id==='overlay')help(false)};
+addEventListener('keydown',e=>{
+ const mod=e.ctrlKey||e.metaKey;
+ if(mod&&e.key==='/'){e.preventDefault();return help($('overlay').hidden)}
+ if(mod&&e.key==='Enter'){e.preventDefault();return S.tab==='split'?doSplit():doCombine()}
+ if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();return save()}
+ if(mod&&e.key.toLowerCase()==='o'){e.preventDefault();return $('file').click()}
+ if(e.key==='Escape')return help(false);
+ if(mod||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable)return;
+ const map={'1':()=>setTab('split'),'2':()=>setTab('combine'),d:()=>$('theme').click(),p:()=>print(),'?':()=>help($('overlay').hidden)};
+ const f=map[e.key.toLowerCase()];if(f){e.preventDefault();f()}
+});
+new ResizeObserver(()=>{if(S.tab==='split')drawCurve()}).observe($('curveWrap'));
+setTheme(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+$('secret').value='Vault 7 combination: 31-18-04. Spare key is taped under the third drawer.';
+doSplit();
+}
+</script>
+</body>
+</html>
+
+</body></html>

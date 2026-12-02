@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Daily Build 2026-12-01 — Beatkeeper</title>
+<style>
+  /* ============ Palette & base ============ */
+  :root{
+    --bg:#0b0514; --bg2:#120826;
+    --panel:#180c2e; --panel2:#1f1140;
+    --line:#33205c;
+    --ink:#f4effd; --muted:#b3a6d9;
+    --magenta:#ff2ea6; --cyan:#2fd8f2; --amber:#ffb020;
+    --green:#2ee6a8; --red:#ff4d6d;
+    --radius:14px;
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0; color:var(--ink);
+    background:radial-gradient(120% 90% at 50% 0%, var(--bg2) 0%, var(--bg) 55%);
+    background-color:var(--bg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    touch-action:manipulation;
+    padding:18px 14px 40px;
+  }
+  main{ max-width:560px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+
+  /* ============ Header ============ */
+  header h1{
+    margin:2px 0 2px; font-size:30px; letter-spacing:.14em; font-weight:800;
+  }
+  header h1 .dot{ color:var(--magenta); }
+  header p{ margin:0; color:var(--muted); font-size:15px; line-height:1.45; }
+
+  /* ============ Panels & chips ============ */
+  .panel{
+    background:var(--panel); border:1px solid var(--line);
+    border-radius:var(--radius); padding:14px;
+  }
+  .panel h2{
+    margin:0 0 10px; font-size:12px; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--muted); font-weight:700;
+  }
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; }
+  button{
+    font:inherit; color:var(--ink); background:var(--panel2);
+    border:1px solid var(--line); border-radius:999px;
+    min-height:48px; padding:10px 18px; cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button:active{ transform:translateY(1px); }
+  .chip[aria-pressed="true"]{
+    background:var(--magenta); border-color:var(--magenta); color:#fff; font-weight:700;
+  }
+  .chip.alt[aria-pressed="true"]{
+    background:var(--cyan); border-color:var(--cyan); color:#06222b;
+  }
+  .hint{ margin:10px 0 0; color:var(--muted); font-size:14px; line-height:1.45; }
+  .hidden{ display:none !important; }
+
+  /* ============ Tempo ============ */
+  .tempo-row{ display:flex; align-items:center; gap:12px; }
+  .tempo-btn{
+    width:56px; height:56px; min-height:56px; border-radius:50%;
+    font-size:28px; line-height:1; padding:0; flex:0 0 auto;
+    color:var(--cyan); font-weight:700;
+  }
+  .tempo-read{ flex:1; text-align:center; }
+  .tempo-read .num{ font-size:52px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
+  .tempo-read .unit{ color:var(--muted); font-size:13px; letter-spacing:.2em; margin-top:4px; }
+  .preset-row{ margin-top:12px; justify-content:center; }
+  .toggles{ display:flex; gap:8px; margin-top:12px; }
+  .toggles button{ flex:1; border-radius:12px; font-weight:600; }
+  .toggles button .st{ color:var(--muted); font-weight:400; }
+  .toggles button[aria-pressed="true"]{ border-color:var(--cyan); }
+  .toggles button[aria-pressed="true"] .st{ color:var(--cyan); font-weight:700; }
+
+  /* ============ Verdict ============ */
+  .verdict{
+    text-align:center; min-height:64px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:2px;
+  }
+  .verdict .big{ font-size:26px; font-weight:800; }
+  .verdict .ms{ font-size:16px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .v-perfect{ color:var(--amber); } .v-good{ color:var(--green); }
+  .v-off{ color:var(--red); } .v-between{ color:var(--magenta); }
+  .v-idle{ color:var(--muted); }
+
+  /* ============ Tap pad ============ */
+  .pad{
+    position:relative; min-height:230px; border-radius:18px;
+    background:linear-gradient(180deg,#22104a,#170b31);
+    border:1px solid var(--line);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+    cursor:pointer; user-select:none; -webkit-user-select:none;
+    -webkit-tap-highlight-color:transparent; touch-action:none;
+  }
+  .pad .beat-dot{
+    width:56px; height:56px; border-radius:50%;
+    background:#3a2470; border:2px solid var(--line);
+    transition:background .12s, border-color .12s;
+  }
+  .pad.pulse .beat-dot{ background:var(--cyan); border-color:var(--cyan); }
+  .pad.pulse.accent .beat-dot{ background:var(--magenta); border-color:var(--magenta); }
+  .pad.hit .beat-dot{ background:var(--amber); border-color:var(--amber); }
+  .pad .tap-word{ font-size:30px; font-weight:800; letter-spacing:.3em; text-indent:.3em; }
+  .pad .pad-hint{ color:var(--muted); font-size:13px; }
+  .bar-dots{ display:flex; gap:10px; }
+  .bar-dots span{
+    width:11px; height:11px; border-radius:50%;
+    background:#3a2470; border:1px solid var(--line);
+  }
+  .bar-dots span.on{ background:var(--cyan); }
+  .bar-dots span.on.first{ background:var(--magenta); }
+  @keyframes padPulse{
+    0%{ box-shadow:0 0 0 0 rgba(47,216,242,.45); }
+    100%{ box-shadow:0 0 0 26px rgba(47,216,242,0); }
+  }
+  .pad.pulse{ animation:padPulse .28s ease-out; }
+  .pad.pulse.accent{ animation-name:padPulse; }
+  @media (prefers-reduced-motion: reduce){
+    .pad.pulse{ animation:none; }
+    button:active{ transform:none; }
+  }
+
+  /* ============ Timing strip ============ */
+  canvas#strip{ width:100%; height:110px; display:block; }
+  .strip-cap{ display:flex; justify-content:space-between; color:var(--muted); font-size:12px; margin-top:6px; }
+
+  /* ============ Stats ============ */
+  .stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .stat{
+    background:var(--panel2); border:1px solid var(--line); border-radius:10px;
+    padding:10px 8px; text-align:center;
+  }
+  .stat .v{ font-size:24px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .stat .k{ color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; margin-top:2px; }
+
+  /* ============ Log & file row ============ */
+  .log-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+  .log-list li{
+    display:flex; align-items:center; gap:10px;
+    background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:8px 8px 8px 12px;
+    font-size:14px; line-height:1.4;
+  }
+  .log-list li .grow{ flex:1; }
+  .log-list .rm{
+    min-height:44px; min-width:44px; padding:0; border-radius:10px;
+    color:var(--red); font-size:18px; flex:0 0 auto;
+  }
+  .empty{ color:var(--muted); font-size:14px; line-height:1.5; margin:0; }
+  .row{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .row button{ border-radius:12px; }
+  .row .danger{ color:var(--red); }
+  .status{ min-height:20px; margin:10px 0 0; font-size:14px; color:var(--cyan); }
+  .status.err{ color:var(--red); }
+  .keys{ color:var(--muted); font-size:13px; line-height:1.6; margin:0; }
+  .keys b{ color:var(--ink); font-weight:700; }
+</style>
+</head>
+<body>
+<main>
+  <!-- ===== Header ===== -->
+  <header>
+    <h1>BEATKEEPER<span class="dot">.</span></h1>
+    <p>A rhythm &amp; tempo trainer. Tap the pad in time with the beat and see, in milliseconds, exactly how early or late you land.</p>
+  </header>
+
+  <!-- ===== Mode ===== -->
+  <section class="panel" aria-label="Mode">
+    <h2>Mode</h2>
+    <div class="chips" role="group" aria-label="Training mode">
+      <button type="button" class="chip" id="modeFollow" aria-pressed="true">Follow the beat</button>
+      <button type="button" class="chip" id="modeTap" aria-pressed="false">Tap tempo</button>
+      <button type="button" class="chip" id="modePattern" aria-pressed="false">Pattern drill</button>
+    </div>
+    <p class="hint" id="modeHint"></p>
+    <div id="patternRow" class="hidden" style="margin-top:12px">
+      <div class="chips" role="group" aria-label="Pattern">
+        <button type="button" class="chip alt" data-pattern="quarter" aria-pressed="true">Quarter notes</button>
+        <button type="button" class="chip alt" data-pattern="eighth" aria-pressed="false">Eighth notes</button>
+        <button type="button" class="chip alt" data-pattern="triplet" aria-pressed="false">Triplets</button>
+        <button type="button" class="chip alt" data-pattern="offbeat" aria-pressed="false">Offbeats</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Tempo & sound ===== -->
+  <section class="panel" aria-label="Tempo">
+    <h2>Tempo</h2>
+    <div class="tempo-row">
+      <button type="button" class="tempo-btn" id="bpmDown" aria-label="Decrease tempo by 5 BPM">−</button>
+      <div class="tempo-read">
+        <div class="num" id="bpmNum">100</div>
+        <div class="unit">BEATS / MIN</div>
+      </div>
+      <button type="button" class="tempo-btn" id="bpmUp" aria-label="Increase tempo by 5 BPM">+</button>
+    </div>
+    <div class="chips preset-row" role="group" aria-label="Tempo presets">
+      <button type="button" class="chip alt" data-bpm="60" aria-pressed="false">60</button>
+      <button type="button" class="chip alt" data-bpm="80" aria-pressed="false">80</button>
+      <button type="button" class="chip alt" data-bpm="100" aria-pressed="true">100</button>
+      <button type="button" class="chip alt" data-bpm="120" aria-pressed="false">120</button>
+      <button type="button" class="chip alt" data-bpm="140" aria-pressed="false">140</button>
+    </div>
+    <div class="toggles">
+      <button type="button" id="metroToggle" aria-pressed="true">Metronome <span class="st">On</span></button>
+      <button type="button" id="soundToggle" aria-pressed="true">Sound <span class="st">On</span></button>
+    </div>
+  </section>
+
+  <!-- ===== Verdict + pad ===== -->
+  <section aria-label="Tap pad">
+    <div class="verdict" aria-live="polite">
+      <div class="big v-idle" id="verdictBig">Ready when you are</div>
+      <div class="ms" id="verdictMs">The beat is already running — tap along.</div>
+    </div>
+    <div class="pad" id="pad" role="button" tabindex="0" aria-label="Tap pad. Tap or press Space on the beat.">
+      <div class="bar-dots" id="barDots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="beat-dot" aria-hidden="true"></div>
+      <div class="tap-word">TAP</div>
+      <div class="pad-hint">Tap here, or press Space</div>
+    </div>
+  </section>
+
+  <!-- ===== Timing strip ===== -->
+  <section class="panel" aria-label="Timing strip">
+    <h2>Timing strip — last 24 taps</h2>
+    <canvas id="strip"></canvas>
+    <div class="strip-cap"><span>▲ early</span><span>centre line = on the beat</span><span>late ▼</span></div>
+  </section>
+
+  <!-- ===== Stats ===== -->
+  <section class="panel" aria-label="Session stats">
+    <h2>This session</h2>
+    <div class="stats">
+      <div class="stat"><div class="v" id="stTaps">0</div><div class="k">Taps</div></div>
+      <div class="stat"><div class="v" id="stPerfect">—</div><div class="k">Perfect %</div></div>
+      <div class="stat"><div class="v" id="stAvg">—</div><div class="k">Avg error</div></div>
+      <div class="stat"><div class="v" id="stStreak">0</div><div class="k">Streak</div></div>
+      <div class="stat"><div class="v" id="stBest">0</div><div class="k">Best streak</div></div>
+      <div class="stat"><div class="v" id="stTempo">—</div><div class="k">Your tempo</div></div>
+    </div>
+    <div class="row">
+      <button type="button" id="logBtn">Log this session</button>
+    </div>
+  </section>
+
+  <!-- ===== Session log ===== -->
+  <section class="panel" aria-label="Session log">
+    <h2>Session log</h2>
+    <p class="empty" id="logEmpty">No sessions logged yet. Play a round of tapping, then tap “Log this session” to keep a record here.</p>
+    <ul class="log-list" id="logList"></ul>
+    <div class="row">
+      <button type="button" class="danger" id="clearLogBtn">Clear log</button>
+    </div>
+  </section>
+
+  <!-- ===== Save / open / reset ===== -->
+  <section class="panel" aria-label="Save and open">
+    <h2>Your data</h2>
+    <div class="row" style="margin-top:0">
+      <button type="button" id="saveBtn">Save (JSON)</button>
+      <button type="button" id="openBtn">Open…</button>
+      <button type="button" class="danger" id="resetBtn">Reset</button>
+      <input type="file" id="fileInput" accept=".json,application/json" class="hidden" aria-hidden="true" tabindex="-1" />
+    </div>
+    <p class="status" id="status" aria-live="polite"></p>
+    <p class="keys">
+      <b>Space</b> tap · <b>M</b> metronome · <b>1 / 2 / 3</b> mode · <b>S</b> save · <b>O</b> open
+    </p>
+  </section>
+</main>
+
+<script>
+"use strict";
+/* ================================================================
+   BEATKEEPER — rhythm & tempo trainer
+   Sections: state · validation · storage · audio · beat grid ·
+   scoring · rendering · controls · keyboard · init
+   ================================================================ */
+
+/* ---------- Constants ---------- */
+var STORE_KEY = "beatkeeper-v1";
+var BPM_MIN = 40, BPM_MAX = 240, BPM_STEP = 5;
+var MODES = ["follow", "tap", "pattern"];
+var PATTERNS = ["quarter", "eighth", "triplet", "offbeat"];
+var MODE_LABEL = { follow: "Follow the beat", tap: "Tap tempo", pattern: "Pattern drill" };
+var MODE_HINT = {
+  follow: "The metronome sets the tempo. Tap on each beat — every tap is scored against the nearest beat.",
+  tap: "No set tempo: tap freely and steadily. Beatkeeper estimates your BPM from your last taps and moves the set tempo to match.",
+  pattern: "The metronome plays the pattern below. Tap every hit of the pattern — taps are scored against the nearest expected hit."
+};
+
+/* ---------- State & defaults ---------- */
+function defaultState() {
+  return {
+    version: 1,
+    bpm: 100,
+    mode: "follow",
+    pattern: "quarter",
+    metronome: true,
+    sound: true,
+    stats: { taps: 0, scored: 0, perfect: 0, totalAbsErr: 0, streak: 0, bestStreak: 0 },
+    log: []
+  };
+}
+var state = defaultState();
+
+/* ---------- Validation (strict: bad data never replaces good data) ---------- */
+function isNum(x) { return typeof x === "number" && Number.isFinite(x); }
+function isIntAtLeast(x, min) { return isNum(x) && Math.floor(x) === x && x >= min; }
+function validateState(o) {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+  if (o.version !== 1) return null;
+  if (!isNum(o.bpm) || o.bpm < BPM_MIN || o.bpm > BPM_MAX) return null;
+  if (MODES.indexOf(o.mode) === -1) return null;
+  if (PATTERNS.indexOf(o.pattern) === -1) return null;
+  if (typeof o.metronome !== "boolean" || typeof o.sound !== "boolean") return null;
+  var s = o.stats;
+  if (!s || typeof s !== "object" || Array.isArray(s)) return null;
+  if (!isIntAtLeast(s.taps, 0) || !isIntAtLeast(s.scored, 0) ||
+      !isIntAtLeast(s.perfect, 0) || !isIntAtLeast(s.streak, 0) ||
+      !isIntAtLeast(s.bestStreak, 0)) return null;
+  if (!isNum(s.totalAbsErr) || s.totalAbsErr < 0) return null;
+  if (s.perfect > s.scored || s.scored > s.taps) return null;
+  if (!Array.isArray(o.log) || o.log.length > 500) return null;
+  for (var i = 0; i < o.log.length; i++) {
+    var e = o.log[i];
+    if (!e || typeof e !== "object" || Array.isArray(e)) return null;
+    if (typeof e.date !== "string" || e.date.length === 0 || e.date.length > 80) return null;
+    if (MODES.indexOf(e.mode) === -1) return null;
+    if (!isNum(e.bpm) || e.bpm < BPM_MIN || e.bpm > BPM_MAX) return null;
+    if (!isIntAtLeast(e.taps, 0)) return null;
+    if (!isNum(e.perfectPct) || e.perfectPct < 0 || e.perfectPct > 100) return null;
+  }
+  // Rebuild a clean copy so stray fields never enter the app.
+  var clean = defaultState();
+  clean.bpm = o.bpm; clean.mode = o.mode; clean.pattern = o.pattern;
+  clean.metronome = o.metronome; clean.sound = o.sound;
+  clean.stats = { taps: s.taps, scored: s.scored, perfect: s.perfect,
+    totalAbsErr: s.totalAbsErr, streak: s.streak, bestStreak: s.bestStreak };
+  clean.log = o.log.map(function (e) {
+    return { date: e.date, mode: e.mode, bpm: e.bpm, taps: e.taps, perfectPct: e.perfectPct };
+  });
+  return clean;
+}
+
+/* ---------- Browser autosave (corrupt storage falls back to defaults) ---------- */
+function autosave() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (err) { /* storage unavailable */ }
+}
+function loadStored() {
+  try {
+    var raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    var parsed = validateState(JSON.parse(raw));
+    if (parsed) state = parsed;
+  } catch (err) { /* corrupt storage: keep defaults */ }
+}
+
+/* ---------- DOM handles ---------- */
+function el(id) { return document.getElementById(id); }
+var pad = el("pad"), verdictBig = el("verdictBig"), verdictMs = el("verdictMs");
+var bpmNum = el("bpmNum"), statusEl = el("status");
+var strip = el("strip"), sctx = strip.getContext("2d");
+var barDotEls = el("barDots").children;
+
+/* ---------- Audio (Web Audio synthesis only — no files) ---------- */
+var audioCtx = null, audioOffset = 0; // maps performance.now() ms -> ctx time
+function ensureAudio() {
+  if (!audioCtx) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    audioOffset = audioCtx.currentTime - performance.now() / 1000;
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+}
+function clickAt(perfMs, kind) { // kind: "accent" | "beat" | "sub"
+  if (!audioCtx) return;
+  var t = perfMs / 1000 + audioOffset;
+  if (t < audioCtx.currentTime - 0.02) return;
+  var osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+  var freq = kind === "accent" ? 1568 : (kind === "sub" ? 880 : 1175);
+  var vol = kind === "accent" ? 0.22 : (kind === "sub" ? 0.09 : 0.16);
+  osc.type = "square";
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(60, freq * 0.55), t + 0.04);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+  osc.connect(g); g.connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + 0.07);
+}
+function tapBlip() {
+  if (!audioCtx || !state.sound) return;
+  var t = audioCtx.currentTime;
+  var osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(620, t);
+  osc.frequency.exponentialRampToValueAtTime(340, t + 0.08);
+  g.gain.setValueAtTime(0.14, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+  osc.connect(g); g.connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + 0.1);
+}
+
+/* ---------- Beat grid (always running, even with metronome off) ---------- */
+var gridStart = performance.now(); // perf-ms time of beat 0
+var lastBeatShown = -1;
+var schedIdx = 0;                  // next pattern hit to schedule
+function beatMs() { return 60000 / state.bpm; }
+function patternDiv() { // hits per beat for the current mode/pattern
+  if (state.mode !== "pattern") return 1;
+  if (state.pattern === "eighth") return 2;
+  if (state.pattern === "triplet") return 3;
+  return 1; // quarter & offbeat: one hit per beat
+}
+function patternOffsetMs() { // offbeats sit half a beat after each beat
+  return (state.mode === "pattern" && state.pattern === "offbeat") ? beatMs() / 2 : 0;
+}
+function hitSubMs() { return beatMs() / patternDiv(); }
+function hitTime(k) { return gridStart + patternOffsetMs() + k * hitSubMs(); }
+function isAccentHit(k) {
+  var per = patternDiv() * 4; // hits per bar
+  return ((k % per) + per) % per === 0;
+}
+function resetScheduler() {
+  var now = performance.now();
+  schedIdx = Math.max(0, Math.ceil((now - gridStart - patternOffsetMs()) / hitSubMs()));
+  lastBeatShown = Math.floor((now - gridStart) / beatMs());
+}
+function setBpm(next) { // change tempo while keeping the beat phase continuous
+  next = Math.round(Math.min(BPM_MAX, Math.max(BPM_MIN, next)));
+  if (next === state.bpm) { renderTempo(); return; }
+  var now = performance.now(), oldMs = beatMs();
+  var phase = (((now - gridStart) % oldMs) + oldMs) % oldMs / oldMs;
+  state.bpm = next;
+  gridStart = now - phase * beatMs();
+  resetScheduler();
+  renderTempo();
+  autosave();
+}
+/* Click scheduler: short lookahead, runs whether or not audio exists yet. */
+setInterval(function () {
+  var now = performance.now();
+  if (hitTime(schedIdx) < now - 250) resetScheduler(); // fast-forward after idle
+  var ahead = now + 120;
+  while (hitTime(schedIdx) <= ahead) {
+    if (state.metronome && state.sound && audioCtx) {
+      var k = schedIdx, div = patternDiv(), kind;
+      if (isAccentHit(k) && k % div === 0) kind = "accent";       // first hit of the bar
+      else if (state.mode === "pattern" && div > 1 && k % div !== 0) kind = "sub"; // in-between pattern hits
+      else kind = "beat";
+      clickAt(hitTime(k), kind);
+    }
+    schedIdx++;
+  }
+}, 25);
+/* Visual pulse loop: pad + bar dots follow the grid. */
+(function frame() {
+  var now = performance.now();
+  var beat = Math.floor((now - gridStart) / beatMs());
+  if (beat !== lastBeatShown) {
+    lastBeatShown = beat;
+    var pos = ((beat % 4) + 4) % 4;
+    for (var i = 0; i < 4; i++) {
+      barDotEls[i].className = i === pos ? ("on" + (pos === 0 ? " first" : "")) : "";
+    }
+    pad.classList.remove("pulse", "accent");
+    void pad.offsetWidth; // restart the CSS pulse
+    pad.classList.add("pulse");
+    if (pos === 0) pad.classList.add("accent");
+    setTimeout(function () { pad.classList.remove("pulse", "accent"); }, 150);
+  }
+  requestAnimationFrame(frame);
+})();
+
+/* ---------- Taps & scoring ---------- */
+var recent = [];   // last 24 scored taps: { err, grade }
+var tapTimes = []; // recent tap timestamps for tempo estimation
+var yourTempo = null;
+function setVerdict(big, ms, cls) {
+  verdictBig.textContent = big;
+  verdictBig.className = "big " + cls;
+  verdictMs.textContent = ms;
+}
+function flashPad() {
+  pad.classList.add("hit");
+  setTimeout(function () { pad.classList.remove("hit"); }, 120);
+}
+function scoreTap(now) {
+  var sub = hitSubMs(), off = patternOffsetMs();
+  var k = Math.round((now - gridStart - off) / sub);
+  var err = Math.round(now - (gridStart + off + k * sub)); // + = late, − = early
+  var a = Math.abs(err);
+  var grade, label;
+  if (a <= 50) { grade = "perfect"; label = "Perfect"; }
+  else if (a <= 120) { grade = "good"; label = "Good"; }
+  else if (a > sub * 0.34) { grade = "between"; label = "Between beats"; }
+  else { grade = "off"; label = "Off beat"; }
+  var dir = err === 0 ? "dead on" : (a + " ms " + (err < 0 ? "early" : "late"));
+  setVerdict(label, err === 0 ? "Dead on the beat." : "You were " + dir + ".", "v-" + grade);
+  var st = state.stats;
+  st.taps++; st.scored++; st.totalAbsErr += a;
+  if (grade === "perfect") {
+    st.perfect++; st.streak++;
+  } else if (grade === "good") {
+    st.streak++;
+  } else {
+    st.streak = 0;
+  }
+  if (st.streak > st.bestStreak) st.bestStreak = st.streak;
+  recent.push({ err: err, grade: grade });
+  if (recent.length > 24) recent.shift();
+}
+function tempoTap(now) { // tap-tempo mode: free taps drive the estimate
+  state.stats.taps++;
+  if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2500) tapTimes = [];
+  tapTimes.push(now);
+  if (tapTimes.length > 9) tapTimes.shift();
+  if (tapTimes.length < 3) {
+    setVerdict("Keep tapping…", "A few steady taps and I'll find your tempo.", "v-idle");
+    return;
+  }
+  var iv = [];
+  for (var i = 1; i < tapTimes.length; i++) iv.push(tapTimes[i] - tapTimes[i - 1]);
+  var mean = iv.reduce(function (x, y) { return x + y; }, 0) / iv.length;
+  var sd = Math.sqrt(iv.reduce(function (x, y) { return x + (y - mean) * (y - mean); }, 0) / iv.length);
+  var est = 60000 / mean;
+  var steady = Math.max(0, Math.min(100, Math.round(100 * (1 - sd / mean))));
+  yourTempo = Math.round(est);
+  setVerdict(yourTempo + " BPM", "Steadiness " + steady + "% over your last " + iv.length + " taps — the set tempo now follows you.", "v-good");
+  setBpm(est);
+}
+function handleTap() {
+  ensureAudio();
+  var now = performance.now();
+  flashPad();
+  tapBlip();
+  // Track a personal tempo from tap spacing in every mode.
+  if (state.mode !== "tap") {
+    if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2500) tapTimes = [];
+    tapTimes.push(now);
+    if (tapTimes.length > 9) tapTimes.shift();
+    if (tapTimes.length >= 3) {
+      var iv = [];
+      for (var i = 1; i < tapTimes.length; i++) iv.push(tapTimes[i] - tapTimes[i - 1]);
+      yourTempo = Math.round(60000 / (iv.reduce(function (x, y) { return x + y; }, 0) / iv.length));
+    }
+  }
+  if (state.mode === "tap") tempoTap(now); else scoreTap(now);
+  renderStats();
+  drawStrip();
+  autosave();
+}
+pad.addEventListener("pointerdown", function (e) { e.preventDefault(); handleTap(); });
+pad.addEventListener("keydown", function (e) { // Enter on the focused pad also taps
+  if (e.key === "Enter") { e.preventDefault(); handleTap(); }
+});
+
+/* ---------- Timing strip ---------- */
+var GRADE_COLOR = { perfect: "#ffb020", good: "#2ee6a8", off: "#ff4d6d", between: "#ff2ea6" };
+function sizeStrip() {
+  var w = strip.clientWidth || 300;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  strip.width = Math.round(w * dpr);
+  strip.height = Math.round(110 * dpr);
+  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawStrip();
+}
+function drawStrip() {
+  var w = strip.clientWidth || 300, h = 110, mid = h / 2;
+  sctx.clearRect(0, 0, w, h);
+  var scale = (mid - 14) / 200; // ±200 ms fills the strip
+  sctx.strokeStyle = "rgba(179,166,217,.25)"; sctx.lineWidth = 1;
+  [-100, 100].forEach(function (ms) {
+    var y = mid - ms * scale;
+    sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(w, y); sctx.stroke();
+  });
+  sctx.strokeStyle = "rgba(47,216,242,.65)";
+  sctx.beginPath(); sctx.moveTo(0, mid); sctx.lineTo(w, mid); sctx.stroke();
+  if (!recent.length) {
+    sctx.fillStyle = "rgba(179,166,217,.8)";
+    sctx.font = "13px sans-serif"; sctx.textAlign = "center";
+    sctx.fillText("Tap the pad — your last 24 taps will plot here.", w / 2, mid - 12);
+    return;
+  }
+  var stepX = (w - 28) / 23;
+  recent.forEach(function (p, i) {
+    var x = 14 + i * stepX;
+    var err = Math.max(-215, Math.min(215, p.err));
+    var y = mid + err * scale; // err < 0 = early = above the line; err > 0 = late = below
+    sctx.fillStyle = GRADE_COLOR[p.grade];
+    sctx.beginPath(); sctx.arc(x, y, 5, 0, Math.PI * 2); sctx.fill();
+  });
+}
+window.addEventListener("resize", sizeStrip);
+
+/* ---------- Rendering ---------- */
+function renderTempo() {
+  bpmNum.textContent = state.bpm;
+  document.querySelectorAll("[data-bpm]").forEach(function (b) {
+    b.setAttribute("aria-pressed", String(Number(b.getAttribute("data-bpm")) === state.bpm));
+  });
+}
+function renderModes() {
+  el("modeFollow").setAttribute("aria-pressed", String(state.mode === "follow"));
+  el("modeTap").setAttribute("aria-pressed", String(state.mode === "tap"));
+  el("modePattern").setAttribute("aria-pressed", String(state.mode === "pattern"));
+  el("modeHint").textContent = MODE_HINT[state.mode];
+  el("patternRow").classList.toggle("hidden", state.mode !== "pattern");
+  document.querySelectorAll("[data-pattern]").forEach(function (b) {
+    b.setAttribute("aria-pressed", String(b.getAttribute("data-pattern") === state.pattern));
+  });
+}
+function renderToggles() {
+  var m = el("metroToggle"), s = el("soundToggle");
+  m.setAttribute("aria-pressed", String(state.metronome));
+  m.querySelector(".st").textContent = state.metronome ? "On" : "Off";
+  s.setAttribute("aria-pressed", String(state.sound));
+  s.querySelector(".st").textContent = state.sound ? "On" : "Off";
+}
+function renderStats() {
+  var st = state.stats;
+  el("stTaps").textContent = st.taps;
+  el("stPerfect").textContent = st.scored ? Math.round(100 * st.perfect / st.scored) + "%" : "—";
+  el("stAvg").textContent = st.scored ? Math.round(st.totalAbsErr / st.scored) + " ms" : "—";
+  el("stStreak").textContent = st.streak;
+  el("stBest").textContent = st.bestStreak;
+  el("stTempo").textContent = yourTempo ? yourTempo + "" : "—";
+}
+function renderLog() {
+  var list = el("logList");
+  list.innerHTML = "";
+  el("logEmpty").classList.toggle("hidden", state.log.length > 0);
+  state.log.forEach(function (entry, idx) {
+    var li = document.createElement("li");
+    var grow = document.createElement("span");
+    grow.className = "grow";
+    grow.textContent = entry.date + " · " + MODE_LABEL[entry.mode] + " · " +
+      entry.bpm + " BPM · " + entry.taps + " taps · " + Math.round(entry.perfectPct) + "% perfect";
+    var rm = document.createElement("button");
+    rm.type = "button"; rm.className = "rm"; rm.textContent = "×";
+    rm.setAttribute("aria-label", "Remove log entry " + (idx + 1));
+    rm.addEventListener("click", function () {
+      state.log.splice(idx, 1);
+      renderLog(); autosave(); setStatus("Log entry removed.");
+    });
+    li.appendChild(grow); li.appendChild(rm);
+    list.appendChild(li);
+  });
+}
+function renderAll() { renderTempo(); renderModes(); renderToggles(); renderStats(); renderLog(); drawStrip(); }
+function setStatus(msg, isErr) {
+  statusEl.textContent = msg;
+  statusEl.className = "status" + (isErr ? " err" : "");
+}
+
+/* ---------- Mode / pattern / tempo controls ---------- */
+function setMode(m) {
+  if (MODES.indexOf(m) === -1) return;
+  state.mode = m;
+  tapTimes = [];
+  resetScheduler();
+  renderModes();
+  autosave();
+  if (m === "tap") setVerdict("Tap freely", "Tap a steady pulse — I'll estimate your tempo and follow it.", "v-idle");
+  if (m === "follow") setVerdict("Follow the beat", "Tap on every beat at " + state.bpm + " BPM.", "v-idle");
+  if (m === "pattern") setVerdict("Pattern drill", "Tap every hit of the pattern along with the metronome.", "v-idle");
+}
+el("modeFollow").addEventListener("click", function () { ensureAudio(); setMode("follow"); });
+el("modeTap").addEventListener("click", function () { ensureAudio(); setMode("tap"); });
+el("modePattern").addEventListener("click", function () { ensureAudio(); setMode("pattern"); });
+document.querySelectorAll("[data-pattern]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    ensureAudio();
+    state.pattern = b.getAttribute("data-pattern");
+    resetScheduler(); renderModes(); autosave();
+  });
+});
+el("bpmDown").addEventListener("click", function () { ensureAudio(); setBpm(state.bpm - BPM_STEP); });
+el("bpmUp").addEventListener("click", function () { ensureAudio(); setBpm(state.bpm + BPM_STEP); });
+document.querySelectorAll("[data-bpm]").forEach(function (b) {
+  b.addEventListener("click", function () { ensureAudio(); setBpm(Number(b.getAttribute("data-bpm"))); });
+});
+el("metroToggle").addEventListener("click", function () {
+  ensureAudio();
+  state.metronome = !state.metronome;
+  renderToggles(); autosave();
+});
+el("soundToggle").addEventListener("click", function () {
+  ensureAudio();
+  state.sound = !state.sound;
+  renderToggles(); autosave();
+});
+
+/* ---------- Session log controls ---------- */
+el("logBtn").addEventListener("click", function () {
+  var st = state.stats;
+  var d = new Date();
+  var when = d.toLocaleDateString([], { month: "short", day: "numeric" }) + ", " +
+             d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  state.log.unshift({
+    date: when, mode: state.mode, bpm: state.bpm, taps: st.taps,
+    perfectPct: st.scored ? Math.round(100 * st.perfect / st.scored) : 0
+  });
+  renderLog(); autosave();
+  setStatus("Session logged.");
+});
+el("clearLogBtn").addEventListener("click", function () {
+  state.log = [];
+  renderLog(); autosave();
+  setStatus("Log cleared.");
+});
+
+/* ---------- Save / Open / Reset ---------- */
+function saveFile() {
+  var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = "beatkeeper.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+  setStatus("Saved beatkeeper.json.");
+}
+function openFile(file) {
+  if (!file) return;
+  file.text().then(function (text) {
+    var parsed = null;
+    try { parsed = validateState(JSON.parse(text)); } catch (err) { parsed = null; }
+    if (!parsed) {
+      setStatus("That file isn't a valid Beatkeeper save — your current session is unchanged.", true);
+      return;
+    }
+    state = parsed;
+    recent = []; tapTimes = []; yourTempo = null;
+    gridStart = performance.now();
+    resetScheduler();
+    renderAll();
+    autosave();
+    setStatus("Loaded " + file.name + ".");
+  }).catch(function () {
+    setStatus("Couldn't read that file — your current session is unchanged.", true);
+  });
+}
+el("saveBtn").addEventListener("click", saveFile);
+el("openBtn").addEventListener("click", function () { el("fileInput").click(); });
+el("fileInput").addEventListener("change", function () {
+  openFile(this.files && this.files[0]);
+  this.value = "";
+});
+el("resetBtn").addEventListener("click", function () {
+  state = defaultState();
+  recent = []; tapTimes = []; yourTempo = null;
+  gridStart = performance.now();
+  resetScheduler();
+  renderAll();
+  autosave();
+  setVerdict("Ready when you are", "Everything is back to defaults — 100 BPM, Follow the beat.", "v-idle");
+  setStatus("Reset to defaults.");
+});
+/* Blur buttons after click so Space always means "tap", never "press that button again". */
+document.addEventListener("click", function (e) {
+  if (e.target && e.target.tagName === "BUTTON") e.target.blur();
+});
+
+/* ---------- Keyboard (each key = exactly one function; ignored while typing) ---------- */
+document.addEventListener("keydown", function (e) {
+  var t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+  if (e.code === "Space" || e.key === " ") {
+    e.preventDefault();
+    if (!e.repeat) handleTap();
+  } else if (e.key === "m" || e.key === "M") {
+    ensureAudio(); state.metronome = !state.metronome; renderToggles(); autosave();
+  } else if (e.key === "1") setMode("follow");
+  else if (e.key === "2") setMode("tap");
+  else if (e.key === "3") setMode("pattern");
+  else if (e.key === "s" || e.key === "S") saveFile();
+  else if (e.key === "o" || e.key === "O") el("fileInput").click();
+});
+
+/* ---------- Init ---------- */
+loadStored();
+gridStart = performance.now();
+resetScheduler();
+renderAll();
+sizeStrip();
+</script>
+</body>
+</html>

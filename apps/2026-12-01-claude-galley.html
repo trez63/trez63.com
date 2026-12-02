@@ -1,0 +1,475 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Daily Build 2026-12-01 — Galley</title>
+<style>
+:root{--bg:#f4efe4;--panel:#fffdf7;--ink:#1d1a16;--muted:#6f6758;--line:#d8cfbe;--accent:#8a3b12;--chip:#ece4d3;--sel:#f8e6c2;--err:#b3261e;
+  --sans:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace;--serif:Georgia,"Times New Roman",serif}
+:root[data-theme=dark]{--bg:#16171b;--panel:#1e2026;--ink:#ece7dc;--muted:#9a948a;--line:#32353e;--accent:#e8a467;--chip:#2a2d35;--sel:#3b3324;--err:#ff8a80}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 var(--sans);display:flex;flex-direction:column;height:100dvh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font:600 24px/1 var(--serif);margin:0;letter-spacing:.5px}
+.sub{color:var(--muted);font-size:13px;flex:1;min-width:140px}
+.bar{display:flex;gap:6px;flex-wrap:wrap}
+button{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;font:inherit;cursor:pointer;touch-action:manipulation}
+button:active{background:var(--chip)}
+main{flex:1;display:grid;grid-template-columns:minmax(280px,38%) minmax(0,1fr);min-height:0;min-width:0}
+.edit{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0;min-width:0;overflow:hidden}
+textarea{flex:1;min-height:100px;resize:none;border:0;outline:0;padding:12px;background:var(--panel);color:var(--ink);font:16px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto}
+.chips{display:flex;min-width:0;width:100%;gap:6px;padding:6px 10px;overflow-x:auto;border-top:1px solid var(--line);touch-action:pan-x;scrollbar-width:thin}
+.chips button{flex:none;font:14px var(--mono);background:var(--chip);border-color:transparent}
+.sheet{overflow:auto;min-width:0;padding:14px 18px 60px;font-size:0}
+.blk{padding:8px 12px;border-radius:10px;margin:2px 0;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:12px;font-size:15px}
+.blk.sel{background:var(--sel)}
+.blk svg{max-width:calc(100% - 36px);height:auto;display:block;overflow:visible}
+.blk .n{color:var(--muted);font-size:12px;width:1.6em;flex:none;text-align:right;font-family:var(--mono)}
+.hd{font:600 20px var(--serif);margin:16px 12px 4px;color:var(--accent)}
+.gap{height:14px}
+.err{font:13px/1.5 var(--mono);color:var(--err);white-space:pre-wrap;word-break:break-word}
+#toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+#help{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#help.on{display:flex}
+.card{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:20px 22px;max-width:620px;max-height:90dvh;overflow:auto;line-height:1.55}
+.card h2{margin:0 0 8px;font:600 22px var(--serif)}
+.card code{font:13px var(--mono);background:var(--chip);padding:1px 5px;border-radius:4px}
+.card table{border-collapse:collapse;margin:6px 0}.card td{padding:2px 10px 2px 0;vertical-align:top}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:40% 1fr}.edit{border-right:0;border-bottom:1px solid var(--line)}.sub{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Galley</h1><div class="sub">Math typesetting in a single page — no MathJax, no network.</div>
+  <div class="bar">
+    <button id="bSave" title="Save (Ctrl/Cmd+S)">Save</button><button id="bOpen" title="Open (Ctrl/Cmd+O)">Open</button>
+    <button id="bExport" title="Export SVG (Ctrl/Cmd+E)">Export SVG</button>
+    <button id="bSmall" title="Smaller (Ctrl/Cmd+[)">A−</button><button id="bBig" title="Larger (Ctrl/Cmd+])">A+</button>
+    <button id="bTheme" title="Theme (Ctrl/Cmd+Shift+D)">Theme</button><button id="bHelp" title="Help (Ctrl/Cmd+/)">?</button>
+  </div>
+</header>
+<main>
+  <section class="edit">
+    <textarea id="src" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Formula source"></textarea>
+    <div class="chips" id="chips"></div>
+  </section>
+  <section class="sheet" id="sheet" aria-live="polite"></section>
+</main>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<div id="toast"></div>
+<div id="help"><div class="card">
+  <h2>Galley</h2>
+  <p>Type one formula per line in TeX notation; the sheet typesets it live. A line starting with <code>#</code> is a heading, <code>%</code> is a comment. Tap a typeset formula to copy its SVG and jump to its line.</p>
+  <p><b>Syntax:</b> <code>x^{2} a_{i}</code> <code>\frac{a}{b}</code> <code>\sqrt[n]{x}</code> <code>\sum_{i=1}^{n}</code> <code>\int_a^b</code> <code>\lim_{x\to 0}</code>
+  <code>\left( \middle| \right)</code> <code>\begin{pmatrix} a &amp; b \\ c &amp; d \end{pmatrix}</code> <code>\begin{cases}..\end{cases}</code> <code>\hat{x} \vec{v} \bar{x}</code>
+  <code>\mathbf{A} \mathbb{R} \mathcal{L}</code> <code>\text{words}</code> Greek letters, <code>\infty \pm \times \cdot \le \ge \ne \to \in \partial \nabla</code>, spacing <code>\, \; \quad</code>, and <code>\\</code> to stack lines.</p>
+  <table>
+    <tr><td><code>Ctrl/Cmd+S</code></td><td>Save sheet as JSON</td><td><code>Ctrl/Cmd+O</code></td><td>Open a saved sheet</td></tr>
+    <tr><td><code>Ctrl/Cmd+E</code></td><td>Export the sheet as SVG</td><td><code>Ctrl/Cmd+Shift+D</code></td><td>Dark / light theme</td></tr>
+    <tr><td><code>Ctrl/Cmd+]</code> / <code>[</code></td><td>Larger / smaller type</td><td><code>Ctrl/Cmd+/</code>, <code>Esc</code></td><td>Toggle / close this help</td></tr>
+  </table>
+  <p>Only chords are bound, so typing never triggers anything. Save, Open and Export work when this file is opened directly (the artifact viewer blocks downloads). Everything runs offline in this one file.</p>
+  <button id="bClose">Close</button>
+</div></div>
+<script>
+'use strict';
+/* ───────── 1. Parser: TeX math source → AST ───────── */
+const GREEK={alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ϵ',varepsilon:'ε',zeta:'ζ',eta:'η',theta:'θ',vartheta:'ϑ',iota:'ι',kappa:'κ',lambda:'λ',mu:'μ',nu:'ν',xi:'ξ',pi:'π',rho:'ρ',sigma:'σ',tau:'τ',upsilon:'υ',phi:'ϕ',varphi:'φ',chi:'χ',psi:'ψ',omega:'ω',Gamma:'Γ',Delta:'Δ',Theta:'Θ',Lambda:'Λ',Xi:'Ξ',Pi:'Π',Sigma:'Σ',Upsilon:'Υ',Phi:'Φ',Psi:'Ψ',Omega:'Ω'};
+const SYM={leq:'≤r',le:'≤r',geq:'≥r',ge:'≥r',neq:'≠r',ne:'≠r',approx:'≈r',equiv:'≡r',sim:'∼r',simeq:'≃r',cong:'≅r',propto:'∝r',ll:'≪r',gg:'≫r',to:'→r',rightarrow:'→r',leftarrow:'←r',Rightarrow:'⇒r',Leftarrow:'⇐r',leftrightarrow:'↔r',Leftrightarrow:'⇔r',mapsto:'↦r',in:'∈r',notin:'∉r',ni:'∋r',subset:'⊂r',subseteq:'⊆r',supset:'⊃r',supseteq:'⊇r',perp:'⊥r',parallel:'∥r',mid:'|r',
+  pm:'±b',mp:'∓b',times:'×b',cdot:'⋅b',div:'÷b',ast:'∗b',star:'⋆b',circ:'∘b',bullet:'•b',cup:'∪b',cap:'∩b',setminus:'∖b',oplus:'⊕b',otimes:'⊗b',wedge:'∧b',vee:'∨b',land:'∧b',lor:'∨b',
+  infty:'∞',partial:'∂',nabla:'∇',forall:'∀',exists:'∃',nexists:'∄',neg:'¬',lnot:'¬',emptyset:'∅',varnothing:'∅',hbar:'ℏ',ell:'ℓ',Re:'ℜ',Im:'ℑ',aleph:'ℵ',prime:'′',degree:'°',angle:'∠',triangle:'△',square:'□',ldots:'…',cdots:'⋯',vdots:'⋮',ddots:'⋱',dots:'…',therefore:'∴',because:'∵',top:'⊤',bot:'⊥',dagger:'†',wp:'℘',
+  langle:'⟨o',rangle:'⟩c',lfloor:'⌊o',rfloor:'⌋c',lceil:'⌈o',rceil:'⌉c',lvert:'|o',rvert:'|c',lbrace:'{o',rbrace:'}c',lbrack:'[o',rbrack:']c',
+  ',':.1667,':':.2222,';':.2778,' ':.333,quad:1,qquad:2,'!':-.1667};
+const BIGOPS={sum:'∑',prod:'∏',coprod:'∐',bigcup:'⋃',bigcap:'⋂',bigoplus:'⨁',bigotimes:'⨂',bigvee:'⋁',bigwedge:'⋀'};
+const INTS={int:'∫',iint:'∬',iiint:'∭',oint:'∮'};
+const LIMOPS=['lim','max','min','sup','inf','limsup','liminf','argmax','argmin'];
+const FUNCS=['sin','cos','tan','cot','sec','csc','arcsin','arccos','arctan','sinh','cosh','tanh','log','ln','lg','exp','det','dim','ker','deg','gcd','Pr','arg','hom'];
+const ACCENTS={hat:'ˆ',widehat:'ˆ',bar:'¯',tilde:'˜',widetilde:'˜',dot:'˙',ddot:'¨',vec:'→',overline:'',underline:''};
+const DELIMS={'(':'(',')':')','[':'[',']':']','|':'|','/':'/','.':'','\\{':'{','\\}':'}','\\|':'‖','\\langle':'⟨','\\rangle':'⟩','\\lfloor':'⌊','\\rfloor':'⌋','\\lceil':'⌈','\\rceil':'⌉','\\lvert':'|','\\rvert':'|','\\lbrace':'{','\\rbrace':'}'};
+const MATRIX={matrix:['',''],pmatrix:['(',')'],bmatrix:['[',']'],Bmatrix:['{','}'],vmatrix:['|','|'],Vmatrix:['‖','‖'],cases:['{',''],aligned:['',''],gathered:['','']};
+const CHARCLS={'+':'b','-':'b','*':'b','=':'r','<':'r','>':'r',':':'r',',':'p',';':'p','(':'o','[':'o',')':'c',']':'c'};
+const CHARMAP={'-':'−','*':'∗',"'":'′'};
+const CLSNAME={b:'bin',r:'rel',o:'open',c:'close',p:'punct'};
+const BB={C:'ℂ',H:'ℍ',N:'ℕ',P:'ℙ',Q:'ℚ',R:'ℝ',Z:'ℤ'}, CAL={B:'ℬ',E:'ℰ',F:'ℱ',H:'ℋ',I:'ℐ',L:'ℒ',M:'ℳ',R:'ℛ'};
+
+function tokenize(src){
+  const t=[];let i=0;
+  while(i<src.length){
+    const c=src[i];
+    if(c===' '||c==='\t'||c==='\n'){i++;continue;}
+    if(c==='%')break;                                   // TeX comment
+    if(c==='\\'){
+      let j=i+1;
+      if(/[a-zA-Z]/.test(src[j]||'')){while(/[a-zA-Z]/.test(src[j]||''))j++;t.push({k:'cmd',v:src.slice(i+1,j),p:i});}
+      else{t.push({k:'cmd',v:src[j]||'',p:i});j++;}
+      i=j;continue;
+    }
+    if('{}^_&'.includes(c)){t.push({k:c,p:i});i++;continue;}
+    t.push({k:'ch',v:c,p:i});i++;
+  }
+  return t;
+}
+class Parser{
+  constructor(src){this.src=src;this.t=tokenize(src);this.i=0;}
+  peek(){return this.t[this.i];}
+  err(m,tk){throw new Error(m+(tk?' (at column '+(tk.p+1)+')':''));}
+  parseAll(){const rows=this.parseCells();if(this.i<this.t.length)this.err('Unexpected '+(this.peek().k==='}'?'}':'\\'+this.peek().v),this.peek());return rows;}
+  parseCells(){                                           // rows of cells split by \\ and &
+    const rows=[[]];
+    for(;;){
+      rows[rows.length-1].push(this.parseList());
+      const tk=this.peek();
+      if(tk&&tk.k==='&'){this.i++;continue;}
+      if(tk&&tk.k==='cmd'&&tk.v==='\\'){this.i++;rows.push([]);continue;}
+      return rows;
+    }
+  }
+  parseList(){
+    const items=[];
+    for(;;){
+      const tk=this.peek();
+      if(!tk||tk.k==='}'||tk.k==='&'||(tk.k==='cmd'&&(tk.v==='\\'||tk.v==='right'||tk.v==='middle'||tk.v==='end')))return {t:'row',items};
+      items.push(this.parseScripts());
+    }
+  }
+  parseScripts(){
+    const base=this.parseAtom();let sup,sub,tk;
+    while((tk=this.peek())&&tk.k==='cmd'&&(tk.v==='limits'||tk.v==='nolimits')){this.i++;if(base.t==='bigop')base.limits=tk.v==='limits';}
+    while((tk=this.peek())&&(tk.k==='^'||tk.k==='_')){
+      this.i++;
+      if(tk.k==='^'){if(sup)this.err('Double superscript',tk);sup=this.parseArg();}else{if(sub)this.err('Double subscript',tk);sub=this.parseArg();}
+    }
+    if(!sup&&!sub)return base;
+    if(base.t==='bigop'||base.t==='limop'){base.sup=sup;base.sub=sub;return base;}
+    return {t:'script',base,sup,sub};
+  }
+  parseArg(){
+    const tk=this.peek();
+    if(!tk)this.err('Missing argument at end of line');
+    if(tk.k==='{'){this.i++;const r=this.parseList();this.close();return r;}
+    if(tk.k!=='ch'&&tk.k!=='cmd')this.err('Missing argument',tk);
+    return this.parseAtom();
+  }
+  close(){const tk=this.t[this.i++];if(!tk||tk.k!=='}')this.err('Missing }',tk||this.t[this.t.length-1]);}
+  rawGroup(){                                             // verbatim braces content (for \text)
+    const tk=this.t[this.i];if(!tk||tk.k!=='{')this.err('Expected {',tk);
+    let d=0,j=tk.p;for(;j<this.src.length;j++){if(this.src[j]==='{')d++;else if(this.src[j]==='}'&&--d===0)break;}
+    if(d)this.err('Missing }',tk);
+    while(this.i<this.t.length&&this.t[this.i].p<=j)this.i++;
+    return this.src.slice(tk.p+1,j);
+  }
+  delim(){
+    const tk=this.t[this.i++];if(!tk)this.err('Missing delimiter');
+    const key=tk.k==='cmd'?'\\'+tk.v:tk.v;
+    if(!(key in DELIMS))this.err('Not a delimiter: '+key,tk);
+    return DELIMS[key];
+  }
+  parseAtom(){
+    const tk=this.t[this.i++];
+    if(tk.k==='{'){const r=this.parseList();this.close();return r;}
+    if(tk.k==='^'||tk.k==='_')this.err('Missing base before '+tk.k,tk);
+    if(tk.k==='&'||tk.k==='}')this.err('Unexpected '+tk.k,tk);
+    if(tk.k==='ch'){const c=tk.v;return {t:'sym',v:CHARMAP[c]||c,cls:CLSNAME[CHARCLS[c]]||'ord',it:/[a-zA-Z]/.test(c)};}
+    const v=tk.v;
+    if(GREEK[v])return {t:'sym',v:GREEK[v],cls:'ord',it:v[0]===v[0].toLowerCase()};
+    if(v in SYM){const s=SYM[v];if(typeof s==='number')return {t:'space',w:s};return {t:'sym',v:s[0],cls:CLSNAME[s[1]]||'ord'};}
+    if(BIGOPS[v])return {t:'bigop',v:BIGOPS[v],limits:true};
+    if(INTS[v])return {t:'bigop',v:INTS[v],limits:false};
+    if(LIMOPS.includes(v))return {t:'limop',v};
+    if(FUNCS.includes(v))return {t:'func',v};
+    if(ACCENTS[v]!==undefined)return {t:'accent',a:v,body:this.parseArg()};
+    switch(v){
+      case 'frac':case 'dfrac':case 'tfrac':return {t:'frac',num:this.parseArg(),den:this.parseArg(),sty:v==='dfrac'?0:v==='tfrac'?1:undefined};
+      case 'binom':return {t:'delim',open:'(',close:')',mids:[],segs:[{t:'row',items:[{t:'frac',num:this.parseArg(),den:this.parseArg(),bar:false}]}]};
+      case 'sqrt':{let idx;const n=this.peek();if(n&&n.k==='ch'&&n.v==='['){this.i++;idx={t:'row',items:[]};while(this.peek()&&!(this.peek().k==='ch'&&this.peek().v===']'))idx.items.push(this.parseScripts());if(!this.peek())this.err('Missing ]');this.i++;}return {t:'sqrt',body:this.parseArg(),idx};}
+      case 'left':{
+        const open=this.delim(),segs=[this.parseList()],mids=[];
+        for(;;){const r=this.t[this.i++];if(!r||r.k!=='cmd'||(r.v!=='right'&&r.v!=='middle'))this.err('\\left without \\right',tk);if(r.v==='right')break;mids.push(this.delim());segs.push(this.parseList());}
+        return {t:'delim',open,close:this.delim(),segs,mids};
+      }
+      case 'begin':{const name=this.rawGroup().trim();if(!MATRIX[name])this.err('Unknown environment '+name,tk);const rows=this.parseCells();if(name==='aligned')rows.forEach(rw=>rw.forEach((c,j)=>{if(j%2)c.items.unshift({t:'sym',v:'',cls:'ord'});}));const e=this.t[this.i++];if(!e||e.k!=='cmd'||e.v!=='end')this.err('Missing \\end{'+name+'}',tk);const en=this.rawGroup().trim();if(en!==name)this.err('\\begin{'+name+'} closed by \\end{'+en+'}',e);return {t:'matrix',kind:name,rows};}
+      case 'text':case 'textrm':case 'mbox':case 'mathrm':case 'rm':return {t:'text',v:this.rawGroup()};
+      case 'operatorname':return {t:'func',v:this.rawGroup()};
+      case 'mathbf':case 'bf':case 'boldsymbol':case 'mathit':case 'mathbb':case 'mathcal':return {t:'font',f:v.replace(/^math|^bold/,'').slice(0,2),body:this.parseArg()};
+      case 'displaystyle':case 'textstyle':case 'scriptstyle':return {t:'style',s:['displaystyle','textstyle','scriptstyle'].indexOf(v)};
+      case '{':case '}':return {t:'sym',v,cls:v==='{'?'open':'close'};
+      case '|':return {t:'sym',v:'‖',cls:'ord'};
+      case '%':case '&':case '#':case '$':case '_':case '\\':return {t:'sym',v,cls:'ord'};
+      case 'not':return {t:'sym',v:'¬',cls:'rel'};
+      case '':this.err('Stray backslash at end',tk);
+      default:this.err('Unknown command \\'+v,tk);
+    }
+  }
+}
+
+/* ───────── 2. Layout: AST → boxes {w,h,d,svg} (TeX box model) ───────── */
+const SZ=[1,1,.7,.5], r=n=>Math.round(n*100)/100, esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const SPACING={ord:'01230001',op:'11030001',bin:'22002002',rel:'33003003',open:'00000000',close:'01230001',punct:'11011111',inner:'11231011'};
+const CLASSES=['ord','op','bin','rel','open','close','punct','inner'];
+const place=(svg,x,y)=>!svg?'':(r(x)||r(y))?`<g transform="translate(${r(x)},${r(y)})">${svg}</g>`:svg;
+const scriptSt=st=>({...st,sty:st.sty<2?2:3});
+
+function makeLayout(measure){                            // measure(text,{it,b}) → {w,h,d} per 1px
+  let em=20;
+  const sz=st=>em*SZ[st.sty];
+  function glyph(txt,s,o={}){
+    const m=measure(txt,o),a=[`font-size="${r(s)}"`];
+    if(o.it)a.push('font-style="italic"');if(o.b)a.push('font-weight="bold"');if(/\s/.test(txt))a.push('xml:space="preserve"');
+    return {w:m.w*s,h:m.h*s,d:m.d*s,svg:`<text ${a.join(' ')}>${esc(txt)}</text>`};
+  }
+  function hcat(parts){let w=0,h=0,d=0,svg='';for(const {b,x} of parts){svg+=place(b.svg,x,0);w=Math.max(w,x+b.w);h=Math.max(h,b.h);d=Math.max(d,b.d);}return {w,h,d,svg};}
+  function raise(b,up){return {...b,h:b.h+up,d:b.d-up,svg:place(b.svg,0,-up)};}
+  function stretch(ch,body,s){                           // delimiter sized to body, centred on the axis
+    if(!ch)return {w:0,h:0,d:0,svg:''};
+    const g=glyph(ch,s),axis=.25*s,need=2*Math.max(body.h-axis,body.d+axis),k=Math.max(1,need/(g.h+g.d));
+    if(k<1.05)return g;
+    const H=g.h*k,D=g.d*k,up=axis-(H-D)/2;
+    return {w:g.w,h:H+up,d:D-up,svg:`<g transform="translate(0,${r(-up)}) scale(1,${r(k)})">${g.svg}</g>`};
+  }
+  function wrapDelims(open,close,body,s){
+    const o=stretch(open,body,s),c=stretch(close,body,s);
+    return {...hcat([{b:o,x:0},{b:body,x:o.w},{b:c,x:o.w+body.w}]),cls:'inner'};
+  }
+  function withLimits(op,n,st,stacked){                  // attach sub/sup to a big operator
+    const s=sz(st),ss=scriptSt(st);
+    const sup=n.sup&&lay(n.sup,ss),sub=n.sub&&lay(n.sub,ss);
+    if(!sup&&!sub)return op;
+    if(stacked){
+      const w=Math.max(op.w,sup?sup.w:0,sub?sub.w:0),gap=.12*s;
+      let h=op.h,d=op.d,svg=place(op.svg,(w-op.w)/2,0);
+      if(sup){const y=-(op.h+gap+sup.d);svg+=place(sup.svg,(w-sup.w)/2,y);h=-y+sup.h;}
+      if(sub){const y=op.d+gap+sub.h;svg+=place(sub.svg,(w-sub.w)/2,y);d=y+sub.d;}
+      return {w,h,d,svg};
+    }
+    return scripts(op,sup,sub,st,n.v==='∫'?.12*s:0);
+  }
+  function scripts(base,sup,sub,st,slant){               // TeX-style superscript/subscript placement
+    const s=sz(st),s2=sz(scriptSt(st));let u=0,v=0,parts=[{b:base,x:0}],w=base.w;
+    if(sup)u=Math.max(base.h-.39*s2,.41*s,sup.d+.1*s);
+    if(sub)v=Math.max(base.d+.05*s2,sup?.25*s:.15*s,sub.h-.35*s);
+    if(sup&&sub){const clash=.18*s-((u-sup.d)-(sub.h-v));if(clash>0)v+=clash;}
+    if(sup){parts.push({b:raise(sup,u),x:base.w+slant+.03*s});w=Math.max(w,base.w+slant+sup.w+.03*s);}
+    if(sub){parts.push({b:raise(sub,-v),x:base.w-slant/2});w=Math.max(w,base.w-slant/2+sub.w);}
+    const b=hcat(parts);b.w=w+.04*s;return b;
+  }
+  function layRow(row,st){
+    let cur=st;const boxes=[];
+    for(const n of row.items){if(n.t==='style'){cur={...cur,sty:n.s};continue;}boxes.push(lay(n,cur));}
+    const real=boxes.filter(b=>b.cls!=='space');
+    real.forEach((b,i)=>{                                // a binary operator with nothing to bind becomes ordinary
+      if(b.cls!=='bin')return;const p=real[i-1],n=real[i+1];
+      if(!p||['bin','op','rel','open','punct'].includes(p.cls)||!n||['rel','close','punct'].includes(n.cls))b.cls='ord';
+    });
+    const s=sz(st),parts=[];let x=0,last=null;
+    for(const b of boxes){
+      if(b.cls==='space'){x+=b.w;continue;}
+      if(last){const code=SPACING[last.cls][CLASSES.indexOf(b.cls)];x+=(code==='1'?.1667:code==='2'&&st.sty<2?.2222:code==='3'&&st.sty<2?.2778:0)*s;}
+      parts.push({b,x});x+=b.w;last=b;
+    }
+    const out=hcat(parts);out.w=Math.max(out.w,x);out.cls='ord';return out;
+  }
+  function lay(n,st){
+    const s=sz(st),b=layNode(n,st,s);
+    if(b.cls===undefined)b.cls='ord';
+    return b;
+  }
+  function layNode(n,st,s){
+    switch(n.t){
+      case 'row':return layRow(n,st);
+      case 'space':return {w:n.w*s,h:0,d:0,svg:'',cls:'space'};
+      case 'sym':{
+        let v=n.v,o={it:n.it&&st.font!=='bf'&&st.font!=='bb'&&st.font!=='ca',b:st.font==='bf'};
+        if(st.font==='bb'&&/[A-Z]/.test(v))v=BB[v]||String.fromCodePoint(0x1D538+v.charCodeAt(0)-65);
+        if(st.font==='ca'&&/[A-Z]/.test(v))v=CAL[v]||String.fromCodePoint(0x1D49C+v.charCodeAt(0)-65);
+        if(st.font==='it')o.it=true;
+        return {...glyph(v,s,o),cls:n.cls,it:o.it};
+      }
+      case 'text':return glyph(n.v,s);
+      case 'func':return {...glyph(n.v,s),cls:'op'};
+      case 'font':return lay(n.body,{...st,font:n.f});
+      case 'script':{const base=lay(n.base,st),ss=scriptSt(st);return {...scripts(base,n.sup&&lay(n.sup,ss),n.sub&&lay(n.sub,ss),st,base.it?.04*s:0),cls:base.cls};}
+      case 'bigop':{
+        const big=st.sty===0,g=glyph(n.v,s*(big?(n.limits?1.4:1.6):1.05)),axis=.25*s;
+        const op=raise(g,axis-(g.h-g.d)/2);
+        return {...withLimits(op,n,st,big&&n.limits),cls:'op'};
+      }
+      case 'limop':return {...withLimits(glyph(n.v,s),n,st,st.sty===0),cls:'op'};
+      case 'frac':{
+        const fs={...st,sty:n.sty!==undefined?n.sty:st.sty<2?st.sty+1:3};
+        const num=lay(n.num,fs),den=lay(n.den,fs),t=n.bar===false?0:.045*s,axis=.25*s,gap=(st.sty===0?.12:.07)*s;
+        const w=Math.max(num.w,den.w)+(n.bar===false?.05:.16)*s,ny=-(axis+t/2+gap+num.d),dy=axis+t/2+gap+den.h;
+        let svg=place(num.svg,(w-num.w)/2,ny)+place(den.svg,(w-den.w)/2,dy);
+        if(t)svg+=`<rect x="0" y="${r(-axis-t/2)}" width="${r(w)}" height="${r(t)}"/>`;
+        return {w,h:-ny+num.h,d:dy+den.d,svg,cls:'inner'};
+      }
+      case 'sqrt':{
+        const body=lay(n.body,st),t=.045*s,gap=(st.sty===0?.12:.08)*s;
+        const top=-(body.h+gap+t),bot=body.d+.02*s,H=bot-top,w0=.6*s+.06*Math.max(0,H-s);
+        let x0=0,svg='';
+        if(n.idx){const ib=lay(n.idx,{...st,sty:3});x0=Math.max(0,ib.w-.3*w0);svg+=place(ib.svg,0,bot-.62*H-ib.d);}
+        const p=[[0,bot-.42*H],[.24*w0,bot-.52*H],[.52*w0,bot],[w0,top+t/2]].map(([x,y])=>`${r(x0+x)} ${r(y)}`);
+        const end=x0+w0+.06*s+body.w+.1*s;
+        svg+=`<path d="M${p[0]}L${p[1]}" fill="none" stroke="currentColor" stroke-width="${r(t*.8)}"/>`;
+        svg+=`<path d="M${p[1]}L${p[2]}L${p[3]}H${r(end)}" fill="none" stroke="currentColor" stroke-width="${r(t*1.3)}" stroke-linejoin="miter"/>`;
+        svg+=place(body.svg,x0+w0+.06*s,0);
+        return {w:end,h:-top+t,d:bot,svg};
+      }
+      case 'delim':{                                     // \left … \middle … \right: every delimiter sized to the tallest segment
+        const segs=n.segs.map(x=>lay(x,st)),all={h:Math.max(...segs.map(b=>b.h)),d:Math.max(...segs.map(b=>b.d))},parts=[];let x=0;
+        const push=b=>{parts.push({b,x});x+=b.w;};
+        push(stretch(n.open,all,s));segs.forEach((sg,i)=>{push(sg);if(i<n.mids.length)push(stretch(n.mids[i],all,s));});push(stretch(n.close,all,s));
+        return {...hcat(parts),cls:'inner'};
+      }
+      case 'accent':{
+        const body=lay(n.body,st),t=.045*s;
+        if(n.a==='overline')return {...body,h:body.h+.12*s+t,svg:body.svg+`<rect x="0" y="${r(-body.h-.12*s-t)}" width="${r(body.w)}" height="${r(t)}"/>`};
+        if(n.a==='underline')return {...body,d:body.d+.12*s+t,svg:body.svg+`<rect x="0" y="${r(body.d+.12*s)}" width="${r(body.w)}" height="${r(t)}"/>`};
+        const g=glyph(ACCENTS[n.a],n.a==='vec'?.6*s:s),yb=-(body.h+.03*s)-g.d,x=(body.w-g.w)/2+(body.it?.05*s:0);
+        return {w:body.w,h:Math.max(body.h,-yb+g.h),d:body.d,svg:body.svg+place(g.svg,x,yb),it:body.it};
+      }
+      case 'matrix':{
+        const cst={...st,sty:st.sty===0?1:st.sty},cells=n.rows.map(row=>row.map(c=>lay(c,cst)));
+        const nc=Math.max(...cells.map(rw=>rw.length)),colW=[],rowH=[],rowD=[];
+        cells.forEach((rw,i)=>{rowH[i]=Math.max(.6*s,...rw.map(c=>c.h));rowD[i]=Math.max(.15*s,...rw.map(c=>c.d));rw.forEach((c,j)=>colW[j]=Math.max(colW[j]||0,c.w));});
+        const aligned=n.kind==='aligned',left=n.kind==='cases'||n.kind==='gathered',gapR=.35*s;
+        const colX=[];let W=0;for(let j=0;j<nc;j++){colX[j]=W;W+=colW[j]+(j<nc-1?(aligned?(j%2?1:0):n.kind==='cases'?1:.7)*s:0);}
+        const T=rowH.reduce((a,h,i)=>a+h+rowD[i],0)+gapR*(cells.length-1),axis=.25*s;
+        let y=-(T/2+axis),svg='';
+        cells.forEach((rw,i)=>{y+=rowH[i];rw.forEach((c,j)=>{const ax=aligned?(j%2?0:colW[j]-c.w):left?0:(colW[j]-c.w)/2;svg+=place(c.svg,colX[j]+ax,y);});y+=rowD[i]+gapR;});
+        const body={w:W,h:T/2+axis,d:T/2-axis,svg};
+        const [o,c]=MATRIX[n.kind];return (o||c)?wrapDelims(o,c,body,s):body;
+      }
+    }
+    throw new Error('Cannot lay out '+n.t);
+  }
+  function layTop(rows,st){                              // top level: stack \\-separated lines
+    const lines=rows.map(cells=>layRow({t:'row',items:cells.flatMap((c,i)=>i?[{t:'space',w:1},...c.items]:c.items)},st));
+    if(lines.length===1)return lines[0];
+    const s=sz(st),w=Math.max(...lines.map(l=>l.w)),gap=.4*s;let y=0,svg='';
+    lines.forEach((l,i)=>{if(i)y+=l.h+gap;svg+=place(l.svg,(w-l.w)/2,y);y+=l.d;});
+    const T=y+lines[0].h,axis=.25*s;
+    return {w,h:T/2+axis,d:T/2-axis,svg:place(svg,0,-(T/2+axis)+lines[0].h)};
+  }
+  return {set em(v){em=v;},render(src){const rows=new Parser(src).parseAll();return layTop(rows,{sty:0});}};
+}
+if(typeof module!=='undefined')module.exports={tokenize,Parser,makeLayout};
+
+/* ───────── 3. App ───────── */
+if(typeof document!=='undefined'){(()=>{
+const FONT='"Times New Roman",Times,"Liberation Serif","STIX Two Text",Georgia,serif';
+const ctx=document.createElement('canvas').getContext('2d'),mcache=new Map();
+const measure=(txt,o={})=>{const k=(o.it?'i':'')+(o.b?'b':'')+'|'+txt;if(mcache.has(k))return mcache.get(k);
+  ctx.font=`${o.it?'italic ':''}${o.b?'bold ':''}100px ${FONT}`;const m=ctx.measureText(txt);
+  const v={w:m.width/100,h:m.actualBoundingBoxAscent/100,d:m.actualBoundingBoxDescent/100};mcache.set(k,v);return v;};
+const engine=makeLayout(measure),$=s=>document.querySelector(s),ta=$('#src'),sheet=$('#sheet'),help=$('#help');
+const DEMO=`# Galley — formulas set in the browser
+e^{i\\pi} + 1 = 0
+x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}
+\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}
+\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}
+\\nabla \\times \\mathbf{B} = \\mu_0 \\mathbf{J} + \\mu_0 \\varepsilon_0 \\frac{\\partial \\mathbf{E}}{\\partial t}
+P(A \\mid B) = \\frac{P(B \\mid A)\\, P(A)}{P(B)}
+\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}^{-1} = \\frac{1}{ad - bc} \\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}
+f(x) = \\begin{cases} x^2 & \\text{if } x \\ge 0 \\\\ -x & \\text{otherwise} \\end{cases}
+\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1
+i\\hbar \\frac{\\partial}{\\partial t} \\Psi = \\hat{H} \\Psi
+# Try your own
+\\left( \\sum_{k=1}^{n} a_k b_k \\right)^2 \\le \\left( \\sum_{k=1}^{n} a_k^2 \\right) \\left( \\sum_{k=1}^{n} b_k^2 \\right)`;
+const CHIPS=['\\frac{a}{b}','\\sqrt{x}','x^{2}','x_{i}','\\sum_{i=1}^{n}','\\int_{a}^{b}','\\lim_{x\\to 0}','\\left( x \\right)','\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}','\\begin{cases} a & b \\\\ c & d \\end{cases}','\\alpha','\\beta','\\theta','\\pi','\\infty','\\pm','\\times','\\cdot','\\le','\\ge','\\ne','\\to','\\partial','\\nabla','\\hat{x}','\\vec{v}','\\mathbf{A}','\\mathbb{R}','\\text{ }'];
+const state={size:24,theme:'dark',sel:-1},cache=new Map();let toastT;
+const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200);}
+function svgFor(src,size,color){
+  const key=size+'|'+src;let box=cache.get(key);
+  if(!box){engine.em=size;box=engine.render(src);cache.set(key,box);}
+  const pad=4,w=r(box.w+2*pad),H=r(box.h+box.d+2*pad);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" font-family='${FONT}' fill="currentColor"${color?` color="${color}"`:''}><g transform="translate(${pad},${r(box.h+pad)})">${box.svg}</g></svg>`;
+}
+function renderAll(){
+  const lines=ta.value.split('\n'),frag=document.createDocumentFragment();let num=0;
+  lines.forEach((ln,i)=>{
+    const t=ln.trim(),el=document.createElement('div');el.dataset.line=i;
+    if(!t)el.className='gap';
+    else if(t[0]==='#'){el.className='hd';el.textContent=t.replace(/^#+\s*/,'');}
+    else if(t[0]==='%')return;
+    else{
+      el.className='blk'+(i===state.sel?' sel':'');
+      try{el.innerHTML=`<span class="n">${++num}</span>`+svgFor(t,state.size);}
+      catch(e){el.innerHTML=`<span class="n">!</span><div class="err">${esc(t)}\n${esc(e.message)}</div>`;}
+    }
+    frag.appendChild(el);
+  });
+  sheet.replaceChildren(frag);
+}
+let raf=0;const schedule=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(renderAll);};
+function lineRange(i){const ls=ta.value.split('\n');let a=0;for(let k=0;k<i;k++)a+=ls[k].length+1;return [a,a+ls[i].length];}
+sheet.addEventListener('click',e=>{
+  const el=e.target.closest('.blk');if(!el)return;
+  const i=+el.dataset.line;state.sel=i;sheet.querySelectorAll('.blk.sel').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');
+  const [a,b]=lineRange(i);ta.setSelectionRange(a,b);ta.scrollTop=Math.max(0,i*24-ta.clientHeight/2);
+  const svg=el.querySelector('svg');if(!svg)return;
+  const txt=svg.outerHTML.replace('fill="currentColor"',`fill="currentColor" color="${getComputedStyle(document.body).color}"`);
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('SVG copied to clipboard'),()=>toast('Line selected (clipboard blocked here)'));
+});
+$('#chips').append(...CHIPS.map(v=>{const b=document.createElement('button');b.textContent=v;b.dataset.v=v;return b;}));
+$('#chips').addEventListener('pointerdown',e=>{                 // insert at the caret without stealing focus/keyboard
+  const b=e.target.closest('button');if(!b)return;e.preventDefault();
+  const v=b.dataset.v,a=ta.selectionStart,z=ta.selectionEnd;ta.setRangeText(v,a,z,'end');
+  const m=v.indexOf('{');if(m>=0){const n=v.indexOf('}',m);ta.setSelectionRange(a+m+1,a+n);}
+  schedule();
+});
+function setTheme(t){state.theme=t;document.documentElement.dataset.theme=t;try{localStorage.setItem('galley-theme',t);}catch(e){}}
+function setSize(v){state.size=Math.max(14,Math.min(44,v));schedule();toast('Type size '+state.size+'px');}
+function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+function save(){
+  const data={app:'Galley',version:1,saved:new Date().toISOString(),source:ta.value,size:state.size,theme:state.theme};
+  download(`galley-${today()}.json`,new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));toast('Saved galley-'+today()+'.json');
+}
+function open(file){
+  file.text().then(txt=>{
+    let d;try{d=JSON.parse(txt);}catch(e){throw new Error('not JSON');}
+    if(!d||d.app!=='Galley'||typeof d.source!=='string')throw new Error('not a Galley sheet');
+    if(d.version!==1)throw new Error('unsupported version '+d.version);
+    ta.value=d.source;if(d.size)state.size=d.size;if(d.theme)setTheme(d.theme);state.sel=-1;renderAll();toast('Opened '+file.name);
+  }).catch(e=>toast('Could not open: '+e.message));
+}
+function exportSVG(){
+  const color=getComputedStyle(document.body).color,bg=getComputedStyle(document.body).backgroundColor,parts=[];let y=24,w=0;
+  for(const ln of ta.value.split('\n')){
+    const t=ln.trim();if(!t||t[0]==='%'){if(!t)y+=12;continue;}
+    if(t[0]==='#'){parts.push(`<text x="24" y="${y+20}" font-size="20" font-weight="bold" font-family="Georgia,serif" fill="${color}">${esc(t.replace(/^#+\s*/,''))}</text>`);y+=36;w=Math.max(w,t.length*11);continue;}
+    try{engine.em=state.size;const box=engine.render(t);parts.push(`<g transform="translate(24,${r(y+box.h)})" fill="${color}" color="${color}">${box.svg}</g>`);y+=box.h+box.d+16;w=Math.max(w,box.w);}
+    catch(e){parts.push(`<text x="24" y="${y+14}" font-size="13" font-family="monospace" fill="#c33">${esc(t)} — ${esc(e.message)}</text>`);y+=24;}
+  }
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${r(w+48)}" height="${r(y+12)}" viewBox="0 0 ${r(w+48)} ${r(y+12)}" font-family='${FONT}'><rect width="100%" height="100%" fill="${bg}"/>${parts.join('')}</svg>`;
+  download(`galley-${today()}.svg`,new Blob([svg],{type:'image/svg+xml'}));toast('Exported galley-'+today()+'.svg');
+}
+$('#bSave').onclick=save;$('#bOpen').onclick=()=>$('#file').click();$('#bExport').onclick=exportSVG;
+$('#bSmall').onclick=()=>setSize(state.size-2);$('#bBig').onclick=()=>setSize(state.size+2);
+$('#bTheme').onclick=()=>setTheme(state.theme==='dark'?'light':'dark');
+$('#bHelp').onclick=()=>help.classList.toggle('on');$('#bClose').onclick=()=>help.classList.remove('on');
+help.addEventListener('click',e=>{if(e.target===help)help.classList.remove('on');});
+$('#file').addEventListener('change',e=>{if(e.target.files[0])open(e.target.files[0]);e.target.value='';});
+ta.addEventListener('input',schedule);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){help.classList.remove('on');return;}
+  if(!(e.ctrlKey||e.metaKey))return;                          // chords only: nothing fires from plain typing
+  const k=e.key.toLowerCase();
+  const act={s:save,o:()=>$('#file').click(),e:exportSVG,'/':()=>help.classList.toggle('on'),']':()=>setSize(state.size+2),'[':()=>setSize(state.size-2)}[k]
+    ||(k==='d'&&e.shiftKey?()=>setTheme(state.theme==='dark'?'light':'dark'):null);
+  if(act){e.preventDefault();act();}
+});
+let th='dark';try{th=localStorage.getItem('galley-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');}catch(e){}
+setTheme(th);ta.value=DEMO;renderAll();
+})();}
+</script>
+</body>
+</html>
+
+</body></html>

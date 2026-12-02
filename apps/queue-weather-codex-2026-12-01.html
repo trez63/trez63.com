@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<!-- Queue Weather | 2026-12-01 | America/Los_Angeles
+Purpose: Explore staffing and wait times for a single line of arriving visitors.
+Main interaction: Scrub the service clock, inspect the people waiting or being served, and compare identical arrivals across one to four desks.
+Visual approach: A public-service status board in sage, warm ivory and ink, with an orange time cursor and a rising queue trace.
+Distinct from Backplan's deadline scheduling and Drawbag's random experiments: this is a deterministic first-come, first-served queue with editable arrivals and a portable moment in time.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#273f35">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Daily Build 2026-12-01 — Queue Weather</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#22352d;background:#edece2;--paper:#fcfaf1;--ink:#22352d;--muted:#52665b;--line:#c6cfc3;--green:#273f35;--sun:#b34826;--mint:#daebdd}
+*{box-sizing:border-box}body,h1,h2,h3,p,figure{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,input[type=number]{min-height:46px;border:1px solid #aebbb0;border-radius:6px;background:var(--paper);padding:9px 13px}
+button,select{cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #bf532d;outline-offset:3px}
+.primary{color:#fff;background:var(--green);border-color:var(--green)}
+[hidden]{display:none!important}
+.frame{max-width:1300px;margin:auto;padding-inline:max(27px,env(safe-area-inset-left)) max(27px,env(safe-area-inset-right))}
+.top{background:var(--green);color:#f7faeb;padding-top:max(17px,env(safe-area-inset-top));border-bottom:4px solid #b9cfae}
+.mast{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-bottom:17px;border-bottom:1px solid #789186}
+.brand{display:flex;gap:10px;align-items:center;font-weight:750;letter-spacing:-.02em}
+.mark{width:35px;height:31px;display:flex;gap:4px;align-items:end}
+.mark i{background:#ccdfb2;width:8px;border-radius:7px 7px 1px 1px}
+.mark i:nth-child(1){height:11px}.mark i:nth-child(2){height:20px}.mark i:nth-child(3){height:29px}
+.actions{display:flex;flex-wrap:wrap;gap:7px}
+.mast button{background:transparent;color:#fff;border-color:#91a89c}
+.mast button.primary{background:#d9eabf;border-color:#d9eabf;color:var(--ink)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.43fr);gap:20px;align-items:end;padding:26px 0 29px}
+h1{font:500 clamp(2.6rem,6.1vw,5.3rem)/.98 Georgia,serif;letter-spacing:-.064em;text-wrap:balance}
+.hero p{color:#dcEADD;max-width:37ch}
+#fileStatus{color:#e6efb4;font-size:.87rem;overflow-wrap:anywhere}
+#fileStatus:not(:empty){padding-top:8px}
+main{padding-block:21px max(34px,env(safe-area-inset-bottom))}
+.workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,1fr);gap:17px;align-items:start}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:9px;min-width:0;padding:19px}
+h2{font-size:1.23rem;letter-spacing:-.034em}h3{font-size:1rem;letter-spacing:-.02em}
+.sheet-head{display:flex;flex-wrap:wrap;align-items:start;justify-content:space-between;gap:10px;margin-bottom:13px}
+.sheet-head p,.hint{font-size:.83rem;color:var(--muted)}
+#scenarioName{overflow-wrap:anywhere}
+.clock{display:flex;align-items:baseline;gap:5px;white-space:nowrap;color:var(--sun)}
+.clock output{font-variant-numeric:tabular-nums;font-weight:800;font-size:2rem;line-height:1}
+.chart{height:180px;position:relative;border-bottom:1px solid #9dab9f;background:linear-gradient(#eff4e8,#fafbf4);border-radius:4px 4px 0 0}
+.chart svg{width:100%;height:100%;display:block;overflow:visible}
+.chart-caption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;color:var(--muted);font-size:.75rem;margin:5px 0 12px}
+.timeline{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:9px;align-items:center}
+.timeline button{padding:6px;font-size:1.18rem}
+.timeline input{width:100%;margin:0;min-width:0;min-height:46px;accent-color:var(--sun);touch-action:pan-y}
+.frame-info{margin-top:13px;border-top:1px solid var(--line);padding-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.frame-info div{padding:11px;background:#e5ede1;border-radius:5px}
+.frame-info strong{display:block;font-size:1.5rem;line-height:1.1}
+.frame-info small{color:var(--muted)}
+#queueList{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 15px;padding:0;list-style:none}
+#queueList li{padding:4px 8px;background:#f4e1cd;border:1px solid #dec6af;border-radius:20px;font-size:.8rem}
+#queueList li.empty{background:transparent;border:0;padding-left:0;color:var(--muted)}
+.desks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.desk{padding:9px;border:1px solid var(--line);border-radius:5px;background:#fffdf6;font-size:.83rem;overflow-wrap:anywhere}
+.desk strong{display:block}
+.progress{height:5px;background:#e5e6dc;margin-top:6px;border-radius:6px;overflow:hidden}
+.progress b{height:100%;display:block;background:#5e886f}
+.compare{margin-top:17px}
+.compare-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.compare button{text-align:left;padding:11px 12px;min-width:0}
+.compare button[aria-pressed=true]{background:#dcebdc;border-color:#748c78;box-shadow:inset 0 -3px #557864}
+.compare button strong,.compare button span{display:block}
+.compare button strong{font-size:1.28rem;line-height:1.15}
+.compare button span{font-size:.78rem;color:var(--muted);margin-top:4px}
+.schedule{margin-top:17px}
+.config{display:flex;align-items:end;flex-wrap:wrap;gap:8px;padding-bottom:11px;border-bottom:1px solid var(--line)}
+.config label{display:grid;gap:4px;font-size:.8rem;font-weight:700}
+.config select{appearance:none;-webkit-appearance:none;font-size:16px;padding-right:32px;background-color:var(--paper);background-image:linear-gradient(45deg,transparent 50%,#22352d 50%),linear-gradient(135deg,#22352d 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+#visitorList{list-style:none;margin:3px 0 0;padding:0}
+.visitor{display:grid;grid-template-columns:minmax(88px,.75fr) minmax(100px,1.6fr) auto;align-items:center;gap:6px 12px;border-bottom:1px solid #dce1d7;padding-block:6px}
+.visitor span{font-size:.9rem;color:var(--muted)}
+.visitor button{padding:7px 14px}
+#status{margin-top:10px;color:#754027;font-size:.87rem}
+footer{margin-top:18px;color:var(--muted);font-size:.8rem}
+dialog{width:min(478px,calc(100% - 28px));max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:11px;padding:23px;box-shadow:0 12px 56px #101a1559}
+dialog::backdrop{background:#10231991}
+dialog p,dialog ol{margin-top:9px;overflow-wrap:anywhere}
+dialog li+li{margin-top:6px}
+dialog .actions{margin-top:14px}
+summary{display:block;min-height:44px;padding-block:10px;cursor:pointer;text-decoration:underline}
+textarea{width:100%;min-height:130px;font-size:16px;border:1px solid var(--line);border-radius:5px;padding:8px;background:#fff}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px}
+.fields label{display:grid;gap:4px;font-size:.84rem;color:var(--muted)}
+.fields input{width:100%;min-width:0;font-size:16px}
+#editError{color:#9e3217}
+@media(hover:hover){button:enabled:hover{filter:brightness(.94)}.mast button:enabled:hover{filter:brightness(1.12)}}
+@media(max-width:760px){.frame{padding-inline:max(15px,env(safe-area-inset-left)) max(15px,env(safe-area-inset-right))}.workspace{grid-template-columns:1fr}.hero{grid-template-columns:1fr;gap:10px;padding-block:21px}.hero p{max-width:none}.chart{height:140px}.sheet{padding:14px}.compare-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:370px){.mast .actions{width:100%}.mast .actions button:last-child{margin-left:auto}.visitor{grid-template-columns:1fr auto;gap:0 8px}.visitor span{grid-row:2}.visitor button{grid-column:2;grid-row:1/3}.config select{max-width:100%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="frame">
+<div class="mast"><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Queue Weather</div>
+<nav class="actions" aria-label="Scenario files"><button id="open" type="button">Open</button><button id="save" class="primary" type="button">Save</button><button id="help" type="button">Guide</button></nav>
+<input id="file" type="file" accept=".json,application/json" hidden></div>
+<p id="fileStatus" role="status"></p>
+<div class="hero"><h1>See when the line builds.</h1><p>Move the clock to watch visitors arrive, wait, and reach a desk. Then try the same demand with more or fewer desks.</p></div>
+</div></header>
+<main class="frame">
+<div class="workspace">
+<section class="sheet" aria-labelledby="scenarioName">
+<div class="sheet-head"><div><h2 id="scenarioName"></h2><p>Visitors waiting over time</p></div><div class="clock"><label for="time">Minute</label> <output id="minute" for="time"></output></div></div>
+<figure><div id="plot" class="chart"></div><figcaption class="chart-caption"><span id="chartScale"></span><span>Orange marker: current minute</span></figcaption></figure>
+<div class="timeline"><button id="prev" type="button" aria-label="Previous event">&#9664;</button><input id="time" type="range" min="0" max="1" value="0" aria-label="Scenario minute"><button id="next" type="button" aria-label="Next event">&#9654;</button></div>
+<p class="hint">Scrub the clock or step to the previous or next arrival, service start, or finish.</p>
+</section>
+<section class="sheet" aria-labelledby="atTime">
+<div class="sheet-head"><div><h2 id="atTime">On the floor</h2><p id="floorSummary"></p></div></div>
+<div class="frame-info"><div><strong id="waitingCount"></strong><small>Waiting</small></div><div><strong id="workingCount"></strong><small>At a desk</small></div></div>
+<ul id="queueList" aria-label="Waiting visitors in line order"></ul>
+<h3>Service desks</h3><div id="deskList" class="desks"></div>
+</section>
+</div>
+<section class="sheet compare" aria-labelledby="compareTitle"><div class="sheet-head"><div><h2 id="compareTitle">What changes with another desk?</h2><p>Average and longest waits across the full scenario. Select a staffing level to see it on the clock.</p></div></div><div class="compare-grid" id="deskChoices"></div></section>
+<section class="sheet schedule" aria-labelledby="scheduleTitle">
+<div class="sheet-head"><div><h2 id="scheduleTitle">Plan the arrivals</h2><p>Times are minutes from opening. People who arrive together enter the line in this list’s order.</p></div><button id="add" type="button">Add visitor</button></div>
+<div class="config"><label>Example<select id="preset"></select></label><button id="loadExample" type="button">Load example</button></div>
+<p id="status" role="status"></p><ol id="visitorList" aria-label="Arrival schedule"></ol>
+</section>
+<footer>All desks work at the same speed. A free desk takes the first person in a single line. These results describe the arrivals you enter.</footer>
+<noscript>Enable JavaScript to run the scenario.</noscript>
+</main>
+<dialog id="guideDialog" aria-labelledby="guideTitle"><h2 id="guideTitle">Watch the queue change</h2><ol><li>Move the timeline slider, or use the event buttons to step through arrivals and departures.</li><li>Select a desk count to rerun the same schedule. Check both average wait and the longest wait.</li><li>Edit an arrival or service duration under Plan the arrivals. Add visitors to try a different burst.</li></ol><p>Save keeps the schedule, desk count, and current minute in one JSON file. Open restores it. Share can save to Files on supported devices.</p><p>Use Tab to move, arrow keys on the slider, and Enter or Space on buttons. There are no custom shortcuts.</p><div class="actions"><button data-close type="button" class="primary">Back to the queue</button></div></dialog>
+<dialog id="editDialog" aria-labelledby="editTitle"><h2 id="editTitle"></h2><form id="editForm" novalidate><div class="fields"><label>Arrival minute<input id="arrival" type="number" min="0" max="240" step="1" inputmode="numeric" required></label><label>Service minutes<input id="service" type="number" min="1" max="120" step="1" inputmode="numeric" required></label></div><p class="hint">Arrival 0–240. Service 1–120. Use whole minutes.</p><p id="editError" role="status"></p><div class="actions"><button class="primary" type="submit">Apply</button><button id="remove" type="button">Remove visitor</button><button data-close type="button">Cancel</button></div></form></dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Replace this scenario?</h2><p>The current scenario has changes. Keep it to save a copy first, or replace it.</p><div class="actions"><button id="keep" class="primary" type="button" autofocus>Keep current scenario</button><button id="replace" type="button">Replace</button></div></dialog>
+<dialog id="fileDialog" aria-labelledby="fileTitle"><h2 id="fileTitle">Save your scenario</h2><p id="fileInfo" role="status"></p><div class="actions"><button id="share" type="button">Share or save to Files</button><button id="again" type="button">Download again</button></div><details><summary>Complete file text</summary><label for="fileText">Copy this text into a JSON file</label><textarea id="fileText" readonly spellcheck="false"></textarea><button id="selectText" type="button">Select text</button></details><div class="actions"><button data-close type="button" class="primary">Done</button></div></dialog>
+<script>
+(() => {
+'use strict';
+
+const MAX_FILE_BYTES = 32768;
+
+const PRESETS = {
+steady: {
+name: 'Neighborhood desk',
+visits: [
+{arrival: 0, service: 4}, {arrival: 3, service: 5}, {arrival: 7, service: 6},
+{arrival: 11, service: 2}, {arrival: 15, service: 4}, {arrival: 19, service: 5},
+{arrival: 23, service: 3}, {arrival: 29, service: 6}, {arrival: 35, service: 4}
+]
+},
+rush: {
+name: 'Lunch rush',
+visits: [
+{arrival: 0, service: 5}, {arrival: 1, service: 8}, {arrival: 3, service: 4},
+{arrival: 3, service: 6}, {arrival: 4, service: 3}, {arrival: 4, service: 7},
+{arrival: 5, service: 3}, {arrival: 6, service: 5}, {arrival: 6, service: 3},
+{arrival: 6, service: 4}, {arrival: 9, service: 2}, {arrival: 10, service: 6},
+{arrival: 14, service: 4}, {arrival: 17, service: 5}
+]
+},
+batch: {
+name: 'Two busloads',
+visits: [
+{arrival: 0, service: 6}, {arrival: 0, service: 3}, {arrival: 0, service: 8},
+{arrival: 0, service: 4}, {arrival: 0, service: 5}, {arrival: 0, service: 2},
+{arrival: 16, service: 5}, {arrival: 16, service: 4}, {arrival: 16, service: 3},
+{arrival: 16, service: 9}, {arrival: 16, service: 5}, {arrival: 17, service: 2}
+]
+}
+};
+
+function makeScenario(key) {
+if (!Object.hasOwn(PRESETS, key)) throw new Error('Choose a known example.');
+const preset = PRESETS[key];
+const openingTimes = {steady: 4, rush: 6, batch: 16};
+return {
+name: preset.name,
+desks: key === 'steady' ? 1 : 2,
+time: openingTimes[key],
+visits: preset.visits.map(visit => ({...visit}))
+};
+}
+
+function makeDefault() {
+return makeScenario('rush');
+}
+
+function simulate(visits, desks) {
+const available = Array(desks).fill(0);
+const ordered = visits.map(({arrival, service}, id) => ({id, arrival, service}))
+.sort((a, b) => a.arrival - b.arrival || a.id - b.id);
+let totalWait = 0;
+let maxWait = 0;
+let servedImmediately = 0;
+let end = 0;
+
+const jobs = ordered.map(visit => {
+let desk = 0;
+let start = Math.max(visit.arrival, available[desk]);
+for (let index = 1; index < desks; index += 1) {
+const candidate = Math.max(visit.arrival, available[index]);
+if (candidate < start) {
+desk = index;
+start = candidate;
+}
+}
+const finish = start + visit.service;
+const wait = start - visit.arrival;
+available[desk] = finish;
+totalWait += wait;
+maxWait = Math.max(maxWait, wait);
+if (wait === 0) servedImmediately += 1;
+end = Math.max(end, finish);
+return {...visit, desk: desk + 1, start, end: finish, wait};
+});
+
+return {
+jobs,
+end,
+avgWait: jobs.length ? totalWait / jobs.length : 0,
+maxWait,
+servedImmediately
+};
+}
+
+function frameAt(result, time) {
+const frame = {waiting: [], working: [], done: [], upcoming: []};
+for (const job of result.jobs) {
+const destination = time < job.arrival ? frame.upcoming :
+time < job.start ? frame.waiting :
+time < job.end ? frame.working : frame.done;
+destination.push(job);
+}
+return frame;
+}
+
+function exactQueueKeys(value, keys) {
+return value !== null && typeof value === 'object' && !Array.isArray(value)
+&& Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
+}
+
+function queueInteger(value, min, max) {
+return Number.isInteger(value) && value >= min && value <= max;
+}
+
+function validateState(value) {
+if (!exactQueueKeys(value, ['name', 'desks', 'time', 'visits'])) {
+throw new Error('The file does not contain a complete scenario.');
+}
+if (typeof value.name !== 'string' || !value.name.trim() || value.name.length > 64
+|| /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(value.name)) {
+throw new Error('Use a single-line scenario name of 1 to 64 characters.');
+}
+if (!queueInteger(value.desks, 1, 4)) {
+throw new Error('Choose between one and four desks.');
+}
+if (!Array.isArray(value.visits) || !queueInteger(value.visits.length, 1, 24)) {
+throw new Error('Include between one and 24 visits.');
+}
+const visits = Array.from(value.visits, visit => {
+if (!exactQueueKeys(visit, ['arrival', 'service']) || !queueInteger(visit.arrival, 0, 240)
+|| !queueInteger(visit.service, 1, 120)) {
+throw new Error('Each visit needs an arrival from 0 to 240 and a service time from 1 to 120 whole minutes.');
+}
+return {arrival: visit.arrival, service: visit.service};
+});
+if (!queueInteger(value.time, 0, simulate(visits, value.desks).end)) {
+throw new Error('The selected minute is outside the scenario.');
+}
+return {name: value.name, desks: value.desks, time: value.time, visits};
+}
+
+function serializeSession(value) {
+return JSON.stringify({app: 'queue-weather', version: 1, workspace: validateState(value)}, null, 2);
+}
+
+function readSession(text) {
+if (typeof text !== 'string' || text.length > MAX_FILE_BYTES
+|| new TextEncoder().encode(text).length > MAX_FILE_BYTES) {
+throw new Error('Choose a Queue Weather file of 32 KB or less.');
+}
+let data;
+try {
+data = JSON.parse(text.replace(/^\uFEFF/, ''));
+} catch {
+throw new Error('This is not valid JSON.');
+}
+if (!exactQueueKeys(data, ['app', 'version', 'workspace']) || data.app !== 'queue-weather') {
+throw new Error('This file is not a Queue Weather scenario.');
+}
+if (data.version !== 1) throw new Error('This scenario version is not supported.');
+return validateState(data.workspace);
+}
+
+
+const get = id => document.getElementById(id);
+let state = makeDefault();
+let runs;
+let result;
+let events;
+let editIndex = null;
+
+const minute = value => String(value) + ' min';
+const pad = value => String(value + 1).padStart(2, '0');
+const visitor = job => 'Visitor ' + pad(job.id);
+const average = value => new Intl.NumberFormat('en', {maximumFractionDigits: 1}).format(value);
+const say = message => { get('status').textContent = message; };
+
+get('preset').innerHTML = Object.entries(PRESETS).map(([key, preset]) =>
+'<option value="' + key + '">' + preset.name + '</option>').join('');
+get('preset').value = 'rush';
+get('deskChoices').innerHTML = [1, 2, 3, 4].map(count =>
+'<button type="button" data-desks="' + count + '"><b>' + count +
+(count === 1 ? ' desk' : ' desks') + '</b><strong></strong><span></span></button>').join('');
+
+function compileRuns() {
+runs = [1, 2, 3, 4].map(count => simulate(state.visits, count));
+}
+
+function drawPlot() {
+events = [...new Set([0, ...result.jobs.flatMap(job => [job.arrival, job.start, job.end])])]
+.sort((a, b) => a - b);
+const points = events.map(time => ({time, count: frameAt(result, time).waiting.length}));
+const peak = Math.max(...points.map(point => point.count));
+const x = time => time / result.end * 600;
+const y = count => 144 - count / Math.max(peak, 1) * 127;
+let path = 'M 0 ' + y(points[0].count);
+for (const {time, count} of points.slice(1)) {
+path += ' H ' + x(time).toFixed(3) + ' V ' + y(count).toFixed(3);
+}
+const grid = [17, 59, 102, 144].map(row =>
+'<path d="M0 ' + row + 'H600" fill="none" stroke="#c6d4c6" vector-effect="non-scaling-stroke"/>').join('');
+get('plot').innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 144" preserveAspectRatio="none" role="img" aria-label="Queue length by minute. Peak ' + peak +
+' waiting. The final service finishes at minute ' + result.end + '.">' + grid +
+'<path d="' + path + ' V144 H0 Z" fill="#b5d4b9"/>' +
+'<path d="' + path + '" fill="none" stroke="#345f4b" stroke-width="2.5" vector-effect="non-scaling-stroke"/>' +
+'<line id="cursor" y1="0" y2="144" stroke="#b34826" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
+get('chartScale').textContent = '0–' + result.end + ' min · Peak ' + peak + ' waiting';
+}
+
+function paintMoment() {
+const frame = frameAt(result, state.time);
+const where = (state.time / result.end * 600).toFixed(3);
+for (const attr of ['x1', 'x2']) get('cursor').setAttribute(attr, where);
+const clock = get('time');
+clock.value = state.time;
+clock.setAttribute('aria-valuetext', 'Minute ' + state.time + ', ' + frame.waiting.length + ' waiting');
+get('minute').textContent = state.time;
+get('prev').disabled = state.time === 0;
+get('next').disabled = state.time === result.end;
+get('waitingCount').textContent = frame.waiting.length;
+get('workingCount').textContent = frame.working.length;
+get('floorSummary').textContent = frame.done.length + ' finished · ' + frame.upcoming.length + ' yet to arrive';
+get('queueList').innerHTML = frame.waiting.length ? frame.waiting.map(job =>
+'<li>' + visitor(job) + ' · ' + minute(state.time - job.arrival) + ' waiting</li>').join('') :
+'<li class="empty">No one is waiting at this minute.</li>';
+const desks = [];
+for (let desk = 1; desk <= state.desks; desk++) {
+const job = frame.working.find(active => active.desk === desk);
+const progress = job ? (state.time - job.start) / job.service * 100 : 0;
+desks.push('<div class="desk"><strong>Desk ' + desk + '</strong>' +
+(job ? visitor(job) + ' · ' + minute(job.end - state.time) + ' left' : 'Available') +
+'<div class="progress" aria-hidden="true"><b style="width:' + progress + '%"></b></div></div>');
+}
+get('deskList').innerHTML = desks.join('');
+}
+
+function paint({recalculate = false, visitors = false} = {}) {
+if (recalculate || !runs) compileRuns();
+result = runs[state.desks - 1];
+state.time = Math.min(state.time, result.end);
+get('time').max = result.end;
+get('scenarioName').textContent = state.name;
+drawPlot();
+paintMoment();
+for (const button of get('deskChoices').children) {
+const count = Number(button.dataset.desks);
+const run = runs[count - 1];
+button.setAttribute('aria-pressed', count === state.desks);
+button.querySelector('strong').textContent = minute(average(run.avgWait));
+button.querySelector('span').textContent = 'average · max ' + minute(run.maxWait);
+}
+if (visitors) {
+get('visitorList').innerHTML = state.visits.map((visit, id) =>
+'<li class="visitor"><b>Visitor ' + pad(id) + '</b><span>Arrives at ' + minute(visit.arrival) +
+' · ' + minute(visit.service) + ' service</span><button type="button" data-edit="' + id +
+'" aria-label="Edit visitor ' + pad(id) + '">Edit</button></li>').join('');
+get('add').disabled = state.visits.length === 24;
+get('add').textContent = state.visits.length === 24 ? '24 visitors' : 'Add visitor';
+}
+}
+
+get('time').addEventListener('input', event => {
+state.time = Number(event.target.value);
+paintMoment();
+});
+function step(direction) {
+const next = direction === 1 ? events.find(time => time > state.time) :
+events.findLast(time => time < state.time);
+if (next === undefined) return;
+state.time = next;
+paintMoment();
+if (get(direction === 1 ? 'next' : 'prev').disabled) get('time').focus();
+}
+get('prev').addEventListener('click', () => step(-1));
+get('next').addEventListener('click', () => step(1));
+get('deskChoices').addEventListener('click', event => {
+const button = event.target.closest('[data-desks]');
+if (!button) return;
+state.desks = Number(button.dataset.desks);
+paint();
+});
+
+const origins = new Map();
+function show(id, origin) {
+const dialog = get(id);
+if (dialog.open) return;
+origins.set(id, origin);
+dialog.showModal();
+}
+function plannedVisit(index, origin) {
+editIndex = index;
+const item = index === null ? {arrival: Math.min(240, state.time), service: 4} : state.visits[index];
+get('editTitle').textContent = index === null ? 'Add a visitor' : 'Edit visitor ' + pad(index);
+get('arrival').value = item.arrival;
+get('service').value = item.service;
+get('editError').textContent = '';
+get('remove').hidden = index === null;
+get('remove').disabled = state.visits.length === 1;
+show('editDialog', origin);
+}
+get('add').addEventListener('click', event => {
+if (state.visits.length < 24) plannedVisit(null, event.currentTarget);
+});
+get('visitorList').addEventListener('click', event => {
+const button = event.target.closest('[data-edit]');
+if (button) plannedVisit(Number(button.dataset.edit), button);
+});
+function focusVisit(index) {
+const fallback = Math.min(state.visits.length - 1, index);
+const origin = get('visitorList').querySelector('[data-edit="' + fallback + '"]');
+origins.set('editDialog', origin);
+}
+get('editForm').addEventListener('submit', event => {
+event.preventDefault();
+const arrival = get('arrival').valueAsNumber;
+const service = get('service').valueAsNumber;
+if (!Number.isInteger(arrival) || arrival < 0 || arrival > 240) {
+get('editError').textContent = 'Enter a whole arrival minute from 0 to 240.';
+get('arrival').focus();
+return;
+}
+if (!Number.isInteger(service) || service < 1 || service > 120) {
+get('editError').textContent = 'Enter a whole service duration from 1 to 120 minutes.';
+get('service').focus();
+return;
+}
+const index = editIndex ?? state.visits.length;
+if (editIndex === null) state.visits.push({arrival, service});
+else state.visits[index] = {arrival, service};
+paint({recalculate: true, visitors: true});
+focusVisit(index);
+get('editDialog').close();
+say('Schedule updated for visitor ' + pad(index) + '.');
+});
+get('remove').addEventListener('click', () => {
+if (editIndex === null || state.visits.length < 2) return;
+state.visits.splice(editIndex, 1);
+paint({recalculate: true, visitors: true});
+focusVisit(editIndex);
+get('editDialog').close();
+say('Visitor removed. The line and desk comparisons have been recalculated.');
+});
+
+paint({visitors: true});
+
+
+
+let baseline = serializeSession(state);
+let pending = null;
+let prepared = null;
+let reading = false;
+
+const fileStatus = text => { get('fileStatus').textContent = text; };
+for (const dialog of document.querySelectorAll('dialog')) {
+dialog.addEventListener('close', () => {
+if (dialog.open) return;
+if (dialog.id === 'fileDialog') {
+prepared = null;
+get('fileText').value = '';
+}
+const origin = origins.get(dialog.id);
+if (origin?.isConnected && !origin.disabled && !document.querySelector('dialog[open]')) origin.focus();
+});
+}
+for (const button of document.querySelectorAll('[data-close]')) {
+button.addEventListener('click', () => button.closest('dialog').close());
+}
+get('help').addEventListener('click', event => show('guideDialog', event.currentTarget));
+
+function loadScenario(item) {
+state = item.next;
+baseline = serializeSession(state);
+paint({recalculate: true, visitors: true});
+item.notify(item.origin === get('open') ? 'Scenario opened. Your arrivals, desks and minute were restored.' : 'Example loaded.');
+}
+
+function askToLoad(next, origin, notify) {
+const item = {next, origin, notify};
+if (serializeSession(state) === baseline) {
+loadScenario(item);
+return;
+}
+pending = item;
+show('confirmDialog', origin);
+}
+
+function keepScenario() {
+const item = pending;
+pending = null;
+item?.notify('Current scenario kept.');
+}
+get('confirmDialog').addEventListener('cancel', keepScenario);
+get('keep').addEventListener('click', () => {
+keepScenario();
+get('confirmDialog').close();
+});
+get('replace').addEventListener('click', () => {
+const item = pending;
+pending = null;
+get('confirmDialog').close();
+if (item) loadScenario(item);
+});
+get('loadExample').addEventListener('click', event =>
+askToLoad(makeScenario(get('preset').value), event.currentTarget, say));
+
+get('open').addEventListener('click', () => {
+if (reading) return;
+fileStatus('');
+get('file').value = '';
+try { get('file').click(); } catch { fileStatus('The file picker could not open.'); }
+});
+get('file').addEventListener('cancel', () => fileStatus('Open canceled. Your scenario is unchanged.'));
+
+function localText(file) {
+if (typeof file.text === 'function') return file.text();
+return new Promise((resolve, reject) => {
+const reader = new FileReader();
+reader.onload = () => resolve(reader.result);
+reader.onerror = reader.onabort = () => reject(new Error('The file could not be read.'));
+reader.readAsText(file);
+});
+}
+get('file').addEventListener('change', async () => {
+const file = get('file').files?.[0];
+if (!file || reading) return;
+reading = true;
+get('open').disabled = true;
+try {
+if (file.size > MAX_FILE_BYTES) throw new Error('Choose a Queue Weather JSON file of 32 KB or less.');
+const next = readSession(await localText(file));
+if (document.querySelector('dialog[open]')) throw new Error('Close the current dialog and try again.');
+askToLoad(next, get('open'), fileStatus);
+} catch (error) {
+fileStatus(error.message + ' Your scenario is unchanged.');
+} finally {
+get('file').value = '';
+get('open').disabled = false;
+reading = false;
+}
+});
+
+function download() {
+if (!prepared) return;
+const link = document.createElement('a');
+let url;
+try {
+try { if (prepared.blob) url = URL.createObjectURL(prepared.blob); } catch {}
+link.href = url || 'data:application/json;charset=utf-8,' + encodeURIComponent(prepared.text);
+link.download = 'queue-weather.json';
+document.body.append(link);
+link.click();
+get('fileInfo').textContent = 'Download requested: queue-weather.json.';
+} catch {
+get('fileInfo').textContent = 'Download unavailable. Copy the complete file text below.';
+} finally {
+link.remove();
+if (url) setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+}
+get('save').addEventListener('click', event => {
+const text = serializeSession(state);
+prepared = {text, blob: null, file: null};
+try {
+prepared.blob = new Blob([text], {type: 'application/json'});
+const file = new File([prepared.blob], 'queue-weather.json', {type: 'application/json'});
+if (navigator.share && navigator.canShare?.({files: [file]})) prepared.file = file;
+} catch {}
+get('fileText').value = text;
+get('share').hidden = !prepared.file;
+download();
+show('fileDialog', event.currentTarget);
+});
+get('again').addEventListener('click', download);
+get('selectText').addEventListener('click', () => {
+get('fileText').focus();
+get('fileText').select();
+});
+get('share').addEventListener('click', async () => {
+const item = prepared;
+if (!item?.file) return;
+try {
+await navigator.share({files: [item.file]});
+if (item === prepared) get('fileInfo').textContent = 'Share sheet completed.';
+} catch (error) {
+if (item === prepared) get('fileInfo').textContent = error.name === 'AbortError' ?
+'Sharing canceled.' : 'Try Download again or copy the complete file text.';
+}
+});
+
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Daily Build 2026-12-01 — WavePacket — 2D Quantum Tunneling & Wavefunction Studio</title>
+<style>
+  :root {
+    --bg: #070a10; --panel: #0e1320; --card: #161e31; --border: #283552;
+    --text: #f8fafc; --sub: #94a3b8; --accent: #38bdf8; --accent2: #10b981;
+    --warn: #f59e0b; --danger: #f43f5e; --shadow: rgba(0,0,0,0.65);
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9; --panel: #ffffff; --card: #f8fafc; --border: #cbd5e1;
+    --text: #0f172a; --sub: #64748b; --accent: #0284c7; --accent2: #059669;
+    --warn: #d97706; --danger: #e11d48; --shadow: rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+  header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .brand { font-weight: 700; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, label.btn, select { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 11px; border-radius: 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; user-select: none; outline: none; transition: 0.15s; }
+  button:hover, label.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #041018; border-color: var(--accent); font-weight: 700; }
+  input[type="file"] { display: none; }
+  .metrics { background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; }
+  .mcard { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
+  .mtitle { color: var(--sub); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .mval { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
+  main { flex: 1; padding: 16px; max-width: 1380px; width: 100%; margin: 0 auto; display: grid; grid-template-columns: 305px 1fr; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; box-shadow: 0 4px 10px var(--shadow); display: flex; flex-direction: column; gap: 11px; }
+  .stitle { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sub); }
+  .fg { display: flex; flex-direction: column; gap: 4px; }
+  .fg label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--sub); }
+  .fg input[type="range"], .fg select { width: 100%; accent-color: var(--accent); }
+  .vis-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px; height: 470px; }
+  .vbox { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; min-height: 210px; }
+  .vhead { display: flex; justify-content: space-between; align-items: center; font-size: 0.73rem; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: 0.05em; }
+  canvas { width: 100%; flex: 1; display: block; border-radius: 5px; touch-action: none; }
+  #psiCanvas { cursor: crosshair; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 99; padding: 16px; }
+  .modal-bg.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 440px; width: 100%; padding: 20px; box-shadow: 0 20px 30px var(--shadow); }
+  .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; font-size: 0.78rem; }
+  .srow { display: flex; justify-content: space-between; background: var(--card); border: 1px solid var(--border); padding: 6px 10px; border-radius: 5px; }
+  kbd { background: var(--panel); border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; font-weight: 600; }
+  @media (max-width: 920px) {
+    main { grid-template-columns: 1fr; padding: 10px; }
+    .vis-grid { grid-template-columns: 1fr; height: auto; }
+    .vbox { height: 285px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>WavePacket — 2D Quantum Tunneling & Wavefunction Studio</div>
+  <div class="actions">
+    <button id="pauseBtn" class="primary">⏸ Pause</button>
+    <button id="launchBtn">⚛ Launch Pulse</button>
+    <button id="saveBtn">💾 Save JSON</button>
+    <label class="btn" for="openInput">📂 Open JSON</label>
+    <input type="file" id="openInput" accept=".json">
+    <button id="themeBtn">🌓 Theme</button>
+    <button id="helpBtn">❓ Help</button>
+  </div>
+</header>
+
+<div class="metrics">
+  <div class="mcard"><div class="mtitle">Transmission T%</div><div class="mval" id="mTrans" style="color:var(--accent2);">44.2%</div></div>
+  <div class="mcard"><div class="mtitle">Reflection R%</div><div class="mval" id="mRefl" style="color:var(--warn);">55.8%</div></div>
+  <div class="mcard"><div class="mtitle">Energy / Barrier (E/V₀)</div><div class="mval" id="mRatio" style="color:var(--accent);">0.86</div></div>
+  <div class="mcard"><div class="mtitle">Unitary Norm ∫|ψ|²</div><div class="mval" id="mNorm">0.998</div></div>
+</div>
+
+<main>
+  <section class="panel">
+    <div class="stitle">Hamiltonian &amp; Wavepacket</div>
+    <div class="fg">
+      <label>Quantum Experiment</label>
+      <select id="cfgPreset">
+        <option value="slits">Double-Slit Interference</option>
+        <option value="tunnel">Quantum Barrier Tunneling</option>
+        <option value="harmonic">2D Harmonic Oscillator Trap</option>
+        <option value="corral">Quantum Mirage Corral</option>
+      </select>
+    </div>
+    <div class="fg"><label>Wavevector Momentum (k₀): <span id="vMom">1.35</span></label><input id="inMom" type="range" min="0.50" max="2.10" step="0.05" value="1.35"></div>
+    <div class="fg"><label>Potential Height (V₀): <span id="vPot">1.05</span></label><input id="inPot" type="range" min="0.20" max="1.75" step="0.05" value="1.05"></div>
+    <div class="fg"><label>Packet Width (σ₀): <span id="vSig">8.5</span> px</label><input id="inSig" type="range" min="4.5" max="13.0" step="0.5" value="8.5"></div>
+    <div class="fg">
+      <label>Render Representation</label>
+      <select id="cfgView">
+        <option value="phase">Complex Phase arg(ψ) + |ψ|²</option>
+        <option value="prob">Probability Density |ψ|²</option>
+        <option value="real">Real Part Re(ψ) Wavefronts</option>
+      </select>
+    </div>
+    <div class="fg">
+      <label>Touch / Mouse Tool</label>
+      <select id="cfgTool">
+        <option value="wall">Paint Repulsive Barrier (+V₀)</option>
+        <option value="well">Paint Attractive Well (-V₀)</option>
+        <option value="erase">Erase Potential (V = 0)</option>
+        <option value="shoot">Drag to Launch Wavepacket</option>
+      </select>
+    </div>
+    <p style="font-size:0.74rem; color:var(--sub); line-height:1.45;">
+      <strong>Touch or drag</strong> on the Wavefunction arena to sculpt potential barriers/wells or fling a fresh quantum wavepacket—hue encodes complex phase arg(ψ).
+    </p>
+  </section>
+
+  <section class="panel">
+    <div class="vis-grid">
+      <div class="vbox">
+        <div class="vhead"><span>2D Wavefunction ψ(x, y, t)</span><span id="viewTag">PHASE + |ψ|²</span></div>
+        <canvas id="psiCanvas"></canvas>
+      </div>
+      <div class="vbox">
+        <div class="vhead"><span>Screen Marginal Density P(y)</span><span>x &gt; x_barrier</span></div>
+        <canvas id="screenCanvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="helpModal">
+  <div class="modal">
+    <h3>WavePacket TDSE Studio &amp; Shortcuts</h3>
+    <p style="font-size:0.84rem; color:var(--sub); line-height:1.45;">Integrates the 2D Time-Dependent Schrödinger Equation iℏ∂ₜψ = (-½∇² + V)ψ via Visscher's staggered leapfrog scheme with absorbing open boundaries.</p>
+    <div class="sgrid">
+      <div class="srow"><span>Pause / Resume</span> <kbd>Space</kbd></div>
+      <div class="srow"><span>Launch Packet</span> <kbd>L</kbd></div>
+      <div class="srow"><span>Clear Barriers</span> <kbd>C</kbd></div>
+      <div class="srow"><span>Reset Preset</span> <kbd>R</kbd></div>
+      <div class="srow"><span>Save JSON</span> <kbd>S</kbd></div>
+      <div class="srow"><span>Open JSON</span> <kbd>O</kbd></div>
+      <div class="srow"><span>Toggle Theme</span> <kbd>T</kbd></div>
+      <div class="srow"><span>Close Help</span> <kbd>Esc</kbd></div>
+    </div>
+    <button id="closeHelp" class="primary" style="width:100%; justify-content:center;">Got it</button>
+  </div>
+</div>
+
+<script>
+const W = 144, H = 112, N = W * H, DT = 0.16;
+let cfg = { preset: 'slits', mom: 1.35, pot: 1.05, sig: 8.5, view: 'phase', tool: 'wall', playing: true };
+let psiR = new Float32Array(N), psiI = new Float32Array(N), potBase = new Float32Array(N), potUser = new Float32Array(N), V = new Float32Array(N), sponge = new Float32Array(N), screenHist = new Float32Array(H);
+
+const offC = document.createElement('canvas'); offC.width = W; offC.height = H;
+const offCtx = offC.getContext('2d'), imgData = offCtx.createImageData(W, H);
+const psiCanvas = document.getElementById('psiCanvas'), pCtx = psiCanvas.getContext('2d');
+const scrCanvas = document.getElementById('screenCanvas'), sCtx = scrCanvas.getContext('2d');
+
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  const d = Math.min(Math.min(x, W - 1 - x), Math.min(y, H - 1 - y));
+  sponge[y * W + x] = d < 8 ? 1.0 - 0.035 * Math.pow((8 - d) / 8, 2) : 1.0;
+}
+
+function rebuildPotential() {
+  potBase.fill(0);
+  const bx = 62, cy = H >> 1;
+  if (cfg.preset === 'slits') {
+    for (let y = 0; y < H; y++) if (Math.abs(y - (cy - 13)) > 3 && Math.abs(y - (cy + 13)) > 3) for (let x = bx; x < bx + 3; x++) potBase[y * W + x] = cfg.pot;
+  } else if (cfg.preset === 'tunnel') {
+    for (let y = 0; y < H; y++) for (let x = bx; x < bx + 4; x++) potBase[y * W + x] = cfg.pot;
+  } else if (cfg.preset === 'harmonic') {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const rx = (x - W * 0.5) / 52, ry = (y - H * 0.5) / 44;
+      potBase[y * W + x] = Math.min(1.65, 0.55 * cfg.pot * (rx * rx + ry * ry));
+    }
+  } else if (cfg.preset === 'corral') {
+    for (let k = 0; k < 14; k++) {
+      const a = (k / 14) * Math.PI * 2, px = Math.round(76 + 28 * Math.cos(a)), py = Math.round(cy + 28 * Math.sin(a));
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++)
+        if (dx * dx + dy * dy <= 4 && py + dy >= 0 && py + dy < H && px + dx >= 0 && px + dx < W) potBase[(py + dy) * W + (px + dx)] = cfg.pot * 1.15;
+    }
+  }
+  for (let i = 0; i < N; i++) V[i] = Math.max(-1.75, Math.min(1.75, potBase[i] + potUser[i]));
+}
+
+function injectPacket(x0, y0, kx, ky) {
+  psiR.fill(0); psiI.fill(0); screenHist.fill(0);
+  const s2 = 2 * cfg.sig * cfg.sig;
+  let sum2 = 0;
+  for (let y = 1; y < H - 1; y++) {
+    const dy = y - y0;
+    for (let x = 1; x < W - 1; x++) {
+      const dx = x - x0, r2 = dx * dx + dy * dy;
+      if (r2 > s2 * 9) continue;
+      const env = Math.exp(-r2 / s2), ph = kx * dx + ky * dy, idx = y * W + x;
+      psiR[idx] = env * Math.cos(ph);
+      psiI[idx] = env * Math.sin(ph - 0.25 * DT * (kx * kx + ky * ky));
+      sum2 += psiR[idx] * psiR[idx] + psiI[idx] * psiI[idx];
+    }
+  }
+  const norm = sum2 > 1e-8 ? 1.0 / Math.sqrt(sum2) : 1.0;
+  for (let i = 0; i < N; i++) { psiR[i] *= norm; psiI[i] *= norm; }
+}
+
+function loadPreset(name) {
+  cfg.preset = name; potUser.fill(0); rebuildPotential();
+  if (name === 'harmonic') injectPacket(50, H * 0.5 - 10, cfg.mom * 0.55, 0.35);
+  else if (name === 'corral') injectPacket(76, H * 0.5, 0.25, 0.15);
+  else injectPacket(32, H * 0.5, cfg.mom, 0.0);
+  const warmSteps = name === 'slits' ? 115 : name === 'tunnel' ? 95 : 55;
+  for (let s = 0; s < warmSteps; s++) stepTDSE();
+  syncUI();
+}
+
+function stepTDSE() {
+  for (let y = 1; y < H - 1; y++) {
+    const row = y * W;
+    for (let x = 1; x < W - 1; x++) {
+      const i = row + x, lapI = psiI[i - 1] + psiI[i + 1] + psiI[i - W] + psiI[i + W] - 4 * psiI[i];
+      psiR[i] = (psiR[i] + DT * (-0.5 * lapI + V[i] * psiI[i])) * sponge[i];
+    }
+  }
+  for (let y = 1; y < H - 1; y++) {
+    const row = y * W;
+    for (let x = 1; x < W - 1; x++) {
+      const i = row + x, lapR = psiR[i - 1] + psiR[i + 1] + psiR[i - W] + psiR[i + W] - 4 * psiR[i];
+      psiI[i] = (psiI[i] + DT * (0.5 * lapR - V[i] * psiR[i])) * sponge[i];
+    }
+  }
+}
+
+function hslToRgb(h, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c * 0.5;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; }
+  else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+  return [((r + m) * 255) | 0, ((g + m) * 255) | 0, ((b + m) * 255) | 0];
+}
+
+function renderAll() {
+  const d = imgData.data;
+  let normSum = 0, transSum = 0, reflSum = 0;
+  for (let y = 0; y < H; y++) screenHist[y] *= 0.94;
+
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    for (let x = 0; x < W; x++) {
+      const i = row + x, re = psiR[i], im = psiI[i], prob = re * re + im * im;
+      normSum += prob;
+      if (x > 64) { transSum += prob; if (x > 74 && x < W - 12) screenHist[y] += prob; }
+      else reflSum += prob;
+
+      const p = i * 4, v = V[i], amp = Math.min(1.0, Math.sqrt(prob) * 28.0);
+      if (cfg.view === 'phase') {
+        const [r, g, b] = hslToRgb(((Math.atan2(im, re) + Math.PI) * 180 / Math.PI) % 360, 0.92, Math.min(0.68, amp * 0.62));
+        d[p] = r; d[p + 1] = g; d[p + 2] = b;
+      } else if (cfg.view === 'prob') {
+        const t = Math.min(1.0, prob * 850.0);
+        d[p] = Math.min(255, (10 + t * 65) | 0); d[p + 1] = Math.min(255, (18 + t * 215) | 0); d[p + 2] = Math.min(255, (35 + t * 255) | 0);
+      } else {
+        const val = Math.max(-1, Math.min(1, re * 26.0));
+        d[p] = val < 0 ? Math.min(255, (-val * 245) | 0) : 14;
+        d[p + 1] = val > 0 ? Math.min(255, (val * 215) | 0) : 20;
+        d[p + 2] = val > 0 ? Math.min(255, (val * 255) | 0) : Math.min(255, (32 - val * 90) | 0);
+      }
+      if (Math.abs(v) > 0.04) {
+        const vt = Math.min(1.0, Math.abs(v) / 1.5);
+        if (v > 0) { d[p] = Math.min(255, d[p] + (vt * 155) | 0); d[p + 1] = Math.min(255, d[p + 1] + (vt * 115) | 0); d[p + 2] = Math.min(255, d[p + 2] + (vt * 55) | 0); }
+        else { d[p + 1] = Math.min(255, d[p + 1] + (vt * 145) | 0); d[p + 2] = Math.min(255, d[p + 2] + (vt * 110) | 0); }
+      }
+      d[p + 3] = 255;
+    }
+  }
+  offCtx.putImageData(imgData, 0, 0);
+
+  const pw = psiCanvas.parentElement.clientWidth, ph = psiCanvas.parentElement.clientHeight - 24;
+  if (psiCanvas.width !== pw || psiCanvas.height !== ph) { psiCanvas.width = pw; psiCanvas.height = ph; }
+  pCtx.clearRect(0, 0, pw, ph); pCtx.drawImage(offC, 0, 0, pw, ph);
+
+  if (dragStart && dragCur && cfg.tool === 'shoot') {
+    pCtx.strokeStyle = '#f59e0b'; pCtx.lineWidth = 2;
+    pCtx.beginPath(); pCtx.moveTo(dragStart.px, dragStart.py); pCtx.lineTo(dragCur.px, dragCur.py); pCtx.stroke();
+  }
+
+  const sw = scrCanvas.parentElement.clientWidth, sh = scrCanvas.parentElement.clientHeight - 24;
+  if (scrCanvas.width !== sw || scrCanvas.height !== sh) { scrCanvas.width = sw; scrCanvas.height = sh; }
+  const cs = getComputedStyle(document.documentElement);
+  sCtx.clearRect(0, 0, sw, sh);
+  sCtx.strokeStyle = cs.getPropertyValue('--border').trim(); sCtx.lineWidth = 1;
+  for (let g = 1; g < 4; g++) { const gx = (sw / 4) * g; sCtx.beginPath(); sCtx.moveTo(gx, 0); sCtx.lineTo(gx, sh); sCtx.stroke(); }
+
+  let maxH = 1e-6;
+  for (let y = 0; y < H; y++) if (screenHist[y] > maxH) maxH = screenHist[y];
+  sCtx.fillStyle = cs.getPropertyValue('--accent').trim(); sCtx.strokeStyle = cs.getPropertyValue('--accent2').trim(); sCtx.lineWidth = 2;
+  sCtx.beginPath(); sCtx.moveTo(6, 0);
+  for (let y = 0; y < H; y++) sCtx.lineTo(6 + (screenHist[y] / maxH) * (sw - 18), (y / (H - 1)) * sh);
+  sCtx.lineTo(6, sh); sCtx.closePath();
+  sCtx.globalAlpha = 0.25; sCtx.fill(); sCtx.globalAlpha = 1.0; sCtx.stroke();
+
+  const tPct = (transSum / Math.max(1e-6, transSum + reflSum)) * 100;
+  document.getElementById('mTrans').innerText = `${tPct.toFixed(1)}%`;
+  document.getElementById('mRefl').innerText = `${(100 - tPct).toFixed(1)}%`;
+  document.getElementById('mRatio').innerText = ((0.5 * cfg.mom * cfg.mom) / Math.max(0.05, cfg.pot)).toFixed(2);
+  document.getElementById('mNorm').innerText = Math.min(1.0, normSum).toFixed(3);
+  document.getElementById('viewTag').innerText = cfg.view.toUpperCase();
+}
+
+function loop() {
+  if (cfg.playing) for (let s = 0; s < 4; s++) stepTDSE();
+  renderAll(); requestAnimationFrame(loop);
+}
+
+let dragging = false, dragStart = null, dragCur = null;
+function canvasCoords(e) {
+  const r = psiCanvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  return { px, py, gx: Math.floor((px / r.width) * W), gy: Math.floor((py / r.height) * H) };
+}
+
+function paintPotential(gx, gy) {
+  const val = cfg.tool === 'wall' ? cfg.pot : cfg.tool === 'well' ? -cfg.pot : 0;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    if (dx * dx + dy * dy > 5) continue;
+    const x = gx + dx, y = gy + dy;
+    if (x >= 8 && x < W - 8 && y >= 8 && y < H - 8) {
+      if (cfg.tool === 'erase') { potBase[y * W + x] = 0; potUser[y * W + x] = 0; }
+      else potUser[y * W + x] = val - potBase[y * W + x];
+      V[y * W + x] = Math.max(-1.75, Math.min(1.75, potBase[y * W + x] + potUser[y * W + x]));
+    }
+  }
+}
+
+psiCanvas.addEventListener('pointerdown', e => { dragging = true; dragStart = dragCur = canvasCoords(e); if (cfg.tool !== 'shoot') paintPotential(dragCur.gx, dragCur.gy); });
+window.addEventListener('pointermove', e => { if (!dragging) return; dragCur = canvasCoords(e); if (cfg.tool !== 'shoot') paintPotential(dragCur.gx, dragCur.gy); });
+window.addEventListener('pointerup', () => {
+  if (dragging && cfg.tool === 'shoot' && dragStart && dragCur) {
+    const dx = dragCur.gx - dragStart.gx, dy = dragCur.gy - dragStart.gy, len = Math.hypot(dx, dy);
+    injectPacket(dragStart.gx, dragStart.gy, len > 2 ? (dx / len) * cfg.mom : cfg.mom, len > 2 ? (dy / len) * cfg.mom : 0);
+  }
+  dragging = false; dragStart = dragCur = null;
+});
+
+function syncUI() {
+  document.getElementById('cfgPreset').value = cfg.preset;
+  document.getElementById('inMom').value = cfg.mom; document.getElementById('vMom').innerText = cfg.mom.toFixed(2);
+  document.getElementById('inPot').value = cfg.pot; document.getElementById('vPot').innerText = cfg.pot.toFixed(2);
+  document.getElementById('inSig').value = cfg.sig; document.getElementById('vSig').innerText = cfg.sig.toFixed(1);
+  document.getElementById('cfgView').value = cfg.view; document.getElementById('cfgTool').value = cfg.tool;
+}
+
+document.getElementById('cfgPreset').addEventListener('change', e => loadPreset(e.target.value));
+document.getElementById('inMom').addEventListener('input', e => { cfg.mom = parseFloat(e.target.value); syncUI(); });
+document.getElementById('inPot').addEventListener('input', e => { cfg.pot = parseFloat(e.target.value); syncUI(); rebuildPotential(); });
+document.getElementById('inSig').addEventListener('input', e => { cfg.sig = parseFloat(e.target.value); syncUI(); });
+document.getElementById('cfgView').addEventListener('change', e => { cfg.view = e.target.value; });
+document.getElementById('cfgTool').addEventListener('change', e => { cfg.tool = e.target.value; });
+document.getElementById('pauseBtn').addEventListener('click', () => { cfg.playing = !cfg.playing; document.getElementById('pauseBtn').innerText = cfg.playing ? '⏸ Pause' : '▶ Resume'; });
+document.getElementById('launchBtn').addEventListener('click', () => injectPacket(32, H * 0.5, cfg.mom, 0.0));
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify({ cfg, potUser: Array.from(potUser), psiR: Array.from(psiR), psiI: Array.from(psiI) })], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = `wavepacket-${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+document.getElementById('saveBtn').addEventListener('click', exportJSON);
+document.getElementById('openInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (d.cfg && Array.isArray(d.psiR) && d.psiR.length === N) {
+        cfg = { ...cfg, ...d.cfg }; potUser = Float32Array.from(d.potUser || new Array(N).fill(0));
+        psiR = Float32Array.from(d.psiR); psiI = Float32Array.from(d.psiI); syncUI(); rebuildPotential();
+      }
+    } catch { alert('Invalid WavePacket JSON file.'); }
+  };
+  rd.readAsText(f);
+});
+
+const helpModal = document.getElementById('helpModal');
+document.getElementById('helpBtn').addEventListener('click', () => helpModal.classList.add('open'));
+document.getElementById('closeHelp').addEventListener('click', () => helpModal.classList.remove('open'));
+document.getElementById('themeBtn').addEventListener('click', () => document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') { e.preventDefault(); document.getElementById('pauseBtn').click(); }
+  else if (k === 'l') { e.preventDefault(); document.getElementById('launchBtn').click(); }
+  else if (k === 'c') { e.preventDefault(); potUser.fill(0); rebuildPotential(); }
+  else if (k === 'r') { e.preventDefault(); loadPreset(cfg.preset); }
+  else if (k === 's') { e.preventDefault(); exportJSON(); }
+  else if (k === 'o') { e.preventDefault(); document.getElementById('openInput').click(); }
+  else if (k === 't') { e.preventDefault(); document.getElementById('themeBtn').click(); }
+  else if (e.key === 'Escape') helpModal.classList.remove('open');
+});
+
+loadPreset('slits'); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

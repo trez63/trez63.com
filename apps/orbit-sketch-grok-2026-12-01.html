@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Daily Build 2026-12-01 — Orbit Sketch</title>
+<style>
+:root {
+  --bg: #0f0f13;
+  --fg: #e8e6f0;
+  --accent: #7c5cff;
+  --accent2: #ff6b9d;
+  --panel: #1a1a22;
+  --border: #2a2a35;
+  --muted: #888;
+}
+[data-theme="light"] {
+  --bg: #f7f6fb;
+  --fg: #1a1a22;
+  --accent: #5a3dff;
+  --accent2: #e63970;
+  --panel: #ffffff;
+  --border: #dddde5;
+  --muted: #666;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+#app { display: flex; flex-direction: column; height: 100%; height: 100dvh; }
+header { padding: 0.6rem 1rem; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+h1 { font-size: 1.1rem; font-weight: 600; letter-spacing: -0.02em; }
+.controls { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
+button, input[type="range"], label { font-size: 0.85rem; }
+button { background: var(--accent); color: white; border: none; padding: 0.35rem 0.7rem; border-radius: 6px; cursor: pointer; }
+button.secondary { background: transparent; color: var(--fg); border: 1px solid var(--border); }
+button:hover { opacity: 0.9; }
+#canvas-wrap { flex: 1; position: relative; min-height: 0; }
+canvas { display: block; width: 100%; height: 100%; background: var(--bg); touch-action: none; }
+#status { position: absolute; bottom: 0.5rem; left: 0.5rem; font-size: 0.75rem; color: var(--muted); pointer-events: none; }
+#help { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 100; padding: 1rem; }
+#help.open { display: flex; }
+.help-box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; max-width: 420px; max-height: 80vh; overflow-y: auto; }
+.help-box h2 { margin-bottom: 0.75rem; }
+.help-box ul { padding-left: 1.1rem; line-height: 1.6; }
+.help-box li { margin: 0.25rem 0; }
+.theme-toggle { margin-left: auto; }
+@media (max-width: 600px) {
+  header { padding: 0.5rem; }
+  h1 { font-size: 1rem; }
+  button { padding: 0.4rem 0.6rem; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Orbit Sketch</h1>
+    <div class="controls">
+      <button id="btn-draw">Draw</button>
+      <button id="btn-animate" class="secondary">Animate</button>
+      <button id="btn-clear" class="secondary">Clear</button>
+      <button id="btn-demo" class="secondary">Demo</button>
+      <label>Harmonics <input type="range" id="harmonics" min="1" max="80" value="20"></label>
+      <label>Speed <input type="range" id="speed" min="0.2" max="3" step="0.1" value="1"></label>
+      <button id="btn-save" class="secondary">Save</button>
+      <button id="btn-open" class="secondary">Open</button>
+      <input type="file" id="file-input" accept=".json" style="display:none">
+      <button id="btn-help" class="secondary">?</button>
+      <button id="btn-theme" class="secondary theme-toggle">Theme</button>
+    </div>
+  </header>
+  <div id="canvas-wrap">
+    <canvas id="c"></canvas>
+    <div id="status">Drawing heart… press A or Animate</div>
+  </div>
+</div>
+<div id="help">
+  <div class="help-box">
+    <h2>Orbit Sketch Help</h2>
+    <p>Draw a closed path, then watch it reconstructed by rotating epicycles (Fourier series).</p>
+    <ul>
+      <li><b>D</b> — Draw mode (mouse/touch to sketch)</li>
+      <li><b>A</b> — Animate mode</li>
+      <li><b>Space</b> — Pause / resume animation</li>
+      <li><b>C</b> — Clear canvas</li>
+      <li><b>R</b> — Load demo heart</li>
+      <li><b>S</b> — Save sketch (.json)</li>
+      <li><b>O</b> — Open sketch</li>
+      <li><b>T</b> — Toggle theme</li>
+      <li><b>H</b> or <b>?</b> — This help</li>
+      <li><b>↑ / ↓</b> — Harmonics ±5</li>
+      <li><b>← / →</b> — Speed ±0.2</li>
+    </ul>
+    <p style="margin-top:0.75rem;font-size:0.85rem;color:var(--muted)">Touch-friendly. Close with Escape or click outside.</p>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const statusEl = document.getElementById('status');
+const helpEl = document.getElementById('help');
+let points = [];
+let mode = 'animate'; // 'draw' | 'animate'
+let animating = true;
+let time = 0;
+let harmonics = 20;
+let speed = 1;
+let theme = localStorage.getItem('orbit-theme') || 'dark';
+document.documentElement.setAttribute('data-theme', theme);
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = rect.height + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+function heartPath(n = 200) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const t = (i / n) * Math.PI * 2;
+    const x = 16 * Math.pow(Math.sin(t), 3);
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+    pts.push({ x: x * 8, y: -y * 8 });
+  }
+  return pts;
+}
+
+function loadDemo() {
+  points = heartPath();
+  mode = 'animate';
+  time = 0;
+  animating = true;
+  statusEl.textContent = 'Demo heart • ' + harmonics + ' harmonics';
+  updateButtons();
+}
+
+function dft(pts) {
+  const N = pts.length;
+  const coeffs = [];
+  const maxK = Math.min(harmonics, Math.floor(N / 2));
+  for (let k = -maxK; k <= maxK; k++) {
+    let re = 0, im = 0;
+    for (let n = 0; n < N; n++) {
+      const phi = (2 * Math.PI * k * n) / N;
+      re += pts[n].x * Math.cos(phi) + pts[n].y * Math.sin(phi);
+      im += pts[n].y * Math.cos(phi) - pts[n].x * Math.sin(phi);
+    }
+    re /= N; im /= N;
+    const amp = Math.hypot(re, im);
+    const phase = Math.atan2(im, re);
+    coeffs.push({ k, amp, phase });
+  }
+  coeffs.sort((a, b) => b.amp - a.amp);
+  return coeffs;
+}
+
+let coeffs = [];
+function recompute() {
+  if (points.length < 3) return;
+  coeffs = dft(points);
+}
+
+function draw() {
+  const w = canvas.width / (window.devicePixelRatio || 1);
+  const h = canvas.height / (window.devicePixelRatio || 1);
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+
+  if (mode === 'draw' && points.length > 0) {
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let p of points) ctx.lineTo(p.x, p.y);
+    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent');
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(124,92,255,0.15)';
+    ctx.fill();
+  }
+
+  if (mode === 'animate' && coeffs.length) {
+    let x = 0, y = 0;
+    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent2');
+    ctx.lineWidth = 1;
+    for (let c of coeffs) {
+      const prevX = x, prevY = y;
+      const angle = time * c.k * speed + c.phase;
+      x += c.amp * Math.cos(angle);
+      y += c.amp * Math.sin(angle);
+      ctx.beginPath();
+      ctx.arc(prevX, prevY, c.amp, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(124,92,255,0.25)';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(prevX, prevY);
+      ctx.lineTo(x, y);
+      ctx.strokeStyle = 'rgba(255,107,157,0.6)';
+      ctx.stroke();
+    }
+    // trail
+    if (!window.trail) window.trail = [];
+    window.trail.push({ x, y });
+    if (window.trail.length > 800) window.trail.shift();
+    ctx.beginPath();
+    ctx.moveTo(window.trail[0].x, window.trail[0].y);
+    for (let p of window.trail) ctx.lineTo(p.x, p.y);
+    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent');
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function loop(ts) {
+  if (animating && mode === 'animate') time += 0.02;
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// Input
+let drawing = false;
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const x = (e.clientX || e.touches[0].clientX) - rect.left - rect.width / 2;
+  const y = (e.clientY || e.touches[0].clientY) - rect.top - rect.height / 2;
+  return { x, y };
+}
+canvas.addEventListener('pointerdown', e => {
+  if (mode !== 'draw') return;
+  drawing = true;
+  points = [getPos(e)];
+  window.trail = [];
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drawing) return;
+  points.push(getPos(e));
+});
+canvas.addEventListener('pointerup', () => {
+  drawing = false;
+  if (points.length > 10) {
+    recompute();
+    statusEl.textContent = points.length + ' points • ' + harmonics + ' harmonics';
+  }
+});
+canvas.addEventListener('pointerleave', () => drawing = false);
+
+// Buttons
+function updateButtons() {
+  document.getElementById('btn-draw').className = mode === 'draw' ? '' : 'secondary';
+  document.getElementById('btn-animate').className = mode === 'animate' ? '' : 'secondary';
+}
+document.getElementById('btn-draw').onclick = () => { mode = 'draw'; updateButtons(); statusEl.textContent = 'Draw a closed shape'; };
+document.getElementById('btn-animate').onclick = () => {
+  if (points.length > 2) { mode = 'animate'; recompute(); window.trail = []; time = 0; animating = true; updateButtons(); }
+};
+document.getElementById('btn-clear').onclick = () => { points = []; coeffs = []; window.trail = []; statusEl.textContent = 'Cleared'; };
+document.getElementById('btn-demo').onclick = loadDemo;
+document.getElementById('harmonics').oninput = e => { harmonics = +e.target.value; recompute(); statusEl.textContent = harmonics + ' harmonics'; };
+document.getElementById('speed').oninput = e => speed = +e.target.value;
+document.getElementById('btn-save').onclick = () => {
+  const data = { points, harmonics, name: 'Orbit Sketch' };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'orbit-sketch.json';
+  a.click();
+};
+document.getElementById('btn-open').onclick = () => document.getElementById('file-input').click();
+document.getElementById('file-input').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (data.points) {
+        points = data.points;
+        if (data.harmonics) { harmonics = data.harmonics; document.getElementById('harmonics').value = harmonics; }
+        recompute();
+        mode = 'animate';
+        window.trail = [];
+        updateButtons();
+        statusEl.textContent = 'Loaded • ' + points.length + ' points';
+      }
+    } catch (err) { statusEl.textContent = 'Invalid file'; }
+  };
+  reader.readAsText(f);
+};
+document.getElementById('btn-help').onclick = () => helpEl.classList.toggle('open');
+document.getElementById('btn-theme').onclick = toggleTheme;
+function toggleTheme() {
+  theme = theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('orbit-theme', theme);
+}
+helpEl.onclick = e => { if (e.target === helpEl) helpEl.classList.remove('open'); };
+
+// Keyboard — each key unique
+const keys = {
+  'd': () => document.getElementById('btn-draw').click(),
+  'a': () => document.getElementById('btn-animate').click(),
+  ' ': () => { if (mode === 'animate') animating = !animating; },
+  'c': () => document.getElementById('btn-clear').click(),
+  'r': () => loadDemo(),
+  's': () => document.getElementById('btn-save').click(),
+  'o': () => document.getElementById('btn-open').click(),
+  't': toggleTheme,
+  'h': () => helpEl.classList.toggle('open'),
+  '?': () => helpEl.classList.toggle('open'),
+  'escape': () => helpEl.classList.remove('open'),
+  'arrowup': () => { harmonics = Math.min(80, harmonics + 5); document.getElementById('harmonics').value = harmonics; recompute(); },
+  'arrowdown': () => { harmonics = Math.max(1, harmonics - 5); document.getElementById('harmonics').value = harmonics; recompute(); },
+  'arrowright': () => { speed = Math.min(3, speed + 0.2); document.getElementById('speed').value = speed; },
+  'arrowleft': () => { speed = Math.max(0.2, speed - 0.2); document.getElementById('speed').value = speed; }
+};
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (keys[k]) { e.preventDefault(); keys[k](); }
+});
+
+loadDemo();
+recompute();
+updateButtons();
+</script>
+</body>
+</html>

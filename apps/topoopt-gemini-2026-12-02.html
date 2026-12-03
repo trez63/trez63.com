@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Daily Build 2026-12-02 — TopoOpt — 2D Structural Topology Optimization & FEA Studio</title>
+<style>
+  :root {
+    --bg: #070a10; --panel: #0e1320; --card: #161e31; --border: #283552;
+    --text: #f8fafc; --sub: #94a3b8; --accent: #38bdf8; --accent2: #10b981;
+    --warn: #f59e0b; --danger: #f43f5e; --shadow: rgba(0,0,0,0.65);
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9; --panel: #ffffff; --card: #f8fafc; --border: #cbd5e1;
+    --text: #0f172a; --sub: #64748b; --accent: #0284c7; --accent2: #059669;
+    --warn: #d97706; --danger: #e11d48; --shadow: rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+  header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .brand { font-weight: 700; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, label.btn, select { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 11px; border-radius: 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; user-select: none; outline: none; transition: 0.15s; }
+  button:hover, label.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #041018; border-color: var(--accent); font-weight: 700; }
+  input[type="file"] { display: none; }
+  .metrics { background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; }
+  .mcard { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
+  .mtitle { color: var(--sub); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .mval { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
+  main { flex: 1; padding: 16px; max-width: 1380px; width: 100%; margin: 0 auto; display: grid; grid-template-columns: 305px 1fr; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; box-shadow: 0 4px 10px var(--shadow); display: flex; flex-direction: column; gap: 11px; }
+  .stitle { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sub); }
+  .fg { display: flex; flex-direction: column; gap: 4px; }
+  .fg label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--sub); }
+  .fg input[type="range"], .fg select { width: 100%; accent-color: var(--accent); }
+  .vis-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px; height: 470px; }
+  .vbox { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; min-height: 210px; }
+  .vhead { display: flex; justify-content: space-between; align-items: center; font-size: 0.73rem; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: 0.05em; }
+  canvas { width: 100%; flex: 1; display: block; border-radius: 5px; touch-action: none; }
+  #structCanvas { cursor: crosshair; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 99; padding: 16px; }
+  .modal-bg.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 440px; width: 100%; padding: 20px; box-shadow: 0 20px 30px var(--shadow); }
+  .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; font-size: 0.78rem; }
+  .srow { display: flex; justify-content: space-between; background: var(--card); border: 1px solid var(--border); padding: 6px 10px; border-radius: 5px; }
+  kbd { background: var(--panel); border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; font-weight: 600; }
+  @media (max-width: 920px) {
+    main { grid-template-columns: 1fr; padding: 10px; }
+    .vis-grid { grid-template-columns: 1fr; height: auto; }
+    .vbox { height: 285px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>TopoOpt — 2D Structural Topology Optimization & FEA Studio</div>
+  <div class="actions">
+    <button id="pauseBtn" class="primary">⏸ Pause</button>
+    <button id="stepBtn">⏭ Step</button>
+    <button id="saveBtn">💾 Save JSON</button>
+    <label class="btn" for="openInput">📂 Open JSON</label>
+    <input type="file" id="openInput" accept=".json">
+    <button id="themeBtn">🌓 Theme</button>
+    <button id="helpBtn">❓ Help</button>
+  </div>
+</header>
+
+<div class="metrics">
+  <div class="mcard"><div class="mtitle">Compliance (FᵀU)</div><div class="mval" id="mComp" style="color:var(--accent);">84.2 J</div></div>
+  <div class="mcard"><div class="mtitle">Volume Fraction</div><div class="mval" id="mVol" style="color:var(--accent2);">40.0%</div></div>
+  <div class="mcard"><div class="mtitle">Peak Von Mises</div><div class="mval" id="mStress" style="color:var(--warn);">1.42 MPa</div></div>
+  <div class="mcard"><div class="mtitle">SIMP Iteration</div><div class="mval" id="mIter">Step 32</div></div>
+</div>
+
+<main>
+  <section class="panel">
+    <div class="stitle">Generative FEA &amp; SIMP</div>
+    <div class="fg">
+      <label>Load Case Preset</label>
+      <select id="cfgPreset">
+        <option value="cantilever">Cantilever Tip-Load Truss</option>
+        <option value="mbb">MBB Half-Span Arch Bridge</option>
+        <option value="bridge">Two-Tier Deck Arch Bridge</option>
+        <option value="crane">Jib Crane Overhang Bracket</option>
+      </select>
+    </div>
+    <div class="fg"><label>Target Mass Fraction: <span id="vVol">40</span>%</label><input id="inVol" type="range" min="22" max="65" step="1" value="40"></div>
+    <div class="fg"><label>SIMP Penalty (p): <span id="vPen">3.0</span></label><input id="inPen" type="range" min="1.5" max="4.5" step="0.5" value="3.0"></div>
+    <div class="fg"><label>Filter Radius (r_min): <span id="vRad">1.6</span> px</label><input id="inRad" type="range" min="1.1" max="2.8" step="0.1" value="1.6"></div>
+    <div class="fg">
+      <label>Field Visualization</label>
+      <select id="cfgView">
+        <option value="density">Material Density ρ(x, y)</option>
+        <option value="stress">Von Mises Stress σ_vM</option>
+        <option value="energy">Strain Energy Density</option>
+      </select>
+    </div>
+    <div class="fg">
+      <label>Touch / Mouse Tool</label>
+      <select id="cfgTool">
+        <option value="force">Drag to Place / Aim Force Vector</option>
+        <option value="void">Carve Cutout Hole (Void)</option>
+        <option value="solid">Lock Solid Flange (Preserve)</option>
+        <option value="erase">Restore Designable Domain</option>
+      </select>
+    </div>
+    <p style="font-size:0.74rem; color:var(--sub); line-height:1.45;">
+      <strong>Touch or drag</strong> on the structure to reposition or aim external loads, or sculpt cutouts and solid mounting zones while Q4 FEA morphs load paths live.
+    </p>
+  </section>
+
+  <section class="panel">
+    <div class="vis-grid">
+      <div class="vbox">
+        <div class="vhead"><span>2D Topology &amp; Stress Field</span><span id="viewTag">DENSITY</span></div>
+        <canvas id="structCanvas"></canvas>
+      </div>
+      <div class="vbox">
+        <div class="vhead"><span>Compliance C(t) Convergence</span><span id="meshTag">MESH: OFF</span></div>
+        <canvas id="chartCanvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="helpModal">
+  <div class="modal">
+    <h3>TopoOpt SIMP Studio &amp; Shortcuts</h3>
+    <p style="font-size:0.84rem; color:var(--sub); line-height:1.45;">Solves 2D plane-stress Q4 Finite Element elasticity KU = F via Jacobi-preconditioned Conjugate Gradient and evolves optimal load-bearing topology via SIMP Optimality Criteria.</p>
+    <div class="sgrid">
+      <div class="srow"><span>Pause / Resume</span> <kbd>Space</kbd></div>
+      <div class="srow"><span>Single SIMP Step</span> <kbd>N</kbd></div>
+      <div class="srow"><span>Cycle Field View</span> <kbd>D</kbd></div>
+      <div class="srow"><span>Deformed Mesh</span> <kbd>M</kbd></div>
+      <div class="srow"><span>Reset Preset</span> <kbd>R</kbd></div>
+      <div class="srow"><span>Save JSON</span> <kbd>S</kbd></div>
+      <div class="srow"><span>Open JSON</span> <kbd>O</kbd></div>
+      <div class="srow"><span>Toggle Theme</span> <kbd>T</kbd></div>
+      <div class="srow"><span>Close Help</span> <kbd>Esc</kbd></div>
+    </div>
+    <button id="closeHelp" class="primary" style="width:100%; justify-content:center;">Got it</button>
+  </div>
+</div>
+
+<script>
+const NX = 56, NY = 28, NEL = NX * NY, NNX = NX + 1, NNY = NY + 1, NN = NNX * NNY, NDOF = NN * 2;
+let cfg = { preset: 'cantilever', vol: 0.40, pen: 3.0, rad: 1.6, view: 'density', tool: 'force', playing: true, showMesh: false };
+
+let rho = new Float32Array(NEL), dc = new Float32Array(NEL), dcf = new Float32Array(NEL), vmStress = new Float32Array(NEL), strainE = new Float32Array(NEL);
+let passive = new Uint8Array(NEL), fixed = new Uint8Array(NDOF), F = new Float64Array(NDOF), U = new Float64Array(NDOF);
+let edof = new Int32Array(NEL * 8), loads = [], history = [], iterCount = 0;
+
+// Exact 8x8 Q4 plane-stress unit stiffness matrix k0 (E=1, nu=0.3) via 2x2 Gauss quadrature
+const k0 = Array.from({ length: 8 }, () => new Float64Array(8));
+(() => {
+  const nu = 0.3, c = 1 / (1 - nu * nu), D = [[c, c * nu, 0], [c * nu, c, 0], [0, 0, c * (1 - nu) * 0.5]];
+  const gp = [-1 / Math.sqrt(3), 1 / Math.sqrt(3)], sx = [-1, 1, 1, -1], sy = [-1, -1, 1, 1];
+  for (const xi of gp) for (const eta of gp) {
+    const B = Array.from({ length: 3 }, () => new Float64Array(8));
+    for (let i = 0; i < 4; i++) {
+      const dNx = 0.25 * sx[i] * (1 + sy[i] * eta), dNy = 0.25 * sy[i] * (1 + sx[i] * xi);
+      B[0][i * 2] = dNx; B[1][i * 2 + 1] = dNy; B[2][i * 2] = dNy; B[2][i * 2 + 1] = dNx;
+    }
+    for (let r = 0; r < 8; r++) for (let col = 0; col < 8; col++)
+      for (let m = 0; m < 3; m++) for (let n = 0; n < 3; n++) k0[r][col] += B[m][r] * D[m][n] * B[n][col];
+  }
+  for (let ex = 0; ex < NX; ex++) for (let ey = 0; ey < NY; ey++) {
+    const e = ey * NX + ex, n0 = ey * NNX + ex, n1 = n0 + 1, n2 = n1 + NNX, n3 = n0 + NNX, ns = [n0, n1, n2, n3];
+    for (let i = 0; i < 4; i++) { edof[e * 8 + i * 2] = ns[i] * 2; edof[e * 8 + i * 2 + 1] = ns[i] * 2 + 1; }
+  }
+})();
+
+let filtIdx = [], filtW = [], filtWsum = new Float32Array(NEL);
+function buildFilter() {
+  filtIdx = new Array(NEL); filtW = new Array(NEL);
+  const rMax = Math.ceil(cfg.rad);
+  for (let ey = 0; ey < NY; ey++) for (let ex = 0; ex < NX; ex++) {
+    const e = ey * NX + ex, idx = [], wts = []; let sum = 0;
+    for (let dy = -rMax; dy <= rMax; dy++) for (let dx = -rMax; dx <= rMax; dx++) {
+      const nx = ex + dx, ny = ey + dy;
+      if (nx < 0 || nx >= NX || ny < 0 || ny >= NY) continue;
+      const w = cfg.rad - Math.hypot(dx, dy);
+      if (w > 0) { idx.push(ny * NX + nx); wts.push(w); sum += w; }
+    }
+    filtIdx[e] = idx; filtW[e] = wts; filtWsum[e] = sum;
+  }
+}
+
+function rebuildForces() {
+  F.fill(0);
+  for (const ld of loads) {
+    const dof = (ld.ny * NNX + ld.nx) * 2;
+    if (!fixed[dof]) F[dof] += ld.fx;
+    if (!fixed[dof + 1]) F[dof + 1] += ld.fy;
+  }
+}
+
+function loadPreset(name) {
+  cfg.preset = name; fixed.fill(0); passive.fill(0); U.fill(0); history = []; iterCount = 0; loads = [];
+  if (name === 'cantilever') {
+    for (let ny = 0; ny < NNY; ny++) { fixed[ny * NNX * 2] = 1; fixed[ny * NNX * 2 + 1] = 1; }
+    loads.push({ nx: NX, ny: NY >> 1, fx: 0, fy: 1.0 });
+  } else if (name === 'mbb') {
+    for (let ny = 0; ny < NNY; ny++) fixed[ny * NNX * 2] = 1;
+    fixed[(NY * NNX + NX) * 2 + 1] = 1;
+    loads.push({ nx: 0, ny: 0, fx: 0, fy: 1.0 });
+  } else if (name === 'bridge') {
+    fixed[(NY * NNX) * 2] = 1; fixed[(NY * NNX) * 2 + 1] = 1;
+    fixed[(NY * NNX + NX) * 2] = 1; fixed[(NY * NNX + NX) * 2 + 1] = 1;
+    const deckY = Math.floor(NY * 0.45);
+    for (let ex = 0; ex < NX; ex++) passive[deckY * NX + ex] = 1;
+    for (let nx = 8; nx <= NX - 8; nx += 8) loads.push({ nx, ny: deckY, fx: 0, fy: 0.32 });
+  } else if (name === 'crane') {
+    for (let ny = Math.floor(NY * 0.45); ny < NNY; ny++) { fixed[ny * NNX * 2] = 1; fixed[ny * NNX * 2 + 1] = 1; }
+    for (let ey = 0; ey < Math.floor(NY * 0.42); ey++) for (let ex = Math.floor(NX * 0.42); ex < NX; ex++) passive[ey * NX + ex] = 2;
+    loads.push({ nx: NX, ny: Math.floor(NY * 0.45), fx: 0, fy: 1.0 });
+  }
+  for (let e = 0; e < NEL; e++) rho[e] = passive[e] === 1 ? 1.0 : passive[e] === 2 ? 0.001 : cfg.vol;
+  rebuildForces(); buildFilter();
+  for (let s = 0; s < 32; s++) stepSIMP(80);
+  syncUI();
+}
+
+const E_elem = new Float64Array(NEL), diagK = new Float64Array(NDOF);
+const rVec = new Float64Array(NDOF), zVec = new Float64Array(NDOF), pVec = new Float64Array(NDOF), KpVec = new Float64Array(NDOF);
+
+function applyK(vecIn, vecOut) {
+  vecOut.fill(0);
+  for (let e = 0; e < NEL; e++) {
+    const Ee = E_elem[e], off = e * 8;
+    for (let i = 0; i < 8; i++) {
+      const gi = edof[off + i]; if (fixed[gi]) continue;
+      let sum = 0; const row = k0[i];
+      for (let j = 0; j < 8; j++) sum += row[j] * vecIn[edof[off + j]];
+      vecOut[gi] += Ee * sum;
+    }
+  }
+}
+
+function stepSIMP(maxCg = 64) {
+  const p = cfg.pen, Emin = 1e-4;
+  diagK.fill(0);
+  for (let e = 0; e < NEL; e++) {
+    const Ee = Emin + Math.pow(rho[e], p) * (1.0 - Emin);
+    E_elem[e] = Ee; const off = e * 8;
+    for (let i = 0; i < 8; i++) diagK[edof[off + i]] += Ee * k0[i][i];
+  }
+  applyK(U, KpVec);
+  let rz = 0;
+  for (let i = 0; i < NDOF; i++) {
+    if (fixed[i]) { U[i] = 0; rVec[i] = 0; zVec[i] = 0; pVec[i] = 0; continue; }
+    rVec[i] = F[i] - KpVec[i]; zVec[i] = rVec[i] / Math.max(1e-9, diagK[i]); pVec[i] = zVec[i]; rz += rVec[i] * zVec[i];
+  }
+  for (let cg = 0; cg < maxCg && rz > 1e-9; cg++) {
+    applyK(pVec, KpVec);
+    let pKp = 0;
+    for (let i = 0; i < NDOF; i++) if (!fixed[i]) pKp += pVec[i] * KpVec[i];
+    if (pKp <= 1e-14) break;
+    const alpha = rz / pKp;
+    let rzNew = 0;
+    for (let i = 0; i < NDOF; i++) {
+      if (fixed[i]) continue;
+      U[i] += alpha * pVec[i]; rVec[i] -= alpha * KpVec[i];
+      zVec[i] = rVec[i] / Math.max(1e-9, diagK[i]); rzNew += rVec[i] * zVec[i];
+    }
+    const beta = rzNew / Math.max(1e-16, rz);
+    for (let i = 0; i < NDOF; i++) if (!fixed[i]) pVec[i] = zVec[i] + beta * pVec[i];
+    rz = rzNew;
+  }
+
+  let totalC = 0, maxVM = 0;
+  const ue = new Float64Array(8);
+  for (let e = 0; e < NEL; e++) {
+    const off = e * 8;
+    for (let i = 0; i < 8; i++) ue[i] = U[edof[off + i]];
+    let ce = 0;
+    for (let i = 0; i < 8; i++) { let s = 0; for (let j = 0; j < 8; j++) s += k0[i][j] * ue[j]; ce += ue[i] * s; }
+    totalC += E_elem[e] * ce;
+    strainE[e] = E_elem[e] * ce;
+    vmStress[e] = Math.sqrt(Math.max(0, ce)) * Math.pow(rho[e], 0.5);
+    if (vmStress[e] > maxVM) maxVM = vmStress[e];
+    dc[e] = -p * Math.pow(rho[e], p - 1) * (1.0 - Emin) * ce;
+  }
+
+  for (let e = 0; e < NEL; e++) {
+    const idx = filtIdx[e], wts = filtW[e]; let num = 0;
+    for (let k = 0; k < idx.length; k++) num += wts[k] * rho[idx[k]] * dc[idx[k]];
+    dcf[e] = num / (Math.max(1e-3, rho[e]) * filtWsum[e]);
+  }
+
+  let l1 = 0, l2 = 1e9, move = 0.16;
+  const rhoNew = new Float32Array(NEL);
+  while ((l2 - l1) / (l1 + l2 + 1e-12) > 1e-4) {
+    const lmid = 0.5 * (l2 + l1); let volSum = 0;
+    for (let e = 0; e < NEL; e++) {
+      if (passive[e] === 1) rhoNew[e] = 1.0;
+      else if (passive[e] === 2) rhoNew[e] = 0.001;
+      else {
+        const val = rho[e] * Math.sqrt(Math.max(0, -dcf[e]) / Math.max(1e-12, lmid));
+        rhoNew[e] = Math.max(0.001, Math.max(rho[e] - move, Math.min(1.0, Math.min(rho[e] + move, val))));
+      }
+      volSum += rhoNew[e];
+    }
+    if (volSum > cfg.vol * NEL) l1 = lmid; else l2 = lmid;
+  }
+  rho.set(rhoNew); iterCount++; history.push(totalC);
+  if (history.length > 90) history.shift();
+
+  let actualVol = 0; for (let e = 0; e < NEL; e++) actualVol += rho[e];
+  document.getElementById('mComp').innerText = `${totalC.toFixed(1)} J`;
+  document.getElementById('mVol').innerText = `${((actualVol / NEL) * 100).toFixed(1)}%`;
+  document.getElementById('mStress').innerText = `${maxVM.toFixed(2)} MPa`;
+  document.getElementById('mIter').innerText = `Step ${iterCount}`;
+}
+
+const sCanvas = document.getElementById('structCanvas'), sCtx = sCanvas.getContext('2d');
+const cCanvas = document.getElementById('chartCanvas'), cCtx = cCanvas.getContext('2d');
+
+function renderAll() {
+  const sw = sCanvas.parentElement.clientWidth, sh = sCanvas.parentElement.clientHeight - 24;
+  if (sCanvas.width !== sw || sCanvas.height !== sh) { sCanvas.width = sw; sCanvas.height = sh; }
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const cs = getComputedStyle(document.documentElement);
+  const accent = cs.getPropertyValue('--accent').trim(), accent2 = cs.getPropertyValue('--accent2').trim();
+  const warn = cs.getPropertyValue('--warn').trim(), border = cs.getPropertyValue('--border').trim();
+
+  sCtx.clearRect(0, 0, sw, sh);
+  const pad = 22, gw = sw - pad * 2, gh = sh - pad * 2, cw = gw / NX, ch = gh / NY;
+
+  let maxVal = 1e-6, maxU = 1e-6;
+  if (cfg.view === 'stress') for (let e = 0; e < NEL; e++) if (vmStress[e] > maxVal) maxVal = vmStress[e];
+  if (cfg.view === 'energy') for (let e = 0; e < NEL; e++) if (strainE[e] > maxVal) maxVal = strainE[e];
+  if (cfg.showMesh) for (let i = 0; i < NDOF; i++) if (Math.abs(U[i]) > maxU) maxU = Math.abs(U[i]);
+  const dispScale = cfg.showMesh ? (Math.min(cw, ch) * 1.4) / maxU : 0;
+
+  for (let ey = 0; ey < NY; ey++) for (let ex = 0; ex < NX; ex++) {
+    const e = ey * NX + ex, r = rho[e];
+    if (r < 0.04 && passive[e] !== 2) continue;
+    if (passive[e] === 2) sCtx.fillStyle = isDark ? 'rgba(244,63,94,0.16)' : 'rgba(225,29,72,0.12)';
+    else if (cfg.view === 'density') {
+      const g = isDark ? Math.round(28 + r * 215) : Math.round(235 - r * 205);
+      const b = isDark ? Math.round(45 + r * 205) : Math.round(245 - r * 185);
+      sCtx.fillStyle = passive[e] === 1 ? accent : `rgb(${g},${g},${b})`;
+    } else {
+      const norm = Math.min(1.0, (cfg.view === 'stress' ? vmStress[e] : strainE[e]) / maxVal);
+      sCtx.fillStyle = `hsla(${(1.0 - norm) * 210}, 90%, 52%, ${Math.max(0.18, r)})`;
+    }
+    if (cfg.showMesh) {
+      const off = e * 8;
+      const pts = [[ex, ey], [ex + 1, ey], [ex + 1, ey + 1], [ex, ey + 1]].map(([gx, gy], i) => [
+        pad + gx * cw + U[edof[off + i * 2]] * dispScale, pad + gy * ch + U[edof[off + i * 2 + 1]] * dispScale
+      ]);
+      sCtx.beginPath(); sCtx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < 4; i++) sCtx.lineTo(pts[i][0], pts[i][1]);
+      sCtx.closePath(); sCtx.fill();
+    } else sCtx.fillRect(pad + ex * cw, pad + ey * ch, cw + 0.5, ch + 0.5);
+  }
+
+  sCtx.strokeStyle = border; sCtx.lineWidth = 1; sCtx.strokeRect(pad, pad, gw, gh);
+  for (let ny = 0; ny < NNY; ny += 2) for (let nx = 0; nx < NNX; nx += 2) {
+    const dof = (ny * NNX + nx) * 2;
+    if (fixed[dof] || fixed[dof + 1]) {
+      sCtx.fillStyle = accent2; sCtx.beginPath(); sCtx.arc(pad + nx * cw, pad + ny * ch, 3.2, 0, Math.PI * 2); sCtx.fill();
+    }
+  }
+  for (const ld of loads) {
+    const x0 = pad + ld.nx * cw, y0 = pad + ld.ny * ch, len = Math.hypot(ld.fx, ld.fy) || 1;
+    sCtx.strokeStyle = warn; sCtx.fillStyle = warn; sCtx.lineWidth = 2.4;
+    sCtx.beginPath(); sCtx.moveTo(x0, y0); sCtx.lineTo(x0 + (ld.fx / len) * 24, y0 + (ld.fy / len) * 24); sCtx.stroke();
+    sCtx.beginPath(); sCtx.arc(x0, y0, 4, 0, Math.PI * 2); sCtx.fill();
+  }
+
+  document.getElementById('viewTag').innerText = cfg.view.toUpperCase();
+  document.getElementById('meshTag').innerText = cfg.showMesh ? 'MESH: DEFORMED' : 'MESH: OFF';
+
+  const cw2 = cCanvas.parentElement.clientWidth, ch2 = cCanvas.parentElement.clientHeight - 24;
+  if (cCanvas.width !== cw2 || cCanvas.height !== ch2) { cCanvas.width = cw2; cCanvas.height = ch2; }
+  cCtx.clearRect(0, 0, cw2, ch2); cCtx.strokeStyle = border; cCtx.lineWidth = 1;
+  for (let g = 1; g < 4; g++) { const gy = (ch2 / 4) * g; cCtx.beginPath(); cCtx.moveTo(0, gy); cCtx.lineTo(cw2, gy); cCtx.stroke(); }
+  if (history.length > 1) {
+    const hi = Math.max(...history), lo = Math.min(...history) * 0.92, span = Math.max(1e-4, hi - lo);
+    cCtx.strokeStyle = accent; cCtx.fillStyle = accent; cCtx.lineWidth = 2.2;
+    cCtx.beginPath();
+    history.forEach((v, i) => {
+      const px = 10 + (i / (history.length - 1)) * (cw2 - 20), py = ch2 - 14 - ((v - lo) / span) * (ch2 - 28);
+      if (i === 0) cCtx.moveTo(px, py); else cCtx.lineTo(px, py);
+    });
+    cCtx.stroke(); cCtx.lineTo(cw2 - 10, ch2 - 14); cCtx.lineTo(10, ch2 - 14); cCtx.closePath();
+    cCtx.globalAlpha = 0.18; cCtx.fill(); cCtx.globalAlpha = 1.0;
+  }
+}
+
+function loop() { if (cfg.playing && iterCount < 140) stepSIMP(); renderAll(); requestAnimationFrame(loop); }
+
+let dragging = false, dragNode = null;
+function pointerGrid(e) {
+  const r = sCanvas.getBoundingClientRect(), pad = 22;
+  const gx = Math.max(0, Math.min(NX, Math.round(((e.clientX - r.left - pad) / (r.width - pad * 2)) * NX)));
+  const gy = Math.max(0, Math.min(NY, Math.round(((e.clientY - r.top - pad) / (r.height - pad * 2)) * NY)));
+  return { gx, gy, ex: Math.min(NX - 1, gx), ey: Math.min(NY - 1, gy) };
+}
+
+function sculptDomain(ex, ey) {
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const x = ex + dx, y = ey + dy;
+    if (x < 0 || x >= NX || y < 0 || y >= NY) continue;
+    const e = y * NX + x;
+    if (cfg.tool === 'void') { passive[e] = 2; rho[e] = 0.001; }
+    else if (cfg.tool === 'solid') { passive[e] = 1; rho[e] = 1.0; }
+    else if (cfg.tool === 'erase') { passive[e] = 0; rho[e] = cfg.vol; }
+  }
+  iterCount = Math.min(iterCount, 30);
+}
+
+function reseedForNewLoad() {
+  for (let e = 0; e < NEL; e++) rho[e] = passive[e] === 1 ? 1.0 : passive[e] === 2 ? 0.001 : 0.45 * rho[e] + 0.55 * cfg.vol;
+  iterCount = 0;
+}
+
+sCanvas.addEventListener('pointerdown', e => {
+  dragging = true; const pt = pointerGrid(e);
+  if (cfg.tool === 'force') { dragNode = { nx: pt.gx, ny: pt.gy }; loads = [{ nx: pt.gx, ny: pt.gy, fx: 0, fy: 1.0 }]; rebuildForces(); reseedForNewLoad(); }
+  else sculptDomain(pt.ex, pt.ey);
+});
+window.addEventListener('pointermove', e => {
+  if (!dragging) return; const pt = pointerGrid(e);
+  if (cfg.tool === 'force' && dragNode) {
+    const dx = pt.gx - dragNode.nx, dy = pt.gy - dragNode.ny, len = Math.hypot(dx, dy);
+    loads = [{ nx: dragNode.nx, ny: dragNode.ny, fx: len > 0.5 ? dx / len : 0, fy: len > 0.5 ? dy / len : 1.0 }];
+    rebuildForces(); reseedForNewLoad();
+  } else if (cfg.tool !== 'force') sculptDomain(pt.ex, pt.ey);
+});
+window.addEventListener('pointerup', () => { dragging = false; dragNode = null; });
+
+function syncUI() {
+  document.getElementById('cfgPreset').value = cfg.preset;
+  document.getElementById('inVol').value = Math.round(cfg.vol * 100); document.getElementById('vVol').innerText = Math.round(cfg.vol * 100);
+  document.getElementById('inPen').value = cfg.pen; document.getElementById('vPen').innerText = cfg.pen.toFixed(1);
+  document.getElementById('inRad').value = cfg.rad; document.getElementById('vRad').innerText = cfg.rad.toFixed(1);
+  document.getElementById('cfgView').value = cfg.view; document.getElementById('cfgTool').value = cfg.tool;
+}
+
+document.getElementById('cfgPreset').addEventListener('change', e => loadPreset(e.target.value));
+document.getElementById('inVol').addEventListener('input', e => { cfg.vol = parseInt(e.target.value, 10) / 100; iterCount = Math.min(iterCount, 35); syncUI(); });
+document.getElementById('inPen').addEventListener('input', e => { cfg.pen = parseFloat(e.target.value); syncUI(); });
+document.getElementById('inRad').addEventListener('input', e => { cfg.rad = parseFloat(e.target.value); buildFilter(); syncUI(); });
+document.getElementById('cfgView').addEventListener('change', e => { cfg.view = e.target.value; });
+document.getElementById('cfgTool').addEventListener('change', e => { cfg.tool = e.target.value; });
+document.getElementById('pauseBtn').addEventListener('click', () => { cfg.playing = !cfg.playing; document.getElementById('pauseBtn').innerText = cfg.playing ? '⏸ Pause' : '▶ Resume'; });
+document.getElementById('stepBtn').addEventListener('click', () => stepSIMP());
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify({ cfg, loads, fixed: Array.from(fixed), passive: Array.from(passive), rho: Array.from(rho) })], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = `topoopt-${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+document.getElementById('saveBtn').addEventListener('click', exportJSON);
+document.getElementById('openInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (d.cfg && Array.isArray(d.rho) && d.rho.length === NEL) {
+        cfg = { ...cfg, ...d.cfg }; loads = d.loads || loads;
+        fixed = Uint8Array.from(d.fixed); passive = Uint8Array.from(d.passive); rho = Float32Array.from(d.rho);
+        U.fill(0); history = []; iterCount = 0; rebuildForces(); buildFilter(); stepSIMP(); syncUI();
+      }
+    } catch { alert('Invalid TopoOpt JSON file.'); }
+  };
+  rd.readAsText(f);
+});
+
+const helpModal = document.getElementById('helpModal');
+document.getElementById('helpBtn').addEventListener('click', () => helpModal.classList.add('open'));
+document.getElementById('closeHelp').addEventListener('click', () => helpModal.classList.remove('open'));
+document.getElementById('themeBtn').addEventListener('click', () => document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+const VIEWS = ['density', 'stress', 'energy'];
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') { e.preventDefault(); document.getElementById('pauseBtn').click(); }
+  else if (k === 'n') { e.preventDefault(); stepSIMP(); }
+  else if (k === 'd') { e.preventDefault(); cfg.view = VIEWS[(VIEWS.indexOf(cfg.view) + 1) % VIEWS.length]; syncUI(); }
+  else if (k === 'm') { e.preventDefault(); cfg.showMesh = !cfg.showMesh; }
+  else if (k === 'r') { e.preventDefault(); loadPreset(cfg.preset); }
+  else if (k === 's') { e.preventDefault(); exportJSON(); }
+  else if (k === 'o') { e.preventDefault(); document.getElementById('openInput').click(); }
+  else if (k === 't') { e.preventDefault(); document.getElementById('themeBtn').click(); }
+  else if (e.key === 'Escape') helpModal.classList.remove('open');
+});
+
+loadPreset('cantilever'); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

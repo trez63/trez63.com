@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Build 2026-12-02 — Prism Refraction Lab</title>
+<style>
+:root { --bg:#0d1117; --fg:#e6edf3; --panel:#161b22; --accent:#58a6ff; --border:#30363d; --btn:#21262d; --btn-h:#30363d; }
+[data-theme="light"] { --bg:#f6f8fa; --fg:#24292f; --panel:#fff; --accent:#0969da; --border:#d0d7de; --btn:#f6f8fa; --btn-h:#eaeef2; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html,body { height:100%; background:var(--bg); color:var(--fg); font:15px/1.4 system-ui,sans-serif; overflow:hidden; }
+#app { display:flex; flex-direction:column; height:100%; height:100dvh; }
+header { display:flex; align-items:center; gap:8px; padding:8px 12px; background:var(--panel); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+header h1 { font-size:1.1rem; font-weight:600; flex:1; min-width:180px; }
+button,select { background:var(--btn); color:var(--fg); border:1px solid var(--border); border-radius:6px; padding:6px 10px; cursor:pointer; font:inherit; }
+button:hover,select:hover { background:var(--btn-h); }
+button.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+#canvas-wrap { flex:1; position:relative; touch-action:none; }
+canvas { display:block; width:100%; height:100%; background:var(--bg); }
+#sidebar { position:absolute; top:8px; right:8px; background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:10px; width:220px; max-height:calc(100% - 16px); overflow:auto; font-size:0.9rem; }
+#sidebar label { display:block; margin:6px 0 2px; font-size:0.8rem; opacity:0.8; }
+#sidebar input[type=range] { width:100%; }
+#help { position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; z-index:100; padding:20px; }
+#help .box { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:20px; max-width:520px; width:100%; max-height:90vh; overflow:auto; }
+#help h2 { margin-bottom:12px; }
+#help kbd { background:var(--btn); padding:2px 6px; border-radius:4px; border:1px solid var(--border); font-family:monospace; }
+#status { position:absolute; bottom:8px; left:8px; background:var(--panel); padding:4px 8px; border-radius:4px; font-size:0.8rem; opacity:0.9; }
+@media (max-width:700px) {
+  #sidebar { position:static; width:auto; max-height:180px; margin:0; border-radius:0; border-left:none; border-right:none; }
+  #app { flex-direction:column; }
+  header h1 { font-size:1rem; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Prism Refraction Lab</h1>
+    <button id="btnTheme" title="Toggle theme (T)">☀/🌙</button>
+    <button id="btnHelp" title="Help (H or ?)">?</button>
+    <button id="btnSave">Save</button>
+    <button id="btnOpen">Open</button>
+    <input type="file" id="fileOpen" accept=".json" hidden>
+    <button id="btnReset">Reset Demo</button>
+    <select id="tool">
+      <option value="select">Select / Move</option>
+      <option value="light">Add Light</option>
+      <option value="prism">Add Prism</option>
+    </select>
+  </header>
+  <div id="canvas-wrap">
+    <canvas id="c"></canvas>
+    <div id="sidebar">
+      <label>Refractive Index (glass)</label>
+      <input type="range" id="nGlass" min="1.3" max="1.9" step="0.01" value="1.52">
+      <label>Dispersion strength</label>
+      <input type="range" id="disp" min="0" max="0.2" step="0.005" value="0.04">
+      <label>Ray intensity</label>
+      <input type="range" id="intensity" min="0.2" max="1" step="0.05" value="0.8">
+      <label>Number of spectrum rays</label>
+      <input type="range" id="numRays" min="3" max="15" step="1" value="7">
+      <button id="btnDelete" style="margin-top:10px;width:100%">Delete Selected</button>
+      <p style="margin-top:12px;font-size:0.75rem;opacity:0.7">Drag lights/prisms. White light splits into spectrum via dispersion.</p>
+    </div>
+    <div id="status">Ready · Drag to move · H for help</div>
+  </div>
+</div>
+<div id="help">
+  <div class="box">
+    <h2>Prism Refraction Lab</h2>
+    <p>Interactive optics simulator using Snell's law and wavelength-dependent refraction (dispersion).</p>
+    <ul style="margin:10px 0 10px 20px">
+      <li><kbd>H</kbd> or <kbd>?</kbd> — Toggle this help</li>
+      <li><kbd>T</kbd> — Toggle dark/light theme</li>
+      <li><kbd>1</kbd> — Select / Move tool</li>
+      <li><kbd>2</kbd> — Add Light tool</li>
+      <li><kbd>3</kbd> — Add Prism tool</li>
+      <li><kbd>Del</kbd> or <kbd>Backspace</kbd> — Delete selected</li>
+      <li><kbd>R</kbd> — Reset to demo</li>
+      <li><kbd>S</kbd> — Save scene as JSON</li>
+      <li><kbd>O</kbd> — Open scene JSON</li>
+      <li>Space — Pause/resume ray tracing (optional visual)</li>
+    </ul>
+    <p>Click empty space with a tool active to place. Drag objects. White lights emit a spectrum; colored lights stay monochromatic. Prisms are triangles with adjustable index.</p>
+    <p style="margin-top:12px;opacity:0.7">All computation is local. Works offline. Preferences saved in browser.</p>
+    <button id="btnCloseHelp" style="margin-top:16px">Close</button>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const statusEl = document.getElementById('status');
+let W, H, dpr = 1;
+function resize() {
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  const wrap = document.getElementById('canvas-wrap');
+  W = wrap.clientWidth; H = wrap.clientHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+let theme = localStorage.getItem('theme') || 'dark';
+document.documentElement.setAttribute('data-theme', theme);
+function toggleTheme() {
+  theme = theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('theme', theme);
+  draw();
+}
+document.getElementById('btnTheme').onclick = toggleTheme;
+
+let helpOpen = false;
+function toggleHelp() { helpOpen = !helpOpen; document.getElementById('help').style.display = helpOpen ? 'flex' : 'none'; }
+document.getElementById('btnHelp').onclick = toggleHelp;
+document.getElementById('btnCloseHelp').onclick = toggleHelp;
+
+let tool = 'select';
+document.getElementById('tool').onchange = e => tool = e.target.value;
+
+let nGlass = 1.52, disp = 0.04, intensity = 0.8, numRays = 7;
+['nGlass','disp','intensity','numRays'].forEach(id => {
+  const el = document.getElementById(id);
+  el.oninput = () => {
+    if (id === 'nGlass') nGlass = +el.value;
+    if (id === 'disp') disp = +el.value;
+    if (id === 'intensity') intensity = +el.value;
+    if (id === 'numRays') numRays = +el.value;
+    draw();
+  };
+});
+
+const wavelengths = [380,450,500,550,600,650,700]; // nm approx
+function nForWl(wl, base, d) {
+  // simple Cauchy-like: higher n for shorter wl
+  const t = (700 - wl) / 320;
+  return base + d * t;
+}
+function colorForWl(wl) {
+  const t = (wl - 380) / 320;
+  const r = Math.min(255, Math.max(0, 255 * (1 - Math.abs(t - 0.2)*3)));
+  const g = Math.min(255, Math.max(0, 255 * (1 - Math.abs(t - 0.5)*2.2)));
+  const b = Math.min(255, Math.max(0, 255 * (1 - Math.abs(t - 0.85)*2.5)));
+  return `rgb(${r|0},${g|0},${b|0})`;
+}
+
+let lights = [], prisms = [], selected = null, dragging = null, dragOff = {x:0,y:0};
+function loadDemo() {
+  lights = [
+    { x: 80, y: H*0.5, angle: 0, color: 'white', id: 1 }
+  ];
+  prisms = [
+    { pts: [{x:W*0.45,y:H*0.35},{x:W*0.65,y:H*0.5},{x:W*0.45,y:H*0.65}], n: 1.52, id: 1 }
+  ];
+  selected = null;
+  draw();
+}
+document.getElementById('btnReset').onclick = loadDemo;
+
+function pointInPoly(p, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].x, yi = poly[i].y, xj = poly[j].x, yj = poly[j].y;
+    if (((yi > p.y) !== (yj > p.y)) && (p.x < (xj - xi) * (p.y - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function closestEdge(p, poly) {
+  let minD = Infinity, best = null;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i+1)%poly.length];
+    const dx = b.x - a.x, dy = b.y - a.y, len2 = dx*dx + dy*dy;
+    let t = ((p.x - a.x)*dx + (p.y - a.y)*dy) / len2;
+    t = Math.max(0, Math.min(1, t));
+    const px = a.x + t*dx, py = a.y + t*dy;
+    const d = Math.hypot(p.x - px, p.y - py);
+    if (d < minD) { minD = d; best = {a,b,nx: -dy, ny: dx, mid:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}}; }
+  }
+  const len = Math.hypot(best.nx, best.ny);
+  best.nx /= len; best.ny /= len;
+  return best;
+}
+
+function traceRay(origin, dir, wl, maxBounces = 8) {
+  const segments = [];
+  let pos = {...origin}, d = {...dir};
+  const nAir = 1.0;
+  for (let bounce = 0; bounce < maxBounces; bounce++) {
+    let nearest = null, nearT = Infinity, hitPrism = null, hitEdge = null;
+    for (const pr of prisms) {
+      for (let i = 0; i < pr.pts.length; i++) {
+        const a = pr.pts[i], b = pr.pts[(i+1)%pr.pts.length];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const det = d.x * dy - d.y * dx;
+        if (Math.abs(det) < 1e-8) continue;
+        const t = ((a.x - pos.x)*dy - (a.y - pos.y)*dx) / det;
+        const u = ((a.x - pos.x)*d.y - (a.y - pos.y)*d.x) / det;
+        if (t > 0.01 && t < nearT && u >= 0 && u <= 1) {
+          nearT = t; nearest = {x: pos.x + t*d.x, y: pos.y + t*d.y};
+          hitPrism = pr; hitEdge = {a,b};
+        }
+      }
+    }
+    if (!nearest || nearT > 2000) {
+      const end = {x: pos.x + d.x*800, y: pos.y + d.y*800};
+      segments.push({from: {...pos}, to: end, wl});
+      break;
+    }
+    segments.push({from: {...pos}, to: {...nearest}, wl});
+    const nGlassNow = nForWl(wl, hitPrism.n || nGlass, disp);
+    // normal
+    const edx = hitEdge.b.x - hitEdge.a.x, edy = hitEdge.b.y - hitEdge.a.y;
+    let nx = -edy, ny = edx;
+    const nlen = Math.hypot(nx, ny); nx /= nlen; ny /= nlen;
+    // ensure normal points outward relative to prism center approx
+    const mid = {x:(hitEdge.a.x+hitEdge.b.x)/2, y:(hitEdge.a.y+hitEdge.b.y)/2};
+    const toCenter = {x: hitPrism.pts.reduce((s,p)=>s+p.x,0)/hitPrism.pts.length - mid.x,
+                      y: hitPrism.pts.reduce((s,p)=>s+p.y,0)/hitPrism.pts.length - mid.y};
+    if (nx*toCenter.x + ny*toCenter.y > 0) { nx = -nx; ny = -ny; }
+    // incident
+    const cosI = -(d.x*nx + d.y*ny);
+    const entering = cosI > 0;
+    const n1 = entering ? nAir : nGlassNow;
+    const n2 = entering ? nGlassNow : nAir;
+    const eta = n1 / n2;
+    const sinT2 = eta*eta * (1 - cosI*cosI);
+    if (sinT2 > 1) {
+      // reflect
+      const dot = d.x*nx + d.y*ny;
+      d = {x: d.x - 2*dot*nx, y: d.y - 2*dot*ny};
+    } else {
+      const cosT = Math.sqrt(1 - sinT2);
+      const sign = entering ? 1 : -1;
+      d = {
+        x: eta * d.x + (eta * cosI - sign * cosT) * nx,
+        y: eta * d.y + (eta * cosI - sign * cosT) * ny
+      };
+      const len = Math.hypot(d.x, d.y); d.x /= len; d.y /= len;
+    }
+    pos = {x: nearest.x + d.x*0.5, y: nearest.y + d.y*0.5};
+  }
+  return segments;
+}
+
+let paused = false;
+function draw() {
+  ctx.clearRect(0,0,W,H);
+  // grid subtle
+  ctx.strokeStyle = theme === 'dark' ? '#1f2937' : '#e5e7eb';
+  ctx.lineWidth = 0.5;
+  for (let x=0; x<W; x+=40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y=0; y<H; y+=40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  if (!paused) {
+    for (const L of lights) {
+      const rays = L.color === 'white' ? numRays : 1;
+      for (let i = 0; i < rays; i++) {
+        const wl = L.color === 'white' ? wavelengths[Math.floor(i * wavelengths.length / rays)] : 550;
+        const ang = L.angle + (L.color === 'white' ? (i - rays/2)*0.004 : 0);
+        const dir = {x: Math.cos(ang), y: Math.sin(ang)};
+        const segs = traceRay({x:L.x, y:L.y}, dir, wl);
+        ctx.strokeStyle = colorForWl(wl);
+        ctx.globalAlpha = intensity;
+        ctx.lineWidth = 1.5;
+        for (const s of segs) {
+          ctx.beginPath(); ctx.moveTo(s.from.x, s.from.y); ctx.lineTo(s.to.x, s.to.y); ctx.stroke();
+        }
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // prisms
+  for (const p of prisms) {
+    ctx.beginPath();
+    ctx.moveTo(p.pts[0].x, p.pts[0].y);
+    for (let i=1;i<p.pts.length;i++) ctx.lineTo(p.pts[i].x, p.pts[i].y);
+    ctx.closePath();
+    ctx.fillStyle = theme === 'dark' ? 'rgba(100,160,255,0.15)' : 'rgba(50,100,200,0.12)';
+    ctx.fill();
+    ctx.strokeStyle = selected === p ? '#58a6ff' : (theme==='dark'?'#8b949e':'#57606a');
+    ctx.lineWidth = selected === p ? 3 : 1.5;
+    ctx.stroke();
+  }
+  // lights
+  for (const L of lights) {
+    ctx.beginPath();
+    ctx.arc(L.x, L.y, 8, 0, Math.PI*2);
+    ctx.fillStyle = L.color === 'white' ? '#fff' : colorForWl(550);
+    ctx.fill();
+    ctx.strokeStyle = selected === L ? '#58a6ff' : '#888';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(L.x, L.y);
+    ctx.lineTo(L.x + Math.cos(L.angle)*30, L.y + Math.sin(L.angle)*30);
+    ctx.strokeStyle = '#f85149';
+    ctx.stroke();
+  }
+  statusEl.textContent = `Lights: ${lights.length} · Prisms: ${prisms.length} · ${paused?'Paused':'Live'} · Drag or use tools`;
+}
+
+let mouse = {x:0,y:0, down:false};
+function getPos(e) {
+  const r = canvas.getBoundingClientRect();
+  return {x: (e.clientX||e.touches?.[0]?.clientX) - r.left, y: (e.clientY||e.touches?.[0]?.clientY) - r.top};
+}
+canvas.onpointerdown = e => {
+  mouse.down = true;
+  const p = getPos(e);
+  mouse = {...p, down:true};
+  if (tool === 'light') {
+    lights.push({x:p.x, y:p.y, angle:0, color:'white', id:Date.now()});
+    selected = lights[lights.length-1];
+    draw();
+    return;
+  }
+  if (tool === 'prism') {
+    const s = 60;
+    prisms.push({pts:[{x:p.x,y:p.y-s/2},{x:p.x+s,y:p.y},{x:p.x,y:p.y+s/2}], n:nGlass, id:Date.now()});
+    selected = prisms[prisms.length-1];
+    draw();
+    return;
+  }
+  // select
+  selected = null;
+  for (const L of lights) if (Math.hypot(L.x-p.x,L.y-p.y)<15) { selected = L; dragging = L; dragOff = {x:L.x-p.x,y:L.y-p.y}; break; }
+  if (!selected) for (const pr of prisms) if (pointInPoly(p, pr.pts)) { selected = pr; dragging = pr; dragOff = {x:0,y:0}; break; }
+  draw();
+};
+canvas.onpointermove = e => {
+  if (!mouse.down || !dragging) return;
+  const p = getPos(e);
+  if (dragging.pts) {
+    const dx = p.x - mouse.x, dy = p.y - mouse.y;
+    for (const pt of dragging.pts) { pt.x += dx; pt.y += dy; }
+  } else {
+    dragging.x = p.x + dragOff.x; dragging.y = p.y + dragOff.y;
+  }
+  mouse.x = p.x; mouse.y = p.y;
+  draw();
+};
+canvas.onpointerup = () => { mouse.down = false; dragging = null; };
+canvas.onwheel = e => {
+  if (selected && selected.angle !== undefined) {
+    selected.angle += e.deltaY * 0.002;
+    draw();
+    e.preventDefault();
+  }
+};
+
+document.getElementById('btnDelete').onclick = () => {
+  if (!selected) return;
+  lights = lights.filter(l => l !== selected);
+  prisms = prisms.filter(p => p !== selected);
+  selected = null;
+  draw();
+};
+
+function saveScene() {
+  const data = {lights, prisms, nGlass, disp, intensity, numRays, theme};
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'prism-lab-scene.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+document.getElementById('btnSave').onclick = saveScene;
+document.getElementById('btnOpen').onclick = () => document.getElementById('fileOpen').click();
+document.getElementById('fileOpen').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      lights = data.lights || [];
+      prisms = data.prisms || [];
+      if (data.nGlass) { nGlass = data.nGlass; document.getElementById('nGlass').value = nGlass; }
+      if (data.disp !== undefined) { disp = data.disp; document.getElementById('disp').value = disp; }
+      if (data.intensity) { intensity = data.intensity; document.getElementById('intensity').value = intensity; }
+      if (data.numRays) { numRays = data.numRays; document.getElementById('numRays').value = numRays; }
+      draw();
+    } catch(err) { alert('Invalid scene file'); }
+  };
+  r.readAsText(f);
+  e.target.value = '';
+};
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  if (k === 'h' || k === '?') { toggleHelp(); e.preventDefault(); return; }
+  if (k === 't') { toggleTheme(); return; }
+  if (k === '1') { tool = 'select'; document.getElementById('tool').value = tool; return; }
+  if (k === '2') { tool = 'light'; document.getElementById('tool').value = tool; return; }
+  if (k === '3') { tool = 'prism'; document.getElementById('tool').value = tool; return; }
+  if (k === 'delete' || k === 'backspace') { document.getElementById('btnDelete').click(); e.preventDefault(); return; }
+  if (k === 'r') { loadDemo(); return; }
+  if (k === 's') { saveScene(); return; }
+  if (k === 'o') { document.getElementById('btnOpen').click(); return; }
+  if (k === ' ') { paused = !paused; draw(); e.preventDefault(); return; }
+});
+
+loadDemo();
+setTimeout(resize, 50);
+</script>
+</body>
+</html>

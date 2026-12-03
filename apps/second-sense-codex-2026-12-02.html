@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<!-- Second Sense | 2026-12-02 | America/Los_Angeles
+Purpose: Practice estimating short durations without watching the clock.
+Main interaction: Reproduce a chosen interval, then compare measured time and signed error across attempts.
+Visual approach: A warm cream instrument panel, black numerals, vermilion timing controls and a receipt of early and late estimates.
+Distinct from Stillpoint's focus sessions and Cuewell's presentation timing: time is hidden during the attempt, and the result teaches the user how their estimate drifts.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f1e5d2">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Daily Build 2026-12-02 — Second Sense</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#2c2522;background:#efe4d0;--cream:#faf0de;--paper:#fff8eb;--dark:#26201e;--ink:#2c2522;--muted:#69584e;--edge:#c8b7a4;--red:#ad3a2b;--pale:#f4d3c4;--green:#3a624e}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}
+button,textarea{font:inherit;color:inherit}
+button{min-height:46px;border:1px solid var(--edge);border-radius:5px;padding:9px 15px;background:var(--paper);cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.52;cursor:default}
+button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #ad3a2b;outline-offset:3px}
+[hidden]{display:none!important}
+.frame{max-width:1260px;margin:auto;padding-inline:max(28px,env(safe-area-inset-left)) max(28px,env(safe-area-inset-right))}
+header{padding-top:max(19px,env(safe-area-inset-top))}
+.mast{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #9d8777;padding-bottom:17px}
+.brand{display:flex;align-items:center;gap:10px;font-size:1.04rem;font-weight:790;letter-spacing:-.025em}
+.mark{width:28px;height:28px;border:2px solid var(--red);border-radius:50%;position:relative}
+.mark:before{content:'';position:absolute;top:4px;left:11px;width:2px;height:9px;background:var(--red);transform-origin:1px 9px;transform:rotate(34deg)}
+.mark:after{content:'';position:absolute;top:10px;left:10px;width:4px;height:4px;background:var(--red);border-radius:50%}
+.actions{display:flex;flex-wrap:wrap;gap:7px}
+.primary{background:var(--red);border-color:var(--red);color:#fff}
+#fileStatus{color:var(--red);font-size:.88rem;overflow-wrap:anywhere}
+#fileStatus:not(:empty){padding-top:7px}
+.hero{display:grid;grid-template-columns:1.8fr 1fr;gap:24px;align-items:end;padding:26px 0 23px}
+h1{font:500 clamp(2.8rem,6.1vw,5.6rem)/.94 Georgia,serif;letter-spacing:-.067em;text-wrap:balance}
+.hero p{color:var(--muted);max-width:35ch}
+main{padding-bottom:max(32px,env(safe-area-inset-bottom))}
+.board{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(320px,1fr);gap:16px;align-items:start}
+.bench,.receipt{min-width:0;border-radius:9px}
+.bench{padding:22px;background:var(--dark);color:#fff4e6}
+.bench h2{font-size:1rem}
+.targets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0 15px}
+.targets button{padding:7px 3px;text-align:center;color:#fff4e6;background:#38302c;border-color:#6f5b54}
+.targets button[aria-pressed=true]{background:#f2c9b4;color:var(--dark);border-color:#f2c9b4;font-weight:800}
+.bench button:focus-visible{outline-color:#ffbd9b}
+.dial{display:grid;place-items:center;aspect-ratio:1;width:min(100%,246px);margin:10px auto 17px;position:relative;border-radius:50%;background:repeating-conic-gradient(from -1deg,#7c6d63 0 2deg,transparent 2deg 30deg)}
+.dial:before{content:'';position:absolute;inset:8px;border-radius:50%;background:var(--dark)}
+.dial:after{content:'';position:absolute;inset:19px;border:1px solid #736056;border-radius:50%}
+.dial-face{position:relative;z-index:1;display:grid;place-items:center;text-align:center;gap:2px;width:76%}
+#dialLabel{color:#e0c8b9;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+#dialReading{font-weight:830;font-size:clamp(2rem,8vw,4.85rem);letter-spacing:-.07em;line-height:1.05;font-variant-numeric:tabular-nums}
+#dialUnit{font-size:.87rem;color:#e5cbbb}
+.bench[data-running=true] #dialReading{color:#f0a589;font-size:clamp(2rem,7vw,3.7rem)}
+.trial-actions{display:flex;flex-wrap:wrap;gap:9px;max-width:440px;margin:auto}
+#trial{flex:1;min-height:53px;font-weight:780;font-size:1.12rem;background:#f39d81;border-color:#f39d81;color:#2d201a}
+#abort{background:transparent;border-color:#887163;color:#fff4e6}
+#hint{min-height:3.1em;margin-top:10px;text-align:center;color:#e3cabc;font-size:.87rem}
+.receipt{background:var(--paper);border:1px solid var(--edge);padding:20px}
+.receipt h2,.history h2{font-size:1.28rem;letter-spacing:-.033em}
+#resultLabel{margin-top:4px;font-size:.8rem;color:var(--muted)}
+.result{font-size:clamp(2.4rem,5vw,4.7rem);font-weight:825;letter-spacing:-.07em;line-height:1.12;color:var(--red);margin:7px 0}
+#resultCopy{color:var(--muted);font-size:.9rem;min-height:2.8em}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px dashed #bca895;margin-top:15px;padding-top:14px}
+.metric{background:#f4e7d6;padding:9px;border-radius:4px;min-width:0;overflow-wrap:anywhere}
+.metric dt{font-size:.76rem;color:var(--muted)}
+.metric dd{font-size:1.04rem;font-weight:770;margin:3px 0 0;font-variant-numeric:tabular-nums}
+.metric-info{font-size:.78rem;color:var(--muted);margin-top:9px}
+.history{background:#f6e9d6;border:1px solid var(--edge);padding:17px 20px;margin-top:15px;border-radius:9px;--record-cols:minmax(62px,.37fr) minmax(76px,1fr) minmax(116px,.54fr);--record-gap:13px}
+.history-head{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
+.history-head p{font-size:.83rem;color:var(--muted)}
+.record,.axis-labels{display:grid;grid-template-columns:var(--record-cols);column-gap:var(--record-gap)}
+.record{align-items:center;row-gap:8px;min-height:39px;border-top:1px solid #d8c7b0;padding:4px 0;font-size:.85rem}
+.record b,.record span{font-variant-numeric:tabular-nums}
+.track{position:relative;height:16px;background:#ecddc8;border-radius:3px;min-width:0}
+.track:after{content:'';position:absolute;left:50%;top:0;bottom:0;border-left:1px solid #6b5b4b}
+.bar{position:absolute;top:4px;bottom:4px;border-radius:2px;background:var(--red)}
+.bar.early{background:var(--green)}
+.record .delta{text-align:right}
+.axis-labels{color:var(--muted);font-size:.72rem;margin:11px 0 4px}
+.axis-labels>div{grid-column:2;display:grid;grid-template-columns:1fr auto 1fr}
+.axis-labels span:last-child{text-align:right}
+#empty{padding:10px 0;color:var(--muted);font-size:.9rem}
+footer{border-top:1px solid #b7a48f;margin-top:20px;padding-top:11px;color:var(--muted);font-size:.78rem}
+dialog{width:min(490px,calc(100% - 28px));max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:auto;padding:23px;border:1px solid var(--edge);border-radius:11px;background:var(--paper);color:var(--ink);box-shadow:0 15px 65px #24201d55}
+dialog::backdrop{background:#2519129c}
+dialog p,dialog ol{margin-top:9px;overflow-wrap:anywhere}
+dialog li+li{margin-top:6px}
+dialog .actions{margin-top:14px}
+summary{display:block;min-height:44px;padding-block:10px;cursor:pointer;text-decoration:underline}
+textarea{width:100%;min-height:130px;font-size:16px;border:1px solid var(--edge);border-radius:5px;padding:8px;background:#fff}
+@media(hover:hover){button:enabled:hover{filter:brightness(.94)}.bench button:enabled:hover{filter:brightness(1.13)}}
+@media(max-width:740px){.frame{padding-inline:max(15px,env(safe-area-inset-left)) max(15px,env(safe-area-inset-right))}.hero{grid-template-columns:1fr;gap:11px;padding-block:20px}.hero p{max-width:none}.board{grid-template-columns:1fr;gap:12px}.bench,.receipt,.history{padding:15px}.dial{width:min(100%,182px);margin-block:6px 11px}.history{margin-top:12px}}
+@media(max-width:370px){.mast .actions{width:100%}.mast .actions button:last-child{margin-left:auto}.metrics{gap:4px}.metric{padding:6px}.history{--record-cols:minmax(55px,.4fr) minmax(54px,1fr) minmax(99px,.6fr);--record-gap:7px}.record{font-size:.78rem}.axis-labels{font-size:.65rem}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="frame">
+<div class="mast"><div class="brand"><span class="mark" aria-hidden="true"></span>Second Sense</div>
+<nav class="actions" aria-label="Session files"><button id="open" type="button">Open</button><button id="save" class="primary" type="button">Save</button><button id="help" type="button">Guide</button></nav>
+<input id="file" type="file" accept=".json,application/json" hidden></div>
+<p id="fileStatus" role="status"></p>
+<div class="hero"><h1>How long is now?</h1><p>Pick a duration, start the hidden clock, and stop when you think the time is up.</p></div>
+</header>
+<main class="frame">
+<div class="board">
+<section class="bench" id="bench" aria-labelledby="targetHeading">
+<h2 id="targetHeading">Choose a target</h2>
+<div class="targets" id="targets" role="group" aria-label="Target duration"></div>
+<div class="dial" aria-hidden="true"><div class="dial-face"><span id="dialLabel">Target</span><strong id="dialReading"></strong><span id="dialUnit">seconds</span></div></div>
+<div class="trial-actions"><button id="trial" type="button">Start</button><button id="abort" type="button" hidden>Cancel</button></div>
+<p id="hint" role="status">The clock stays hidden until you stop.</p>
+</section>
+<section class="receipt" aria-labelledby="resultHeading">
+<h2 id="resultHeading">Your last estimate</h2><p id="resultLabel">Complete an attempt to see it here.</p>
+<p class="result" id="resultValue">—</p><p id="resultCopy" role="status"></p>
+<dl class="metrics"><div class="metric"><dt>Typical error</dt><dd id="typical"></dd></div><div class="metric"><dt>Average bias</dt><dd id="bias"></dd></div><div class="metric"><dt>Closest</dt><dd id="best"></dd></div></dl>
+<p class="metric-info" id="metricInfo"></p>
+</section>
+</div>
+<section class="history" aria-labelledby="historyHeading">
+<div class="history-head"><div><h2 id="historyHeading">Recent attempts</h2><p id="historyInfo">Early or late relative to your target.</p></div><button id="clear" type="button">Clear history</button></div>
+<div id="graph" hidden><div class="axis-labels" aria-hidden="true"><div><span>Early</span><span>Target</span><span>Late</span></div></div><div id="records"></div><p class="metric-info">Bars stop at an error of 100% of the target. Labels show the measured times.</p></div>
+<p id="empty">Your first attempt will appear here.</p>
+</section>
+<footer>Times are measured by this browser. Input and device latency can affect small differences. Keep the page visible during an attempt.</footer>
+<noscript>Enable JavaScript to time an attempt.</noscript>
+</main>
+<dialog id="guideDialog" aria-labelledby="guideTitle"><h2 id="guideTitle">Practice a duration</h2><ol><li>Choose a target. Tap Start, then Stop when you think the target duration has elapsed.</li><li>Compare your last estimate with the target. Typical error is the median distance from the target. Bias is your average signed error.</li><li>Practice a few times before comparing targets. Save keeps the last 60 attempts and your selected target. Open restores them.</li></ol><p>Use Tab to move between controls and Enter or Space to activate them. There are no custom shortcuts.</p><div class="actions"><button data-close type="button" class="primary">Back to practice</button></div></dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle"><h2 id="confirmTitle"></h2><p id="confirmCopy"></p><div class="actions"><button id="keep" class="primary" type="button" autofocus>Keep current session</button><button id="replace" type="button"></button></div></dialog>
+<dialog id="fileDialog" aria-labelledby="fileTitle"><h2 id="fileTitle">Save your practice</h2><p id="fileInfo" role="status"></p><div class="actions"><button id="share" type="button">Share or save to Files</button><button id="again" type="button">Download again</button></div><details><summary>Complete file text</summary><label for="fileText">Copy this text into a JSON file</label><textarea id="fileText" readonly spellcheck="false"></textarea><button id="selectText" type="button">Select text</button></details><div class="actions"><button data-close type="button" class="primary">Done</button></div></dialog>
+<script>
+(() => {
+'use strict';
+
+const TARGETS = Object.freeze([3000, 5000, 8000, 13000, 21000]);
+const LIMIT = 60;
+const MAX_FILE_BYTES = 16384;
+
+function makeDefault() {
+return {target: 5000, trials: []};
+}
+
+function exactKeys(value, keys) {
+return value !== null && typeof value === 'object' && !Array.isArray(value)
+&& Object.keys(value).length === keys.length
+&& keys.every(key => Object.hasOwn(value, key));
+}
+
+function validateElapsed(value) {
+if (!Number.isInteger(value) || value < 250 || value > 120000) {
+throw new Error('Each measured time must be between 0.25 and 120 seconds.');
+}
+return value;
+}
+
+function validateState(raw) {
+if (!exactKeys(raw, ['target', 'trials']) || !TARGETS.includes(raw.target)) {
+throw new Error('The file does not contain a valid Second Sense target.');
+}
+if (!Array.isArray(raw.trials) || raw.trials.length > LIMIT) {
+throw new Error('The file must contain a list of at most 60 trials.');
+}
+const trials = Array.from(raw.trials, trial => {
+if (!exactKeys(trial, ['target', 'elapsed']) || !TARGETS.includes(trial.target)) {
+throw new Error('Each trial needs a supported target and a measured time.');
+}
+return {target: trial.target, elapsed: validateElapsed(trial.elapsed)};
+});
+return {target: raw.target, trials};
+}
+
+function serializeSession(state) {
+return JSON.stringify({app: 'second-sense', version: 1, workspace: validateState(state)}, null, 2);
+}
+
+function readSession(text) {
+if (typeof text !== 'string' || text.length > MAX_FILE_BYTES
+|| new TextEncoder().encode(text).byteLength > MAX_FILE_BYTES) {
+throw new Error('Choose a Second Sense file of 16 KB or less.');
+}
+let data;
+try {
+data = JSON.parse(text.replace(/^\uFEFF/, ''));
+} catch {
+throw new Error('This file does not contain valid JSON.');
+}
+if (!exactKeys(data, ['app', 'version', 'workspace']) || data.app !== 'second-sense') {
+throw new Error('This file is not a Second Sense session.');
+}
+if (data.version !== 1) throw new Error('This session version is not supported.');
+return validateState(data.workspace);
+}
+
+function summarize(trials, target) {
+const deviations = trials.filter(trial => trial.target === target)
+.map(trial => trial.elapsed - target);
+const count = deviations.length;
+if (!count) return {count: 0, meanBias: null, medianError: null, best: null};
+const absolute = deviations.map(value => Math.abs(value)).sort((a, b) => a - b);
+const middle = Math.floor(count / 2);
+const medianError = count % 2 ? absolute[middle] : (absolute[middle - 1] + absolute[middle]) / 2;
+const meanBias = deviations.reduce((sum, value) => sum + value, 0) / count;
+return {count, meanBias, medianError, best: absolute[0]};
+}
+
+function record(state, elapsed) {
+const next = validateState(state);
+next.trials.push({target: next.target, elapsed: validateElapsed(elapsed)});
+if (next.trials.length > LIMIT) next.trials.shift();
+return next;
+}
+
+
+
+const get = id => document.getElementById(id);
+const formatter = new Intl.NumberFormat('en', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const seconds = milliseconds => formatter.format(milliseconds / 1000) + ' s';
+const errorSize = milliseconds => milliseconds > 0 && milliseconds < 5 ? '<0.01 s' : seconds(milliseconds);
+const signed = error => error === 0 ? 'On target' : errorSize(Math.abs(error)) + (error < 0 ? ' early' : ' late');
+
+let state = makeDefault();
+let started = null;
+let timer = 0;
+let reading = false;
+const hint = message => { get('hint').textContent = message; };
+
+get('targets').innerHTML = TARGETS.map(target =>
+'<button type="button" data-target="' + target + '" aria-label="' + target / 1000 + ' seconds">' + target / 1000 + ' s</button>').join('');
+
+function paintControls() {
+const running = started !== null;
+get('bench').dataset.running = running;
+get('dialLabel').textContent = running ? 'Clock hidden' : 'Target';
+get('dialReading').textContent = running ? 'Wait' : state.target / 1000;
+get('dialUnit').textContent = running ? 'Stop when it feels right' : 'seconds';
+get('trial').textContent = running ? 'Stop' : 'Start';
+get('trial').disabled = reading;
+get('abort').hidden = !running;
+for (const button of get('targets').children) {
+button.disabled = running || reading;
+button.setAttribute('aria-pressed', Number(button.dataset.target) === state.target);
+}
+for (const id of ['open', 'save', 'help']) get(id).disabled = running || reading;
+get('clear').disabled = running || reading || !state.trials.length;
+}
+
+function paintScores() {
+const played = state.trials.filter(trial => trial.target === state.target);
+const last = played.at(-1);
+const stats = summarize(state.trials, state.target);
+get('resultLabel').textContent = state.target / 1000 + '-second target';
+get('resultValue').textContent = last ? seconds(last.elapsed) : '—';
+get('resultCopy').textContent = last ?
+'You stopped ' + (last.elapsed === last.target ? 'on target.' : signed(last.elapsed - last.target) + '.') :
+'Complete an attempt at this target to see the measured time.';
+get('typical').textContent = stats.count ? errorSize(stats.medianError) : '—';
+get('bias').textContent = stats.count ? signed(stats.meanBias) : '—';
+get('best').textContent = stats.count ? errorSize(stats.best) : '—';
+get('metricInfo').textContent = stats.count ?
+stats.count + (stats.count === 1 ? ' attempt' : ' attempts') + ' at this target. Typical error is the median absolute error.' :
+'Statistics are calculated separately for each target.';
+get('empty').hidden = state.trials.length > 0;
+get('graph').hidden = !state.trials.length;
+get('historyInfo').textContent = state.trials.length ?
+'Showing ' + Math.min(12, state.trials.length) + ' of ' + state.trials.length + ' stored attempts, newest first.' :
+'Early or late relative to your target.';
+get('records').innerHTML = state.trials.slice(-12).reverse().map(trial => {
+const error = trial.elapsed - trial.target;
+const width = Math.min(50, Math.abs(error) / trial.target * 50);
+const position = error < 0 ? 50 - width : 50;
+const mark = width > 0 ?
+'<i class="bar' + (error < 0 ? ' early' : '') + '" style="left:' + position + '%;width:' + width + '%"></i>' : '';
+return '<div class="record"><b>' + trial.target / 1000 + ' s target</b>' +
+'<span class="track" aria-hidden="true">' + mark + '</span><span class="delta">' +
+seconds(trial.elapsed) + '<br>' + signed(error).replace('<', '&lt;') + '</span></div>';
+}).join('');
+paintControls();
+}
+
+function finishTimer() {
+started = null;
+clearTimeout(timer);
+timer = 0;
+}
+function cancelAttempt(message) {
+if (started === null) return;
+const moveFocus = document.activeElement === get('abort');
+finishTimer();
+paintControls();
+hint(message);
+if (moveFocus) get('trial').focus();
+}
+get('trial').addEventListener('click', () => {
+const now = performance.now();
+if (reading || document.hidden || document.querySelector('dialog[open]')) return;
+if (started === null) {
+started = now;
+timer = setTimeout(() => cancelAttempt('The attempt timed out after two minutes.'), 120000);
+paintControls();
+hint('Timing. Stop when you think ' + state.target / 1000 + ' seconds have passed.');
+return;
+}
+const elapsed = Math.round(now - started);
+finishTimer();
+if (elapsed < 250 || elapsed > 120000) {
+paintControls();
+hint(elapsed < 250 ? 'That was under a quarter second. Start a new attempt.' :
+'The attempt timed out after two minutes.');
+return;
+}
+state = record(state, elapsed);
+paintScores();
+hint('Attempt recorded. Start whenever you are ready.');
+});
+get('trial').addEventListener('keydown', event => {
+if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
+});
+get('abort').addEventListener('click', () => cancelAttempt('Attempt canceled. Your history is unchanged.'));
+document.addEventListener('visibilitychange', () => {
+if (document.hidden) cancelAttempt('Attempt canceled because the page was hidden.');
+});
+window.addEventListener('pagehide', () => cancelAttempt('Attempt canceled when you left the page.'));
+get('targets').addEventListener('click', event => {
+const button = event.target.closest('[data-target]');
+if (!button || started !== null || reading) return;
+state.target = Number(button.dataset.target);
+paintScores();
+hint('The clock stays hidden until you stop.');
+});
+const origins = new Map();
+function show(id, origin) {
+const dialog = get(id);
+if (dialog.open) return;
+origins.set(id, origin);
+dialog.showModal();
+}
+paintScores();
+
+
+
+let baseline = serializeSession(state);
+let pending = null;
+let prepared = null;
+
+const fileStatus = text => { get('fileStatus').textContent = text; };
+for (const dialog of document.querySelectorAll('dialog')) {
+dialog.addEventListener('close', () => {
+if (dialog.open) return;
+if (dialog.id === 'fileDialog') {
+prepared = null;
+get('fileText').value = '';
+}
+const origin = origins.get(dialog.id);
+if (!document.querySelector('dialog[open]')) {
+if (origin?.isConnected && !origin.disabled) origin.focus();
+else get('trial').focus();
+}
+});
+}
+for (const button of document.querySelectorAll('[data-close]')) {
+button.addEventListener('click', () => button.closest('dialog').close());
+}
+get('help').addEventListener('click', event => show('guideDialog', event.currentTarget));
+
+function loadSession(next) {
+state = next;
+baseline = serializeSession(state);
+paintScores();
+hint('Session opened. Start whenever you are ready.');
+fileStatus('Session opened. Target and attempts were restored.');
+}
+function confirmChange(kind, next, origin) {
+pending = {kind, next};
+const clearing = kind === 'clear';
+get('confirmTitle').textContent = clearing ? 'Clear practice history?' : 'Replace this session?';
+get('confirmCopy').textContent = clearing ?
+'This clears all attempts in this tab. Save a copy first if you want to keep them.' :
+'This session has changes. Keep it to save a copy first, or replace it with the file you selected.';
+get('replace').textContent = clearing ? 'Clear history' : 'Replace';
+show('confirmDialog', origin);
+}
+function keepSession() {
+pending = null;
+fileStatus('Current session kept.');
+}
+get('clear').addEventListener('click', event => {
+if (state.trials.length && started === null) confirmChange('clear', null, event.currentTarget);
+});
+get('confirmDialog').addEventListener('cancel', keepSession);
+get('keep').addEventListener('click', () => {
+keepSession();
+get('confirmDialog').close();
+});
+get('replace').addEventListener('click', () => {
+const change = pending;
+pending = null;
+get('confirmDialog').close();
+if (!change) return;
+if (change.kind === 'clear') {
+state = {target: state.target, trials: []};
+paintScores();
+hint('History cleared. Ready for a fresh attempt.');
+} else {
+loadSession(change.next);
+}
+});
+
+get('open').addEventListener('click', () => {
+if (reading || started !== null) return;
+fileStatus('');
+get('file').value = '';
+try { get('file').click(); } catch { fileStatus('The file picker could not open.'); }
+});
+get('file').addEventListener('cancel', () => fileStatus('Open canceled. Your session is unchanged.'));
+function localText(file) {
+if (typeof file.text === 'function') return file.text();
+return new Promise((resolve, reject) => {
+const reader = new FileReader();
+reader.onload = () => resolve(reader.result);
+reader.onerror = reader.onabort = () => reject(new Error('The file could not be read.'));
+reader.readAsText(file);
+});
+}
+get('file').addEventListener('change', async () => {
+const file = get('file').files?.[0];
+if (!file || reading || started !== null) return;
+reading = true;
+paintControls();
+try {
+if (file.size > MAX_FILE_BYTES) throw new Error('Choose a Second Sense JSON file of 16 KB or less.');
+const next = readSession(await localText(file));
+if (document.querySelector('dialog[open]')) throw new Error('Close the current dialog and try again.');
+if (serializeSession(state) === baseline) loadSession(next);
+else confirmChange('open', next, get('open'));
+} catch (error) {
+fileStatus(error.message + ' Your session is unchanged.');
+} finally {
+get('file').value = '';
+reading = false;
+paintControls();
+if (!document.querySelector('dialog[open]')) get('open').focus();
+}
+});
+
+function download() {
+if (!prepared) return;
+const link = document.createElement('a');
+let url;
+try {
+try { if (prepared.blob) url = URL.createObjectURL(prepared.blob); } catch {}
+link.href = url || 'data:application/json;charset=utf-8,' + encodeURIComponent(prepared.text);
+link.download = 'second-sense.json';
+document.body.append(link);
+link.click();
+get('fileInfo').textContent = 'Download requested: second-sense.json.';
+} catch {
+get('fileInfo').textContent = 'Download unavailable. Copy the complete file text below.';
+} finally {
+link.remove();
+if (url) setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+}
+get('save').addEventListener('click', event => {
+if (reading || started !== null) return;
+const text = serializeSession(state);
+prepared = {text, blob: null, file: null};
+try {
+prepared.blob = new Blob([text], {type: 'application/json'});
+const file = new File([prepared.blob], 'second-sense.json', {type: 'application/json'});
+if (navigator.share && navigator.canShare?.({files: [file]})) prepared.file = file;
+} catch {}
+get('fileText').value = text;
+get('share').hidden = !prepared.file;
+download();
+show('fileDialog', event.currentTarget);
+});
+get('again').addEventListener('click', download);
+get('selectText').addEventListener('click', () => {
+get('fileText').focus();
+get('fileText').select();
+});
+get('share').addEventListener('click', async () => {
+const item = prepared;
+if (!item?.file) return;
+try {
+await navigator.share({files: [item.file]});
+if (item === prepared) get('fileInfo').textContent = 'Share sheet completed.';
+} catch (error) {
+if (item === prepared) get('fileInfo').textContent = error.name === 'AbortError' ?
+'Sharing canceled.' : 'Try Download again or copy the complete file text.';
+}
+});
+
+
+})();
+</script>
+</body>
+</html>

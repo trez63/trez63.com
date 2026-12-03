@@ -1,0 +1,412 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Daily Build 2026-12-02 — Valence</title>
+<style>
+:root{--bg:#f5f2ea;--panel:#fffdf7;--ink:#1d1a16;--mute:#6e675d;--line:#d9d2c4;--accent:#2f6fde;--err:#b3261e;--sel:#2f6fde33}
+:root[data-theme="dark"]{--bg:#15171b;--panel:#1d2026;--ink:#ebe7df;--mute:#9a958c;--line:#30343c;--accent:#7aa2ff;--err:#ff8a80;--sel:#7aa2ff33}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+h1{font-size:22px;font-weight:700;margin:0;letter-spacing:.03em}
+.sub{color:var(--mute);font-size:14px;margin-right:auto}
+button{min-height:44px;min-width:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;font-size:15px;cursor:pointer;touch-action:manipulation}
+button:hover,button:focus-visible{border-color:var(--accent);outline:none}
+main{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;padding:16px;max-width:1440px;margin:0 auto}
+@media (max-width:760px){main{grid-template-columns:minmax(0,1fr);padding:12px}}
+.editor{display:flex;flex-direction:column;gap:8px;min-width:0}
+textarea{width:100%;min-height:260px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:16px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;outline:none}
+textarea:focus{border-color:var(--accent)}
+.hint{color:var(--mute);font-size:13px}
+#status{min-height:20px;font-size:14px;color:var(--mute)}#status.err{color:var(--err)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;align-content:start;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;min-width:0;overflow:hidden;scroll-margin-top:84px}
+.card:hover{border-color:var(--accent)}
+.card.sel{grid-column:1/-1;border-color:var(--accent);box-shadow:0 0 0 3px var(--sel);cursor:default}
+.card.bad{border-color:var(--err)}
+.card svg{display:block;width:100%;height:150px}
+.card.sel svg{height:min(320px,42vh)}
+.name{font-weight:600;margin-top:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.meta{color:var(--mute);font-size:14px;font-weight:400}
+.err{color:var(--err);font-size:14px;margin:8px 0}
+code{font:14px ui-monospace,Menlo,Consolas,monospace;word-break:break-all;color:var(--mute)}
+.props{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margin-top:10px}.props span{color:var(--mute)}
+.atominfo{margin-top:10px;font-size:15px;min-height:22px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.hit{fill:transparent;stroke:none;pointer-events:all;cursor:pointer}
+#help{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+#help[hidden]{display:none}
+.panel{background:var(--panel);border-radius:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:20px}
+.panel h2{margin:0 0 8px}.panel p,.panel li{font-size:15px}
+kbd{font:13px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--bg)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Valence</h1><span class="sub">SMILES in → structure, formula, mass out</span>
+  <button id="examples">Examples</button><button id="save">Save</button><button id="open">Open</button>
+  <button id="theme" aria-label="Toggle theme">◐ Theme</button><button id="helpBtn" aria-label="Help">?</button>
+  <input id="file" type="file" accept=".json,application/json" hidden>
+</header>
+<main>
+  <section class="editor">
+    <label class="hint" for="src">One molecule per line: an optional name, then its SMILES.</label>
+    <textarea id="src" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+    <div id="status" role="status" aria-live="polite"></div>
+  </section>
+  <section id="grid" class="grid" aria-label="Molecules"></section>
+</main>
+<div id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="panel">
+  <h2 id="helpTitle">Valence</h2>
+  <p>Type a <b>SMILES</b> string per line (optionally preceded by a name) and Valence parses it, perceives rings, assigns Kekulé double bonds, lays out a clean 2D structure and computes formula, average and monoisotopic mass, H-bond donors/acceptors, rotatable bonds and Lipinski checks — no library, no network.</p>
+  <p>Tap a card to open it, then tap any atom for its element, hydrogens and hybridisation. Supported: organic subset atoms, aromatic lowercase atoms, bracket atoms with charge and H count, branches, ring closures (incl. %nn), bond symbols and disconnected fragments (<code>.</code>). Stereo marks are read but not drawn.</p>
+  <ul>
+    <li><kbd>Ctrl/Cmd</kbd>+<kbd>/</kbd> help &nbsp;·&nbsp; <kbd>Esc</kbd> close</li>
+    <li><kbd>Ctrl/Cmd</kbd>+<kbd>S</kbd> Save sheet (JSON) &nbsp;·&nbsp; <kbd>Ctrl/Cmd</kbd>+<kbd>O</kbd> Open</li>
+    <li><kbd>Ctrl/Cmd</kbd>+<kbd>E</kbd> Export selected structure as SVG</li>
+    <li><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> dark / light</li>
+  </ul>
+  <p class="hint">Save, Open and Export work when this file is opened directly (double-click); the artifact viewer blocks page downloads.</p>
+  <button id="helpClose">Close</button>
+</div></div>
+
+<script id="core">
+// ---------- pure chemistry: parse → perceive → lay out → draw ----------
+const MASS={H:[1.008,1.007825],Li:[6.94,7.016003],B:[10.81,11.009305],C:[12.011,12],N:[14.007,14.003074],O:[15.999,15.994915],F:[18.998,18.998403],Na:[22.990,22.989769],Mg:[24.305,23.985042],Al:[26.982,26.981538],Si:[28.085,27.976927],P:[30.974,30.973762],S:[32.06,31.972071],Cl:[35.45,34.968853],K:[39.098,38.963707],Ca:[40.078,39.962591],Fe:[55.845,55.934936],Cu:[63.546,62.929598],Zn:[65.38,63.929142],Se:[78.971,79.916522],Br:[79.904,78.918337],I:[126.904,126.904473]};
+const VALENCE={B:[3],C:[4],N:[3,5],O:[2],P:[3,5],S:[2,4,6],F:[1],Cl:[1],Br:[1],I:[1]};
+const NAMES={H:'hydrogen',Li:'lithium',B:'boron',C:'carbon',N:'nitrogen',O:'oxygen',F:'fluorine',Na:'sodium',Mg:'magnesium',Al:'aluminium',Si:'silicon',P:'phosphorus',S:'sulfur',Cl:'chlorine',K:'potassium',Ca:'calcium',Fe:'iron',Cu:'copper',Zn:'zinc',Se:'selenium',Br:'bromine',I:'iodine'};
+class SmilesError extends Error{constructor(m,pos){super(m);this.pos=pos;}}
+
+function parseBracket(t,pos){
+  const m=/^(\d+)?([A-Z][a-z]?|se|as|[bcnops])(@@?|@TH\d|@AL\d)?(H\d*)?(\+\d*|-\d*)?(:\d+)?$/.exec(t);
+  if(!m) throw new SmilesError(`Bad bracket atom [${t}]`,pos);
+  const el=m[2], charge=m[5]?(m[5].length>1?+m[5]:(m[5]==='+'?1:-1)):0, El=el[0].toUpperCase()+el.slice(1);
+  if(!MASS[El]) throw new SmilesError(`Unknown element ${El}`,pos);
+  return {el:El,ar:el===el.toLowerCase(),iso:m[1]?+m[1]:0,chiral:m[3]||'',h:m[4]?(m[4].length>1?+m[4].slice(1):1):0,charge};
+}
+function parseSmiles(src){
+  const s=src.trim(), atoms=[], bonds=[], stack=[], open={};
+  let prev=-1, pend=null, i=0;
+  const bond=(a,b)=>{const p=pend; if(bonds.some(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a))) throw new SmilesError('Duplicate bond',i-1); bonds.push({a,b,o:p==='ar'?1:(p??1),ar:p==='ar'||(p===null&&atoms[a].ar&&atoms[b].ar)}); pend=null;};
+  while(i<s.length){
+    const ch=s[i];
+    if(ch==='('){ if(prev<0) throw new SmilesError('Branch before any atom',i); stack.push(prev); i++; }
+    else if(ch===')'){ if(!stack.length) throw new SmilesError('Unmatched ")"',i); prev=stack.pop(); i++; }
+    else if(ch==='.'){ prev=-1; pend=null; i++; }
+    else if('-=#:/\\'.includes(ch)){ pend=ch==='='?2:ch==='#'?3:ch===':'?'ar':1; i++; }
+    else if(ch==='%'||(ch>='0'&&ch<='9')){
+      let id; if(ch==='%'){ id=s.substr(i+1,2); if(!/^\d\d$/.test(id)) throw new SmilesError('Bad %nn ring number',i); i+=3; } else { id=ch; i++; }
+      if(prev<0) throw new SmilesError('Ring number before any atom',i-1);
+      if(open[id]){ const o=open[id]; delete open[id]; if(o.a===prev) throw new SmilesError('Ring bond to itself',i-1); if(pend===null) pend=o.p; bond(o.a,prev); }
+      else { open[id]={a:prev,p:pend}; pend=null; }
+    }
+    else if(ch===' ') throw new SmilesError('Unexpected space',i);
+    else {
+      let at; const start=i;
+      if(ch==='['){ const j=s.indexOf(']',i); if(j<0) throw new SmilesError('Unclosed "["',i); at=parseBracket(s.slice(i+1,j),i); i=j+1; }
+      else { const two=s.substr(i,2); const el=(two==='Cl'||two==='Br')?two:('BCNOPSFI'.includes(ch)||'bcnops'.includes(ch))?ch:null;
+        if(!el) throw new SmilesError(`Unexpected "${ch}"`,i); i+=el.length;
+        at={el:el[0].toUpperCase()+el.slice(1),ar:el===el.toLowerCase(),charge:0,h:null,iso:0,chiral:''}; }
+      at.pos=start; const idx=atoms.push(at)-1;
+      if(prev>=0) bond(prev,idx); pend=null; prev=idx;
+    }
+  }
+  if(stack.length) throw new SmilesError('Unclosed "("',s.length);
+  const left=Object.keys(open); if(left.length) throw new SmilesError(`Ring bond ${left[0]} never closed`,s.length);
+  if(!atoms.length) throw new SmilesError('Empty SMILES',0);
+  return finish({atoms,bonds});
+}
+function finish(g){
+  g.nbrs=g.atoms.map(()=>[]);
+  g.bonds.forEach((b,i)=>{b.i=i;b.ring=false;g.nbrs[b.a].push({to:b.b,b});g.nbrs[b.b].push({to:b.a,b});});
+  g.atoms.forEach((a,i)=>{ a.ring=false;
+    const sum=g.nbrs[i].reduce((s,x)=>s+x.b.o,0)+(a.ar?1:0);
+    // organic-subset atoms fill their lowest fitting valence; aromatic atoms count one extra bond and never hypervalence
+    if(a.h===null){ const v=(VALENCE[a.el]||[]).slice(0,a.ar?1:9).find(v=>v>=sum); a.H=v?v-sum:0; } else a.H=a.h; });
+  g.rings=findRings(g);
+  for(const r of g.rings){ r.forEach(a=>g.atoms[a].ring=true); r.forEach((a,k)=>{const b=bondBetween(g,a,r[(k+1)%r.length]); if(b) b.ring=true;}); }
+  kekulize(g);
+  return g;
+}
+const bondBetween=(g,a,b)=>{const x=g.nbrs[a].find(x=>x.to===b); return x?x.b:null;};
+function shortestPath(g,s,t,skip){
+  const prev=new Array(g.atoms.length).fill(-2); prev[s]=-1; const q=[s];
+  for(let qi=0;qi<q.length&&prev[t]===-2;qi++) for(const x of g.nbrs[q[qi]]){ if(x.b===skip||prev[x.to]!==-2) continue; prev[x.to]=q[qi]; q.push(x.to); }
+  if(prev[t]===-2) return null; const path=[]; for(let v=t;v!==-1;v=prev[v]) path.push(v); return path;
+}
+// smallest ring through every bond; deduplicated and sorted by size (≈ SSSR)
+function findRings(g){
+  const rings=[], seen=new Set();
+  for(const b of g.bonds){ const p=shortestPath(g,b.a,b.b,b); if(!p) continue; const k=[...p].sort((x,y)=>x-y).join(','); if(!seen.has(k)){seen.add(k);rings.push(p);} }
+  return rings.sort((a,b)=>a.length-b.length);
+}
+// aromatic atoms that still need one double bond are perfectly matched over aromatic bonds (backtracking)
+function kekulize(g){
+  const target=a=>a.el==='C'?4-Math.abs(a.charge):a.el==='N'?3+a.charge:a.el==='O'||a.el==='S'||a.el==='Se'?2+a.charge:a.el==='B'?3:a.el==='P'?3:0;
+  const need=g.atoms.map((a,i)=>a.ar&&target(a)-(g.nbrs[i].reduce((s,x)=>s+x.b.o,0)+a.H)===1);
+  const adj=g.atoms.map((_,i)=>g.nbrs[i].filter(x=>x.b.ar&&need[x.to]).map(x=>x.b));
+  const used=new Array(g.atoms.length).fill(false), chosen=[];
+  const solve=()=>{ let u=-1,best=1e9;
+    need.forEach((nd,i)=>{ if(nd&&!used[i]){ const c=adj[i].filter(b=>!used[b.a===i?b.b:b.a]).length; if(c<best){best=c;u=i;} } });
+    if(u<0) return true; if(best===0) return false;
+    for(const b of adj[u]){ const v=b.a===u?b.b:b.a; if(used[v]) continue; used[u]=used[v]=true; chosen.push(b); if(solve()) return true; chosen.pop(); used[u]=used[v]=false; }
+    return false; };
+  if(solve()) chosen.forEach(b=>b.o=2); else g.arCircle=true;
+}
+function components(g){
+  const seen=new Array(g.atoms.length).fill(false), out=[];
+  g.atoms.forEach((_,s)=>{ if(seen[s]) return; const q=[s]; seen[s]=true; for(let i=0;i<q.length;i++) for(const x of g.nbrs[q[i]]) if(!seen[x.to]){seen[x.to]=true;q.push(x.to);} out.push(q); });
+  return out;
+}
+// ---- layout: ring systems as fused regular polygons, chains as 120° zigzags, then untangle by flipping subtrees ----
+const circR=n=>1/(2*Math.sin(Math.PI/n));
+function placeArc(A,B,run,cent,loc){
+  const k=run.length+2, d=Math.hypot(B[0]-A[0],B[1]-A[1]), R=d/(2*Math.sin(Math.PI/k)), h=R*Math.cos(Math.PI/k);
+  const mid=[(A[0]+B[0])/2,(A[1]+B[1])/2]; let nx=-(B[1]-A[1])/d, ny=(B[0]-A[0])/d;
+  if((mid[0]-cent[0])*nx+(mid[1]-cent[1])*ny<0){nx=-nx;ny=-ny;}
+  const C=[mid[0]+nx*h,mid[1]+ny*h], thA=Math.atan2(A[1]-C[1],A[0]-C[0]), step=2*Math.PI/k;
+  // from A, one step lands on B (the chord is a polygon edge); the run goes the other way
+  const p1=[C[0]+R*Math.cos(thA+step),C[1]+R*Math.sin(thA+step)]; const s=Math.hypot(p1[0]-B[0],p1[1]-B[1])<R*0.5?-1:1;
+  run.forEach((a,j)=>{const th=thA+s*step*(j+1); loc.set(a,[C[0]+R*Math.cos(th),C[1]+R*Math.sin(th)]);});
+}
+function placeRingOnto(g,r,loc){
+  const n=r.length, placed=r.map(a=>loc.has(a)), cnt=placed.filter(Boolean).length;
+  if(cnt===1){ const k=placed.indexOf(true), p=loc.get(r[k]); let dx=0,dy=0;
+    g.nbrs[r[k]].forEach(x=>{ if(loc.has(x.to)){dx+=loc.get(x.to)[0]-p[0];dy+=loc.get(x.to)[1]-p[1];} });
+    const L=Math.hypot(dx,dy)||1, R=circR(n), c=[p[0]-dx/L*R,p[1]-dy/L*R], th0=Math.atan2(p[1]-c[1],p[0]-c[0]);
+    for(let j=1;j<n;j++){ const th=th0+2*Math.PI*j/n; loc.set(r[(k+j)%n],[c[0]+R*Math.cos(th),c[1]+R*Math.sin(th)]); }
+    return; }
+  for(let i=0;i<n;i++){
+    if(!placed[i]||placed[(i+1)%n]) continue;
+    const run=[]; let j=(i+1)%n; while(!placed[j]){run.push(r[j]); j=(j+1)%n;}
+    const A=loc.get(r[i]), B=loc.get(r[j]); let cx=0,cy=0,c=0;
+    for(const e of [r[i],r[j]]) for(const x of g.nbrs[e]) if(loc.has(x.to)&&x.to!==r[i]&&x.to!==r[j]){const q=loc.get(x.to);cx+=q[0];cy+=q[1];c++;}
+    if(!c){ for(const [,q] of loc){cx+=q[0];cy+=q[1];c++;} }
+    placeArc(A,B,run,[cx/c,cy/c],loc);
+    run.forEach(a=>placed[r.indexOf(a)]=true);
+  }
+}
+function systemLocal(g,rings){
+  const loc=new Map(), rest=[...rings].sort((a,b)=>b.length-a.length), first=rest.shift(), R=circR(first.length);
+  first.forEach((a,i)=>{const th=Math.PI/2+2*Math.PI*i/first.length; loc.set(a,[R*Math.cos(th),R*Math.sin(th)]);});
+  while(rest.length){ let bi=0,bc=-1; rest.forEach((r,i)=>{const c=r.filter(a=>loc.has(a)).length; if(c>bc){bc=c;bi=i;}}); placeRingOnto(g,rest.splice(bi,1)[0],loc); }
+  return loc;
+}
+function pickDir(g,pos,parent,a,b){
+  const P=pos[a], unit=t=>[Math.cos(t),Math.sin(t)];
+  const placed=g.nbrs[a].filter(x=>pos[x.to]).map(x=>({to:x.to,o:x.b.o,ang:Math.atan2(pos[x.to][1]-P[1],pos[x.to][0]-P[0])}));
+  if(!placed.length) return unit(Math.PI/6);
+  const bo=bondBetween(g,a,b).o, dbl=placed.filter(p=>p.o===2).length;
+  const linear=bo===3||placed.some(p=>p.o===3)||(bo===2&&dbl===1&&!g.atoms[a].ring);
+  if(placed.length===1&&linear) return unit(placed[0].ang+Math.PI);
+  let cands;
+  if(placed.length===1&&!g.atoms[a].ring){
+    const base=placed[0].ang+Math.PI, p=placed[0].to; let s=1;
+    if(parent[p]>=0&&!g.atoms[p].ring){ const Q=pos[parent[p]],R=pos[p]; s=((R[0]-Q[0])*(P[1]-R[1])-(R[1]-Q[1])*(P[0]-R[0]))>0?-1:1; }
+    cands=[base+s*Math.PI/3,base-s*Math.PI/3];
+  } else {
+    const angs=placed.map(p=>p.ang).sort((x,y)=>x-y); let bg=-1,mid=0;
+    angs.forEach((a1,i)=>{const a2=i+1<angs.length?angs[i+1]:angs[0]+2*Math.PI; if(a2-a1>bg){bg=a2-a1;mid=a1+bg/2;}});
+    cands=[mid,mid+Math.PI/6,mid-Math.PI/6];
+  }
+  const score=t=>{const q=[P[0]+Math.cos(t),P[1]+Math.sin(t)]; let m=9; pos.forEach((r,i)=>{ if(r&&i!==a) m=Math.min(m,Math.hypot(r[0]-q[0],r[1]-q[1])); }); return m;};
+  let best=cands[0], bs=score(best);
+  if(bs<0.75) for(const c of cands.slice(1)){const sc=score(c); if(sc>bs){bs=sc;best=c;}}
+  return unit(best);
+}
+function untangle(g,pos,comp){
+  if(comp.length<4) return;
+  const bonded=new Set(g.bonds.map(b=>b.a*65536+b.b).concat(g.bonds.map(b=>b.b*65536+b.a)));
+  const penalty=()=>{ let p=0; for(let i=0;i<comp.length;i++) for(let j=i+1;j<comp.length;j++){ const u=comp[i],v=comp[j]; if(bonded.has(u*65536+v)) continue;
+    const d=Math.hypot(pos[u][0]-pos[v][0],pos[u][1]-pos[v][1]); if(d<0.9) p+=(0.9-d)**2; } return p; };
+  let best=penalty();
+  for(let pass=0;pass<3&&best>1e-6;pass++) for(const b of g.bonds){
+    if(b.ring||!comp.includes(b.a)) continue;
+    const side=[b.b], seen=new Set([b.a,b.b]); for(let i=0;i<side.length;i++) for(const x of g.nbrs[side[i]]) if(!seen.has(x.to)){seen.add(x.to);side.push(x.to);}
+    if(side.length*2>comp.length) continue;
+    const A=pos[b.a],B=pos[b.b], ux=B[0]-A[0],uy=B[1]-A[1], L2=ux*ux+uy*uy||1, saved=side.map(i=>pos[i]);
+    side.forEach(i=>{const vx=pos[i][0]-A[0],vy=pos[i][1]-A[1],t=(vx*ux+vy*uy)/L2; pos[i]=[A[0]+2*t*ux-vx,A[1]+2*t*uy-vy];});
+    const p=penalty(); if(p<best-1e-9) best=p; else side.forEach((i,k)=>pos[i]=saved[k]);
+  }
+}
+function layout(g){
+  const n=g.atoms.length, pos=new Array(n).fill(null), parent=new Array(n).fill(-1), sysOf=new Array(n).fill(-1), systems=[];
+  { const rs=g.rings, par=rs.map((_,i)=>i), find=i=>par[i]===i?i:(par[i]=find(par[i])), owner={};
+    rs.forEach((r,i)=>r.forEach(a=>{ if(owner[a]!==undefined) par[find(i)]=find(owner[a]); else owner[a]=i; }));
+    const groups={}; rs.forEach((r,i)=>(groups[find(i)]=groups[find(i)]||[]).push(r));
+    for(const k in groups){ const id=systems.push(groups[k])-1; groups[k].forEach(r=>r.forEach(a=>sysOf[a]=id)); } }
+  const placedSys=new Set();
+  const placeSystem=(id,anchor,target,dir)=>{
+    const loc=systemLocal(g,systems[id]); let cx=0,cy=0; for(const [,p] of loc){cx+=p[0];cy+=p[1];} cx/=loc.size; cy/=loc.size;
+    let rot=0,p0=[0,0]; if(anchor>=0){ p0=loc.get(anchor); rot=Math.atan2(dir[1],dir[0])-Math.atan2(cy-p0[1],cx-p0[0]); }
+    const c=Math.cos(rot),s=Math.sin(rot),out=[];
+    for(const [a,p] of loc){ const x=p[0]-p0[0],y=p[1]-p0[1]; pos[a]=[target[0]+x*c-y*s,target[1]+x*s+y*c]; out.push(a); }
+    placedSys.add(id); return out; };
+  let xoff=0;
+  for(const comp of components(g)){
+    const ids=[...new Set(comp.map(a=>sysOf[a]).filter(s=>s>=0))], queue=[];
+    if(ids.length) queue.push(...placeSystem(ids.reduce((b,s)=>systems[s].length>systems[b].length?s:b),-1,[0,0],[1,0]));
+    else { pos[comp[0]]=[0,0]; queue.push(comp[0]); }
+    for(let qi=0;qi<queue.length;qi++){ const a=queue[qi];
+      for(const x of g.nbrs[a]){ const b=x.to; if(pos[b]) continue;
+        const dir=pickDir(g,pos,parent,a,b), target=[pos[a][0]+dir[0],pos[a][1]+dir[1]];
+        if(sysOf[b]>=0&&!placedSys.has(sysOf[b])) queue.push(...placeSystem(sysOf[b],b,target,dir));
+        else { pos[b]=target; parent[b]=a; queue.push(b); } } }
+    untangle(g,pos,comp);
+    const xs=comp.map(a=>pos[a][0]), mn=Math.min(...xs), mx=Math.max(...xs);
+    comp.forEach(a=>pos[a][0]+=xoff-mn); xoff+=mx-mn+1.6;
+  }
+  return pos;
+}
+function props(g){
+  const cnt={}, add=(e,k)=>cnt[e]=(cnt[e]||0)+k;
+  g.atoms.forEach(a=>{add(a.el,1); if(a.H) add('H',a.H);});
+  const keys=Object.keys(cnt).sort(), order=cnt.C?['C',...(cnt.H?['H']:[]),...keys.filter(k=>k!=='C'&&k!=='H')]:keys;
+  let mw=0,exact=0; const unknown=[]; for(const e of order){ if(MASS[e]){mw+=MASS[e][0]*cnt[e];exact+=MASS[e][1]*cnt[e];} else unknown.push(e); }
+  const heavyDeg=i=>g.nbrs[i].filter(x=>g.atoms[x.to].el!=='H').length, triple=i=>g.nbrs[i].some(x=>x.b.o===3);
+  const NO=g.atoms.filter(a=>a.el==='N'||a.el==='O'), carbons=g.atoms.map((a,i)=>[a,i]).filter(([a])=>a.el==='C');
+  const hbd=NO.reduce((s,a)=>s+a.H,0), hba=NO.length;
+  return { formula:order.map(e=>e+(cnt[e]>1?cnt[e]:'')).join(''), formulaHtml:order.map(e=>e+(cnt[e]>1?`<sub>${cnt[e]}</sub>`:'')).join(''),
+    mw, exact, unknown, heavy:g.atoms.filter(a=>a.el!=='H').length, charge:g.atoms.reduce((s,a)=>s+a.charge,0), hbd, hba,
+    rings:g.rings.length, aromatic:g.rings.filter(r=>r.every(i=>g.atoms[i].ar)).length,
+    rotatable:g.bonds.filter(b=>b.o===1&&!b.ring&&!b.ar&&heavyDeg(b.a)>1&&heavyDeg(b.b)>1&&!triple(b.a)&&!triple(b.b)).length,
+    fsp3:carbons.length?carbons.filter(([a,i])=>!a.ar&&g.nbrs[i].every(x=>x.b.o===1)).length/carbons.length:0,
+    lipinski:[mw<=500,hbd<=5,hba<=10].filter(Boolean).length };
+}
+function hybrid(g,i){ const a=g.atoms[i]; if(a.el==='H') return ''; const o=g.nbrs[i].map(x=>x.b.o); if(o.includes(3)||o.filter(v=>v===2).length>=2) return 'sp'; if(a.ar||o.includes(2)) return 'sp²'; return 'sp³'; }
+const PAL={light:{ink:'#1d1a16',N:'#2457c5',O:'#c8321f',S:'#a07f00',X:'#1f8a3b',P:'#d2691e',hl:'#2f6fde'},dark:{ink:'#ebe7df',N:'#7aa2ff',O:'#ff7b6b',S:'#e8c547',X:'#5fd38a',P:'#ffa559',hl:'#7aa2ff'}};
+function drawMol(g,pos,opt={}){
+  const L=30, pal=PAL[opt.theme||'light'], f=v=>Math.round(v*100)/100, pt=i=>[pos[i][0]*L,-pos[i][1]*L];
+  const color=e=>e==='N'?pal.N:e==='O'?pal.O:(e==='S'||e==='Se')?pal.S:'FClBrI'.includes(e)&&e!==''?pal.X:e==='P'?pal.P:pal.ink;
+  const labeled=g.atoms.map((a,i)=>!(a.el==='C'&&!a.charge&&!a.iso&&g.nbrs[i].length>0));
+  let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9; g.atoms.forEach((_,i)=>{const [x,y]=pt(i); minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y);});
+  const out=[], line=(x1,y1,x2,y2)=>out.push(`<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`);
+  const trim=(p,q,i)=>{ if(!labeled[i]) return p; const d=Math.hypot(q[0]-p[0],q[1]-p[1])||1, r=L*0.36; return [p[0]+(q[0]-p[0])*r/d,p[1]+(q[1]-p[1])*r/d]; };
+  const ringCent=b=>{ const r=g.rings.find(r=>r.includes(b.a)&&r.includes(b.b)); if(!r) return null; let x=0,y=0; r.forEach(i=>{const p=pt(i);x+=p[0];y+=p[1];}); return [x/r.length,y/r.length]; };
+  for(const b of g.bonds){
+    const a0=pt(b.a),b0=pt(b.b), A=trim(a0,b0,b.a), B=trim(b0,a0,b.b), dx=B[0]-A[0],dy=B[1]-A[1],d=Math.hypot(dx,dy)||1,nx=-dy/d,ny=dx/d;
+    if(b.o===2){
+      let side=0; const mid=[(a0[0]+b0[0])/2,(a0[1]+b0[1])/2];
+      const c=b.ring?ringCent(b):null;
+      if(c) side=((c[0]-mid[0])*nx+(c[1]-mid[1])*ny)>=0?1:-1;
+      else if(g.nbrs[b.a].length>1&&g.nbrs[b.b].length>1){ let s=0; for(const e of [b.a,b.b]) for(const x of g.nbrs[e]) if(x.to!==b.a&&x.to!==b.b){const q=pt(x.to); s+=(q[0]-mid[0])*nx+(q[1]-mid[1])*ny;} side=s>=0?1:-1; }
+      if(!side){ const o=L*0.1; line(A[0]+nx*o,A[1]+ny*o,B[0]+nx*o,B[1]+ny*o); line(A[0]-nx*o,A[1]-ny*o,B[0]-nx*o,B[1]-ny*o); }
+      else { const o=L*0.17*side, sh=0.14; line(A[0],A[1],B[0],B[1]); line(A[0]+nx*o+dx*sh,A[1]+ny*o+dy*sh,B[0]+nx*o-dx*sh,B[1]+ny*o-dy*sh); }
+    } else if(b.o===3){ const o=L*0.17; line(A[0],A[1],B[0],B[1]); line(A[0]+nx*o,A[1]+ny*o,B[0]+nx*o,B[1]+ny*o); line(A[0]-nx*o,A[1]-ny*o,B[0]-nx*o,B[1]-ny*o); }
+    else line(A[0],A[1],B[0],B[1]);
+  }
+  if(g.arCircle) for(const r of g.rings) if(r.every(i=>g.atoms[i].ar)){ let x=0,y=0; r.forEach(i=>{const p=pt(i);x+=p[0];y+=p[1];}); out.push(`<circle cx="${f(x/r.length)}" cy="${f(y/r.length)}" r="${f(L*circR(r.length)*0.6)}"/>`); }
+  const fs=L*0.56;
+  g.atoms.forEach((a,i)=>{ const [x,y]=pt(i);
+    if(opt.hl===i) out.push(`<circle cx="${f(x)}" cy="${f(y)}" r="${f(L*0.5)}" fill="${pal.hl}" fill-opacity=".22" stroke="${pal.hl}" stroke-width="2"/>`);
+    if(!labeled[i]) return;
+    let sx=0,sy=0; g.nbrs[i].forEach(nb=>{const q=pt(nb.to); sx+=q[0]-x; sy+=q[1]-y;}); // hydrogens go on the side away from the bonds
+    const left=g.nbrs[i].length>0&&sx>0.3*L, vert=a.H>0&&g.nbrs[i].length>1&&Math.abs(sx)<0.3*L;
+    const parts=[]; const H=[{t:'H',l:0},...(a.H>1?[{t:a.H,l:1}]:[])];
+    if(vert){ const hy=y+(sy>0?-0.62:0.62)*L; let lv=0,ht=''; H.forEach(p=>{ht+=`<tspan dy="${f((p.l-lv)*0.35)}em"${p.l?' font-size="65%"':''}>${p.t}</tspan>`; lv=p.l;});
+      out.push(`<text x="${f(x)}" y="${f(hy)}" text-anchor="middle" dominant-baseline="central" fill="${color(a.el)}" stroke="none">${ht}</text>`); }
+    if(a.H&&left&&!vert) parts.push(...H); parts.push({t:a.el,l:0}); if(a.H&&!left&&!vert) parts.push(...H);
+    if(a.charge) parts.push({t:(Math.abs(a.charge)>1?Math.abs(a.charge):'')+(a.charge>0?'+':'−'),l:-1});
+    let lvl=0, t=''; parts.forEach(p=>{ t+=`<tspan dy="${f((p.l-lvl)*0.35)}em"${p.l?' font-size="65%"':''}>${p.t}</tspan>`; lvl=p.l; });
+    const hz=a.H&&!vert, anchor=hz&&left?'end':hz?'start':'middle', ax=hz&&left?x+0.17*L:hz?x-0.17*L:x;
+    out.push(`<text x="${f(ax)}" y="${f(y)}" text-anchor="${anchor}" dominant-baseline="central" fill="${color(a.el)}" stroke="none">${t}</text>`);
+  });
+  g.atoms.forEach((_,i)=>{ const [x,y]=pt(i); out.push(`<circle class="hit" data-atom="${i}" cx="${f(x)}" cy="${f(y)}" r="${f(L*0.45)}" fill="transparent" stroke="none"/>`); }); // tap targets on top
+  const pad=L*0.9, w=maxx-minx+2*pad, h=maxy-miny+2*pad;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(minx-pad)} ${f(miny-pad)} ${f(w)} ${f(h)}" width="${f(w)}" height="${f(h)}" font-family="system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="${f(fs)}" font-weight="500"><g fill="none" stroke="${pal.ink}" stroke-width="${f(L*0.072)}" stroke-linecap="round">${out.join('')}</g></svg>`;
+}
+if(typeof module!=='undefined') module.exports={parseSmiles,layout,props,drawMol,hybrid,SmilesError};
+</script>
+<script>
+// ---------- UI ----------
+const DEMO=`Caffeine Cn1cnc2c1c(=O)n(C)c(=O)n2C
+Aspirin CC(=O)Oc1ccccc1C(=O)O
+Ibuprofen CC(C)Cc1ccc(cc1)C(C)C(=O)O
+Paracetamol CC(=O)Nc1ccc(O)cc1
+Nicotine CN1CCC[C@H]1c1cccnc1
+Glucose OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O
+Vanillin COc1cc(C=O)ccc1O
+Serotonin NCCc1c[nH]c2ccc(O)cc12
+Adrenaline CNC[C@H](O)c1ccc(O)c(O)c1
+Menthol CC(C)[C@@H]1CC[C@@H](C)C[C@H]1O
+TNT Cc1c(cc(cc1[N+](=O)[O-])[N+](=O)[O-])[N+](=O)[O-]
+Capsaicin COc1cc(CNC(=O)CCCC/C=C/C(C)C)ccc1O`;
+const $=id=>document.getElementById(id), root=document.documentElement, ta=$('src'), grid=$('grid'), statusEl=$('status'), help=$('help'), fileIn=$('file');
+const state={items:[],sel:0,atom:-1}, cache=new Map();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const theme=()=>root.dataset.theme==='dark'?'dark':'light';
+function setTheme(t){ root.dataset.theme=t; try{localStorage.setItem('valence-theme',t);}catch{} }
+function status(msg,bad){ statusEl.textContent=msg; statusEl.className=bad?'err':''; }
+function molFor(smi){
+  if(cache.has(smi)) return cache.get(smi);
+  let m; try{ const g=parseSmiles(smi); m={g,pos:layout(g),props:props(g),svg:{}}; }catch(e){ m={error:e}; }
+  cache.set(smi,m); return m;
+}
+function svgFor(m,hl){ if(hl>=0) return drawMol(m.g,m.pos,{theme:theme(),hl}); const t=theme(); return m.svg[t]||(m.svg[t]=drawMol(m.g,m.pos,{theme:t})); }
+function render(){
+  const items=[]; ta.value.split('\n').forEach((ln,li)=>{ const t=ln.trim(); if(!t) return; const tok=t.split(/\s+/), smi=tok.pop(); items.push({name:tok.join(' ')||`Line ${li+1}`,smi}); });
+  state.items=items; if(state.sel>=items.length) state.sel=items.length?0:-1;
+  const frag=document.createDocumentFragment(); let bad=0;
+  items.forEach((it,k)=>{ const m=molFor(it.smi), sel=k===state.sel, card=document.createElement('div');
+    card.className='card'+(sel?' sel':'')+(m.error?' bad':''); card.dataset.k=k;
+    if(m.error){ bad++; card.innerHTML=`<div class="name">${esc(it.name)}</div><div class="err">✕ ${esc(m.error.message)}${m.error.pos!=null?` (column ${m.error.pos+1})`:''}</div><code>${esc(it.smi)}</code>`; }
+    else { const p=m.props;
+      card.innerHTML=`${svgFor(m,sel?state.atom:-1)}<div class="name"><span>${esc(it.name)}</span><span class="meta">${p.formulaHtml} · ${p.mw.toFixed(2)}</span></div>`+(sel?`
+      <div class="props"><span>Formula</span><b>${p.formulaHtml}${p.charge?` <sup>${p.charge>0?'+':'−'}${Math.abs(p.charge)>1?Math.abs(p.charge):''}</sup>`:''}</b>
+      <span>Molar mass</span><b>${p.mw.toFixed(3)} g/mol${p.unknown.length?` (no mass data for ${p.unknown.join(', ')})`:''}</b>
+      <span>Monoisotopic</span><b>${p.exact.toFixed(4)} Da</b>
+      <span>Heavy atoms</span><b>${p.heavy}</b>
+      <span>Rings</span><b>${p.rings}${p.aromatic?` (${p.aromatic} aromatic)`:''}</b>
+      <span>H-bond donors / acceptors</span><b>${p.hbd} / ${p.hba}</b>
+      <span>Rotatable bonds</span><b>${p.rotatable}</b>
+      <span>Fraction sp³ carbons</span><b>${p.fsp3.toFixed(2)}</b>
+      <span>Lipinski (MW ≤ 500, HBD ≤ 5, HBA ≤ 10)</span><b>${p.lipinski} of 3 pass</b></div>
+      <div class="atominfo">${atomInfo(m)}</div>
+      <div class="actions"><button data-act="copy">Copy SVG</button><button data-act="export">Export SVG</button><code>${esc(it.smi)}</code></div>`:''); }
+    frag.appendChild(card); });
+  grid.replaceChildren(frag);
+  status(items.length?`${items.length} molecule${items.length===1?'':'s'}${bad?` · ${bad} with errors`:''}`:'Type a SMILES to begin, or press Examples.');
+}
+function atomInfo(m){ const i=state.atom, g=m.g; if(i<0||i>=g.atoms.length) return 'Tap an atom for details.';
+  const a=g.atoms[i], ring=g.rings.filter(r=>r.includes(i)); const q=k=>k===1?'1 hydrogen':`${k} hydrogens`;
+  return `<b>${a.el}${i+1}</b> ${NAMES[a.el]||a.el}${a.iso?` (isotope ${a.iso})`:''}: ${q(a.H)}, ${g.nbrs[i].length} bond${g.nbrs[i].length===1?'':'s'}${hybrid(g,i)?`, ${hybrid(g,i)}`:''}${a.ar?', aromatic':''}${ring.length?`, in a ${ring.map(r=>r.length).join('- and ')}-ring`:''}${a.charge?`, charge ${a.charge>0?'+':''}${a.charge}`:''}.`; }
+grid.addEventListener('click',e=>{ const card=e.target.closest('.card'); if(!card) return; const k=+card.dataset.k;
+  const btn=e.target.closest('button'); if(btn){ e.stopPropagation(); btn.dataset.act==='copy'?copySvg():exportSvg(); return; }
+  const at=e.target.closest('[data-atom]');
+  if(k===state.sel){ if(at){ state.atom=+at.dataset.atom; render(); } return; }
+  state.sel=k; state.atom=-1; render(); });
+let timer; ta.addEventListener('input',()=>{ clearTimeout(timer); timer=setTimeout(render,120); });
+function selected(){ const it=state.items[state.sel]; const m=it&&molFor(it.smi); if(!m||m.error){ status('Select a valid molecule first.',true); return null; } return {it,m}; }
+function download(name,content,type){ const url=URL.createObjectURL(new Blob([content],{type})); const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000); }
+const today=()=>new Date().toLocaleDateString('en-CA');
+function exportSvg(){ const s=selected(); if(!s) return; download(`${s.it.name.replace(/[^\w-]+/g,'_')||'molecule'}.svg`,drawMol(s.m.g,s.m.pos,{theme:'light'}),'image/svg+xml'); status(`Exported ${s.it.name} as SVG.`); }
+async function copySvg(){ const s=selected(); if(!s) return; try{ await navigator.clipboard.writeText(drawMol(s.m.g,s.m.pos,{theme:'light'})); status(`Copied the SVG of ${s.it.name}.`); }catch{ status('Clipboard blocked here — use Export SVG instead.',true); } }
+function save(){ download(`valence-${today()}.json`,JSON.stringify({app:'Valence',version:1,saved:new Date().toISOString(),text:ta.value,selected:state.sel,theme:theme()},null,2),'application/json'); status('Saved the sheet as JSON.'); }
+fileIn.addEventListener('change',()=>{ const f=fileIn.files[0]; if(!f) return; const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d||d.app!=='Valence'||typeof d.text!=='string') throw new Error('not a Valence sheet'); if(d.version!==1) throw new Error(`unsupported version ${d.version}`);
+    ta.value=d.text; state.sel=Number.isInteger(d.selected)?d.selected:0; state.atom=-1; if(d.theme==='dark'||d.theme==='light') setTheme(d.theme); render(); status(`Opened ${f.name}.`); }
+    catch(e){ status(`Could not open ${f.name}: ${e.message}.`,true); } fileIn.value=''; };
+  r.onerror=()=>status(`Could not read ${f.name}.`,true); r.readAsText(f); });
+function toggleTheme(){ setTheme(theme()==='dark'?'light':'dark'); render(); }
+function toggleHelp(){ help.hidden=!help.hidden; if(!help.hidden) $('helpClose').focus(); }
+$('examples').onclick=()=>{ ta.value=DEMO; state.sel=0; state.atom=-1; render(); };
+$('save').onclick=save; $('open').onclick=()=>fileIn.click(); $('theme').onclick=toggleTheme; $('helpBtn').onclick=toggleHelp; $('helpClose').onclick=toggleHelp;
+help.addEventListener('click',e=>{ if(e.target===help) toggleHelp(); });
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!help.hidden){ toggleHelp(); return; }
+  if(!(e.ctrlKey||e.metaKey)) return; const k=e.key.toLowerCase();
+  if(k==='/'||k==='?'){ e.preventDefault(); toggleHelp(); } else if(k==='s'){ e.preventDefault(); save(); } else if(k==='o'){ e.preventDefault(); fileIn.click(); }
+  else if(k==='e'){ e.preventDefault(); exportSvg(); } else if(k==='d'&&e.shiftKey){ e.preventDefault(); toggleTheme(); } });
+let t0=null; try{ t0=localStorage.getItem('valence-theme'); }catch{}
+setTheme(t0==='dark'||t0==='light'?t0:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+ta.value=DEMO; render();
+</script>
+</body>
+</html>
+
+</body></html>

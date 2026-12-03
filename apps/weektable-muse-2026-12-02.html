@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Daily Build 2026-12-02 — Weektable</title>
+<style>
+/* ============ Chalkboard theme ============ */
+:root{
+  --board:#1f2c24; --board2:#26362c; --panel:#2a3d31; --panel2:#314639;
+  --chalk:#f4eed8; --chalk-dim:#cfc9ae; --faint:rgba(244,238,216,.55);
+  --line:rgba(244,238,216,.28); --line-soft:rgba(244,238,216,.16);
+  --mustard:#e6b93e; --mustard-dark:#2a2110; --coral:#ff8266; --coral-dark:#33150f;
+  --good:#9fd08a; --shadow:0 10px 28px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; color:var(--chalk); background:
+    radial-gradient(1100px 500px at 15% -5%, rgba(230,185,62,.07), transparent 60%),
+    radial-gradient(900px 500px at 95% 0%, rgba(255,130,102,.06), transparent 55%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.012) 0 2px, transparent 2px 5px),
+    var(--board);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px; line-height:1.45;
+}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,.chalk-font{font-family:"Bradley Hand","Segoe Print","Comic Sans MS",ui-rounded,cursive}
+h1{font-size:2.6rem;margin:0;line-height:1.05;letter-spacing:.5px}
+h1 .accent{color:var(--mustard)}
+h2{font-size:1.45rem;margin:0 0 4px}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+
+/* ============ Header, toolbar, stats ============ */
+.top{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;
+  border-bottom:2px solid var(--line);padding-bottom:16px}
+.sub{color:var(--chalk-dim);max-width:46ch;margin-top:6px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:10px 16px;border-radius:10px;border:1.5px solid var(--line);
+  background:var(--panel2);color:var(--chalk);font-weight:650}
+.btn:hover{border-color:var(--mustard)}
+.btn:focus-visible,.slot:focus-visible,.card:focus-visible{outline:3px solid var(--mustard);outline-offset:2px}
+.btn.primary{background:var(--mustard);border-color:var(--mustard);color:var(--mustard-dark)}
+.btn.coral{background:transparent;border-color:var(--coral);color:var(--coral)}
+.btn.small{min-height:44px;padding:8px 12px;font-size:.92rem}
+.keys{color:var(--faint);font-size:.82rem;width:100%}
+.keys b{color:var(--chalk-dim);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-weight:650}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.stat{background:var(--panel);border:1.5px dashed var(--line);border-radius:12px;padding:12px 14px}
+.stat .num{font-size:1.7rem;font-weight:800;line-height:1.1}
+.stat .num em{font-style:normal;color:var(--mustard)}
+.stat .lbl{color:var(--chalk-dim);font-size:.85rem}
+
+/* ============ Layout & panels ============ */
+.layout{display:grid;grid-template-columns:336px minmax(0,1fr);gap:16px;align-items:start}
+.col{display:grid;gap:16px}
+.panel{background:linear-gradient(180deg,var(--panel),var(--board2));border:1.5px solid var(--line);
+  border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.hint{color:var(--chalk-dim);font-size:.9rem;margin-bottom:12px}
+.hint strong{color:var(--mustard);font-weight:700}
+
+/* ============ Recipe bank ============ */
+.bank{display:grid;gap:10px}
+.card{background:rgba(244,238,216,.05);border:1.5px solid var(--line-soft);border-radius:11px;
+  padding:11px 12px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;min-height:44px}
+.card:hover{border-color:var(--faint)}
+.card.selected{border-color:var(--mustard);background:rgba(230,185,62,.13);box-shadow:0 0 0 1.5px var(--mustard)}
+.card .name{font-weight:750;font-size:1.02rem}
+.card .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.tag{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+  padding:3px 8px;border-radius:999px;background:rgba(255,130,102,.18);color:var(--coral)}
+.tag.veggie{background:rgba(159,208,138,.16);color:var(--good)}
+.tag.quick{background:rgba(230,185,62,.16);color:var(--mustard)}
+.tag.onepot{background:rgba(244,238,216,.14);color:var(--chalk)}
+.pill{font-size:.8rem;color:var(--chalk-dim)}
+.card .ings{color:var(--faint);font-size:.8rem;margin-top:6px}
+.custom-badge{font-size:.7rem;color:var(--mustard);border:1px solid var(--mustard);border-radius:999px;padding:2px 7px}
+
+/* ============ Week grid ============ */
+.week{display:grid;gap:10px}
+.day{border:1.5px solid var(--line-soft);border-radius:11px;padding:10px;background:rgba(0,0,0,.14)}
+.day h3{margin:0 0 8px;font-size:1rem;letter-spacing:.04em}
+.day h3 span{color:var(--mustard)}
+.day.today{border-color:var(--mustard)}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{position:relative;border:1.5px dashed var(--line);border-radius:10px;min-height:92px;
+  padding:8px 44px 8px 10px;background:rgba(244,238,216,.03);cursor:pointer}
+.slot .meal{font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.slot .dish{font-weight:700;margin-top:3px;line-height:1.25}
+.slot .dishmeta{color:var(--chalk-dim);font-size:.8rem;margin-top:2px}
+.slot .empty{color:var(--faint);font-size:.88rem;margin-top:6px}
+.slot.filled{border-style:solid;border-color:var(--line);background:rgba(230,185,62,.07)}
+.slot.over{border-color:var(--coral);border-style:solid;background:rgba(255,130,102,.14)}
+.slot .x{position:absolute;top:4px;right:4px;width:44px;height:44px;border:none;border-radius:9px;
+  background:transparent;color:var(--coral);font-size:1.25rem;line-height:1}
+.slot .x:hover{background:rgba(255,130,102,.16)}
+
+/* ============ Shopping list ============ */
+.shop-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.shop-actions{display:flex;gap:8px;flex-wrap:wrap}
+.shop{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:2px}
+.shop li label{display:flex;gap:11px;align-items:center;min-height:44px;padding:7px 8px;border-radius:9px;cursor:pointer}
+.shop li label:hover{background:rgba(244,238,216,.05)}
+.shop input[type=checkbox]{width:23px;height:23px;flex:none;accent-color:var(--mustard);cursor:pointer}
+.shop .qty{font-weight:750;color:var(--mustard);white-space:nowrap}
+.shop li.done .item{color:var(--faint);text-decoration:line-through}
+.shop li.done .qty{color:var(--faint)}
+.empty-note{color:var(--faint);margin-top:12px}
+
+/* ============ Add-recipe form ============ */
+form.add{display:grid;gap:10px;margin-top:6px}
+form.add label{font-size:.85rem;font-weight:700;color:var(--chalk-dim);display:grid;gap:5px}
+form.add input,form.add select,form.add textarea{
+  min-height:44px;padding:10px 11px;border-radius:9px;border:1.5px solid var(--line);
+  background:rgba(0,0,0,.25);color:var(--chalk);width:100%}
+form.add textarea{min-height:104px;resize:vertical;line-height:1.5}
+form.add input:focus,form.add select:focus,form.add textarea:focus{outline:2px solid var(--mustard);outline-offset:1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fineprint{color:var(--faint);font-size:.8rem}
+
+/* ============ Ghost & toast ============ */
+#ghost{position:fixed;z-index:60;pointer-events:none;width:210px;padding:11px 12px;border-radius:11px;
+  background:var(--panel2);border:1.5px solid var(--mustard);color:var(--chalk);box-shadow:var(--shadow);
+  font-weight:750;opacity:.96}
+#ghost .gmeta{color:var(--chalk-dim);font-size:.8rem;font-weight:500}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);z-index:70;
+  max-width:min(92vw,520px);background:var(--chalk);color:#22301f;font-weight:650;text-align:center;
+  padding:13px 18px;border-radius:11px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{background:var(--coral);color:var(--coral-dark)}
+
+/* ============ Responsive & motion ============ */
+@media (max-width:900px){ .layout{grid-template-columns:1fr} .stats{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:560px){
+  .wrap{padding:14px 11px 48px} h1{font-size:2.1rem}
+  .slots{grid-template-columns:1fr} .slot{min-height:64px}
+  .two{grid-template-columns:1fr} .toolbar .btn{flex:1 1 44%}
+  .stat .num{font-size:1.45rem}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important;scroll-behavior:auto !important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== Header & actions ===== -->
+  <header class="top">
+    <div>
+      <h1>Week<span class="accent">table</span></h1>
+      <p class="sub">The week's menu, chalked up in one place — plan the meals, and the shopping list writes itself.</p>
+    </div>
+    <div class="toolbar">
+      <button class="btn primary" id="shuffleBtn" type="button">🎲 Shuffle week</button>
+      <button class="btn" id="resetBtn" type="button">Reset to sample</button>
+      <button class="btn" id="saveBtn" type="button">Save</button>
+      <button class="btn" id="openBtn" type="button">Open</button>
+      <p class="keys">Keys: <b>S</b> save &nbsp;<b>O</b> open &nbsp;<b>R</b> reset &nbsp;<b>Esc</b> deselect</p>
+    </div>
+  </header>
+
+  <!-- ===== Stats strip ===== -->
+  <section class="stats" aria-label="Week summary">
+    <div class="stat"><div class="num" id="stPlanned">0<em>/21</em></div><div class="lbl">meals planned</div></div>
+    <div class="stat"><div class="num" id="stItems">0</div><div class="lbl">shopping items</div></div>
+    <div class="stat"><div class="num" id="stBought">0</div><div class="lbl">items bought</div></div>
+    <div class="stat"><div class="num" id="stCost">$0</div><div class="lbl">estimated weekly cost</div></div>
+  </section>
+
+  <div class="layout">
+    <!-- ===== Left column: bank + form ===== -->
+    <div class="col">
+      <section class="panel">
+        <h2>Recipe bank</h2>
+        <p class="hint"><strong>Drag</strong> a card onto a slot — or <strong>tap</strong> a card, then tap a slot to place it.</p>
+        <div class="bank" id="bank"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Add your own recipe</h2>
+        <form class="add" id="addForm" novalidate>
+          <label>Recipe name
+            <input id="fName" type="text" maxlength="60" placeholder="e.g. Grandma's soup" autocomplete="off" />
+          </label>
+          <label>Tag
+            <select id="fTag">
+              <option>Quick</option><option>Veggie</option><option>Hearty</option><option>One-pot</option>
+            </select>
+          </label>
+          <div class="two">
+            <label>Cook time (min)
+              <input id="fMins" type="number" min="1" max="480" step="1" placeholder="30" />
+            </label>
+            <label>Est. cost ($)
+              <input id="fCost" type="number" min="0" max="999" step="0.5" placeholder="9" />
+            </label>
+          </div>
+          <label>Ingredients — one per line, as “qty unit name”
+            <textarea id="fIngs" placeholder="2 pcs egg&#10;200 g pasta&#10;1 tbsp olive oil&#10;400 g tomato"></textarea>
+          </label>
+          <button class="btn primary" type="submit">Add recipe</button>
+          <p class="fineprint">Units can be g, kg, ml, pcs, tbsp, tsp, cup — anything short. Same name + unit merges on the shopping list.</p>
+        </form>
+      </section>
+    </div>
+
+    <!-- ===== Right column: week + shopping ===== -->
+    <div class="col">
+      <section class="panel">
+        <h2>Your week</h2>
+        <p class="hint">Tap a filled slot's <strong>×</strong> to clear it. Shuffle only fills the empty slots.</p>
+        <div class="week" id="week"></div>
+      </section>
+
+      <section class="panel">
+        <div class="shop-head">
+          <h2>Shopping list</h2>
+          <div class="shop-actions">
+            <button class="btn small" id="copyBtn" type="button">Copy list</button>
+            <button class="btn small coral" id="clearBoughtBtn" type="button">Clear bought</button>
+          </div>
+        </div>
+        <ul class="shop" id="shop"></ul>
+        <p class="empty-note" id="shopEmpty" hidden>Nothing planned yet — add a meal and the ingredients will appear here.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="ghost" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="fileInput" accept="application/json,.json" hidden />
+
+<script>
+"use strict";
+/* ================= Data: built-in recipes ================= */
+const ING = (qty, unit, name) => ({ qty, unit, name });
+const BUILTINS = [
+  { id:"r1",  name:"Avocado Toast & Eggs", tag:"Quick",  minutes:10, cost:5,
+    ingredients:[ING(2,"pcs","egg"),ING(2,"slice","sourdough bread"),ING(1,"pcs","avocado"),ING(1,"tbsp","olive oil"),ING(1,"tsp","chilli flakes")] },
+  { id:"r2",  name:"Greek Yogurt Parfait", tag:"Quick",  minutes:5,  cost:4,
+    ingredients:[ING(250,"g","greek yogurt"),ING(80,"g","granola"),ING(100,"g","mixed berries"),ING(1,"tbsp","honey")] },
+  { id:"r3",  name:"Shakshuka Skillet", tag:"Veggie", minutes:25, cost:8,
+    ingredients:[ING(4,"pcs","egg"),ING(400,"g","chopped tomato"),ING(1,"pcs","onion"),ING(1,"pcs","bell pepper"),ING(60,"g","feta"),ING(1,"tbsp","olive oil")] },
+  { id:"r4",  name:"Tomato Basil Pasta", tag:"Veggie", minutes:20, cost:7,
+    ingredients:[ING(300,"g","pasta"),ING(400,"g","chopped tomato"),ING(3,"clove","garlic"),ING(20,"g","fresh basil"),ING(40,"g","parmesan"),ING(2,"tbsp","olive oil")] },
+  { id:"r5",  name:"Chicken Tikka Bowls", tag:"Hearty", minutes:35, cost:12,
+    ingredients:[ING(500,"g","chicken breast"),ING(200,"g","basmati rice"),ING(150,"g","greek yogurt"),ING(2,"tbsp","tikka paste"),ING(1,"pcs","cucumber")] },
+  { id:"r6",  name:"Beef Chilli Pot", tag:"One-pot", minutes:45, cost:13,
+    ingredients:[ING(500,"g","beef mince"),ING(400,"g","kidney beans"),ING(400,"g","chopped tomato"),ING(1,"pcs","onion"),ING(2,"clove","garlic"),ING(1,"tbsp","smoked paprika")] },
+  { id:"r7",  name:"Lemon Salmon & Greens", tag:"Quick", minutes:20, cost:14,
+    ingredients:[ING(2,"pcs","salmon fillet"),ING(1,"pcs","lemon"),ING(200,"g","green beans"),ING(300,"g","baby potato"),ING(1,"tbsp","olive oil")] },
+  { id:"r8",  name:"Mushroom Risotto", tag:"Veggie", minutes:40, cost:11,
+    ingredients:[ING(250,"g","arborio rice"),ING(300,"g","mushroom"),ING(1,"pcs","onion"),ING(750,"ml","vegetable stock"),ING(50,"g","parmesan"),ING(30,"g","butter")] },
+  { id:"r9",  name:"Pork Carnitas Tacos", tag:"Hearty", minutes:50, cost:12,
+    ingredients:[ING(600,"g","pork shoulder"),ING(8,"pcs","corn tortilla"),ING(1,"pcs","onion"),ING(1,"pcs","lime"),ING(1,"tsp","ground cumin"),ING(100,"g","sour cream")] },
+  { id:"r10", name:"Miso Soup & Rice", tag:"Quick", minutes:15, cost:6,
+    ingredients:[ING(3,"tbsp","miso paste"),ING(200,"g","tofu"),ING(150,"g","basmati rice"),ING(4,"pcs","spring onion"),ING(1,"tbsp","soy sauce")] },
+  { id:"r11", name:"Smoky Lentil Stew", tag:"One-pot", minutes:35, cost:7,
+    ingredients:[ING(300,"g","red lentils"),ING(1,"pcs","onion"),ING(2,"pcs","carrot"),ING(750,"ml","vegetable stock"),ING(1,"tbsp","smoked paprika"),ING(1,"tbsp","olive oil")] },
+  { id:"r12", name:"Caprese Chicken", tag:"Hearty", minutes:30, cost:11,
+    ingredients:[ING(500,"g","chicken breast"),ING(125,"g","mozzarella"),ING(2,"pcs","tomato"),ING(20,"g","fresh basil"),ING(1,"tbsp","balsamic glaze")] },
+];
+const DAYS  = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const MEALS = ["Breakfast","Lunch","Dinner"];
+const SLOT_COUNT = 21, STORE_KEY = "weektable-v1", FILE_VERSION = 1;
+
+/* Sample week: 8 meals, slot index = day * 3 + meal */
+function sampleWeek(){
+  const w = Array(SLOT_COUNT).fill(null);
+  w[0]="r1";  w[2]="r4";  w[5]="r5";  w[6]="r2";
+  w[8]="r6";  w[11]="r7"; w[14]="r11"; w[17]="r9";
+  return w;
+}
+
+/* ================= State ================= */
+let state = { week: sampleWeek(), bought: [], custom: [] };
+let selectedId = null;
+
+const allRecipes = () => BUILTINS.concat(state.custom);
+const recipeById = id => allRecipes().find(r => r.id === id) || null;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtQty = n => { const v = Math.round(n * 100) / 100; return Number.isInteger(v) ? String(v) : String(v); };
+const fmtCost = n => "$" + (Math.round(n * 100) / 100).toFixed(2).replace(/\.00$/, "");
+
+/* ================= Persistence (autosave) ================= */
+function persist(){ try { localStorage.setItem(STORE_KEY, JSON.stringify({ version: FILE_VERSION, week: state.week, bought: state.bought, custom: state.custom })); } catch(e){} }
+function loadStored(){
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    const checked = validateData(JSON.parse(raw));
+    if (checked.ok) state = checked.data; /* corrupt storage silently keeps the sample week */
+  } catch(e){ /* fall back to sample */ }
+}
+
+/* Full validation for Open files and stored data. Never mutates state. */
+function validateData(d){
+  const fail = msg => ({ ok:false, msg });
+  if (!d || typeof d !== "object" || Array.isArray(d)) return fail("That file isn't a Weektable plan.");
+  if (d.version !== FILE_VERSION) return fail("Unsupported file version — this plan can't be opened.");
+  if (!Array.isArray(d.custom)) return fail("The file's recipe list is missing or damaged.");
+  const seenNames = new Set(BUILTINS.map(r => r.name.toLowerCase()));
+  const custom = [];
+  for (const r of d.custom){
+    if (!r || typeof r !== "object") return fail("A saved recipe is damaged.");
+    if (typeof r.id !== "string" || !r.id || BUILTINS.some(b => b.id === r.id) || custom.some(c => c.id === r.id)) return fail("A saved recipe has a bad or duplicate id.");
+    if (typeof r.name !== "string" || !r.name.trim() || r.name.length > 60) return fail("A saved recipe has an invalid name.");
+    if (seenNames.has(r.name.trim().toLowerCase())) return fail("Duplicate recipe name in file: “" + r.name + "”.");
+    seenNames.add(r.name.trim().toLowerCase());
+    if (!["Quick","Veggie","Hearty","One-pot"].includes(r.tag)) return fail("Recipe “" + r.name + "” has an unknown tag.");
+    if (!Number.isFinite(r.minutes) || r.minutes < 1 || r.minutes > 480) return fail("Recipe “" + r.name + "” has an invalid cook time.");
+    if (!Number.isFinite(r.cost) || r.cost < 0 || r.cost > 999) return fail("Recipe “" + r.name + "” has an invalid cost.");
+    if (!Array.isArray(r.ingredients) || !r.ingredients.length || r.ingredients.length > 50) return fail("Recipe “" + r.name + "” has a bad ingredient list.");
+    for (const g of r.ingredients){
+      if (!g || !Number.isFinite(g.qty) || g.qty <= 0 || g.qty > 10000 ||
+          typeof g.unit !== "string" || !g.unit || g.unit.length > 20 ||
+          typeof g.name !== "string" || !g.name.trim() || g.name.length > 60) return fail("Recipe “" + r.name + "” has a bad ingredient line.");
+    }
+    custom.push({ id:r.id, name:r.name.trim(), tag:r.tag, minutes:r.minutes, cost:r.cost,
+      ingredients:r.ingredients.map(g => ({ qty:g.qty, unit:g.unit, name:g.name.trim() })) });
+  }
+  const known = new Set(BUILTINS.map(r => r.id).concat(custom.map(r => r.id)));
+  if (!Array.isArray(d.week) || d.week.length !== SLOT_COUNT) return fail("The file's week must have exactly 21 slots.");
+  for (const id of d.week){ if (id !== null && (typeof id !== "string" || !known.has(id))) return fail("The week refers to a recipe that doesn't exist."); }
+  if (!Array.isArray(d.bought) || d.bought.some(b => typeof b !== "string")) return fail("The file's bought list is damaged.");
+  return { ok:true, data:{ week:d.week.slice(), bought:d.bought.slice(), custom } };
+}
+
+/* ================= Toast ================= */
+const toastEl = document.getElementById("toast");
+let toastTimer = null;
+function toast(msg, isErr){
+  toastEl.textContent = msg;
+  toastEl.className = "show" + (isErr ? " err" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.className = ""; }, 3200);
+}
+
+/* ================= Shopping aggregation ================= */
+function buildShopping(){
+  const map = new Map();
+  state.week.forEach(id => {
+    const r = recipeById(id); if (!r) return;
+    r.ingredients.forEach(g => {
+      const key = g.name.trim().toLowerCase() + "|" + g.unit.trim().toLowerCase();
+      if (map.has(key)) map.get(key).qty += g.qty;
+      else map.set(key, { key, qty: g.qty, unit: g.unit, name: g.name });
+    });
+  });
+  return [...map.values()].sort((a,b) => a.name.localeCompare(b.name));
+}
+
+/* ================= Rendering ================= */
+const bankEl = document.getElementById("bank"), weekEl = document.getElementById("week"),
+      shopEl = document.getElementById("shop"), shopEmptyEl = document.getElementById("shopEmpty");
+
+function renderBank(){
+  bankEl.innerHTML = allRecipes().map(r => `
+    <article class="card ${r.id === selectedId ? "selected" : ""}" data-id="${r.id}" tabindex="0" role="button"
+      aria-pressed="${r.id === selectedId}" aria-label="${esc(r.name)} — tap to select, drag to a slot">
+      <div class="name">${esc(r.name)}</div>
+      <div class="meta"><span class="tag ${r.tag === "One-pot" ? "onepot" : r.tag.toLowerCase()}">${esc(r.tag)}</span>
+        <span class="pill">⏱ ${r.minutes} min</span><span class="pill">${fmtCost(r.cost)}</span>
+        ${BUILTINS.includes(r) ? "" : '<span class="custom-badge">Yours</span>'}</div>
+      <p class="ings">${r.ingredients.map(g => esc(g.name)).join(" · ")}</p>
+    </article>`).join("");
+}
+function renderWeek(){
+  const todayIdx = (new Date().getDay() + 6) % 7; /* Monday = 0 */
+  weekEl.innerHTML = DAYS.map((day, d) => `
+    <div class="day ${d === todayIdx ? "today" : ""}">
+      <h3>${day} ${d === todayIdx ? "<span>· today</span>" : ""}</h3>
+      <div class="slots">${MEALS.map((meal, m) => {
+        const i = d * 3 + m, r = recipeById(state.week[i]);
+        return `<div class="slot ${r ? "filled" : ""}" data-slot="${i}" tabindex="0" role="button"
+            aria-label="${day} ${meal}${r ? ": " + esc(r.name) : ": empty"}">
+          <div class="meal">${meal}</div>
+          ${r ? `<div class="dish">${esc(r.name)}</div><div class="dishmeta">${r.minutes} min · ${fmtCost(r.cost)}</div>
+                 <button class="x" type="button" data-clear="${i}" aria-label="Remove ${esc(r.name)} from ${day} ${meal}">×</button>`
+              : `<div class="empty">+ Drop or tap a recipe here</div>`}
+        </div>`;
+      }).join("")}</div>
+    </div>`).join("");
+}
+function renderShop(){
+  const items = buildShopping();
+  const boughtSet = new Set(state.bought);
+  shopEl.innerHTML = items.map(it => `
+    <li class="${boughtSet.has(it.key) ? "done" : ""}"><label>
+      <input type="checkbox" data-buy="${esc(it.key)}" ${boughtSet.has(it.key) ? "checked" : ""} />
+      <span class="qty">${fmtQty(it.qty)} ${esc(it.unit)}</span><span class="item">${esc(it.name)}</span>
+    </label></li>`).join("");
+  shopEmptyEl.hidden = items.length > 0;
+  return items;
+}
+function renderStats(items){
+  const planned = state.week.filter(Boolean).length;
+  const cost = state.week.reduce((sum, id) => sum + (recipeById(id) ? recipeById(id).cost : 0), 0);
+  const boughtCount = items.filter(it => state.bought.includes(it.key)).length;
+  document.getElementById("stPlanned").innerHTML = planned + "<em>/21</em>";
+  document.getElementById("stItems").textContent = items.length;
+  document.getElementById("stBought").textContent = boughtCount;
+  document.getElementById("stCost").textContent = "$" + cost.toFixed(2);
+}
+function render(){ renderBank(); renderWeek(); renderStats(renderShop()); }
+
+/* ================= Placing & clearing meals ================= */
+function place(slotIdx, recipeId){
+  state.week[slotIdx] = recipeId;
+  selectedId = null;
+  persist(); render();
+}
+function clearSlot(slotIdx){
+  state.week[slotIdx] = null;
+  persist(); render();
+}
+weekEl.addEventListener("click", e => {
+  const x = e.target.closest("[data-clear]");
+  if (x){ clearSlot(Number(x.dataset.clear)); return; }
+  const slot = e.target.closest("[data-slot]");
+  if (slot && selectedId) place(Number(slot.dataset.slot), selectedId);
+  else if (slot && !selectedId && !state.week[Number(slot.dataset.slot)])
+    toast("Pick a recipe from the bank first, then tap a slot.");
+});
+weekEl.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-slot]")){
+    e.preventDefault();
+    if (selectedId) place(Number(e.target.dataset.slot), selectedId);
+  }
+});
+
+/* ================= Tap-to-select + drag (pointer events) ================= */
+const ghost = document.getElementById("ghost");
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let drag = null, suppressClick = false;
+
+bankEl.addEventListener("pointerdown", e => {
+  const card = e.target.closest(".card"); if (!card) return;
+  drag = { id: card.dataset.id, startX: e.clientX, startY: e.clientY, active: false };
+});
+document.addEventListener("pointermove", e => {
+  if (!drag) return;
+  if (!drag.active && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 10){
+    drag.active = true;
+    const r = recipeById(drag.id);
+    ghost.innerHTML = esc(r.name) + `<div class="gmeta">${r.minutes} min · ${fmtCost(r.cost)}</div>`;
+    ghost.hidden = false;
+    if (!reduceMotion) ghost.style.transition = "none";
+  }
+  if (drag.active){
+    ghost.style.left = (e.clientX - 20) + "px";
+    ghost.style.top = (e.clientY - 18) + "px";
+    document.querySelectorAll(".slot.over").forEach(s => s.classList.remove("over"));
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const slot = el && el.closest ? el.closest("[data-slot]") : null;
+    if (slot) slot.classList.add("over");
+  }
+});
+document.addEventListener("pointerup", e => {
+  if (!drag) return;
+  if (drag.active){
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const slot = el && el.closest ? el.closest("[data-slot]") : null;
+    if (slot) place(Number(slot.dataset.slot), drag.id);
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 60);
+  }
+  drag = null;
+  ghost.hidden = true;
+  document.querySelectorAll(".slot.over").forEach(s => s.classList.remove("over"));
+});
+bankEl.addEventListener("click", e => {
+  if (suppressClick) return;
+  const card = e.target.closest(".card"); if (!card) return;
+  selectedId = (selectedId === card.dataset.id) ? null : card.dataset.id;
+  renderBank();
+  if (selectedId) toast("“" + recipeById(selectedId).name + "” selected — now tap a slot in your week.");
+});
+bankEl.addEventListener("keydown", e => {
+  const card = e.target.closest(".card");
+  if (card && (e.key === "Enter" || e.key === " ")){
+    e.preventDefault();
+    selectedId = (selectedId === card.dataset.id) ? null : card.dataset.id;
+    renderBank();
+  }
+});
+
+/* ================= Shopping actions ================= */
+shopEl.addEventListener("change", e => {
+  const box = e.target.closest("[data-buy]"); if (!box) return;
+  const key = box.dataset.buy;
+  state.bought = box.checked ? state.bought.concat(key) : state.bought.filter(k => k !== key);
+  persist(); render();
+});
+document.getElementById("clearBoughtBtn").addEventListener("click", () => {
+  if (!state.bought.length){ toast("Nothing is marked bought yet."); return; }
+  state.bought = [];
+  persist(); render();
+  toast("Bought marks cleared — the full list is back to to-buy.");
+});
+document.getElementById("copyBtn").addEventListener("click", async () => {
+  const items = buildShopping();
+  if (!items.length){ toast("The shopping list is empty — plan a meal first.", true); return; }
+  const boughtSet = new Set(state.bought);
+  const text = "Weektable shopping list\n" + items.map(it =>
+    (boughtSet.has(it.key) ? "[x] " : "[ ] ") + fmtQty(it.qty) + " " + it.unit + " " + it.name).join("\n");
+  try { await navigator.clipboard.writeText(text); toast("Shopping list copied to the clipboard."); }
+  catch(err){
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast("Shopping list copied to the clipboard."); }
+    catch(e2){ toast("Copy isn't available in this browser.", true); }
+    ta.remove();
+  }
+});
+
+/* ================= Add-your-own recipe ================= */
+document.getElementById("addForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = document.getElementById("fName").value.trim();
+  const tag = document.getElementById("fTag").value;
+  const mins = Number(document.getElementById("fMins").value);
+  const cost = Number(document.getElementById("fCost").value);
+  const lines = document.getElementById("fIngs").value.split("\n").map(s => s.trim()).filter(Boolean);
+  if (!name){ toast("Give your recipe a name first.", true); return; }
+  if (allRecipes().some(r => r.name.toLowerCase() === name.toLowerCase())){
+    toast("“" + name + "” is already in the bank — pick a different name.", true); return;
+  }
+  if (!Number.isFinite(mins) || mins < 1 || mins > 480){ toast("Cook time must be between 1 and 480 minutes.", true); return; }
+  if (!Number.isFinite(cost) || cost < 0 || cost > 999){ toast("Cost must be between $0 and $999.", true); return; }
+  if (!lines.length){ toast("Add at least one ingredient line.", true); return; }
+  const ingredients = [];
+  for (const line of lines){
+    const m = line.match(/^(\d+(?:\.\d+)?)\s+(\S+)\s+(.+)$/);
+    if (!m || Number(m[1]) <= 0){ toast("Couldn't read the line “" + line + "” — use the form: 200 g pasta", true); return; }
+    ingredients.push(ING(Number(m[1]), m[2], m[3].trim()));
+  }
+  state.custom.push({ id: "c" + Date.now().toString(36), name, tag, minutes: Math.round(mins), cost, ingredients });
+  persist(); render();
+  e.target.reset();
+  toast("“" + name + "” added to the recipe bank.");
+});
+
+/* ================= Shuffle & reset ================= */
+document.getElementById("shuffleBtn").addEventListener("click", () => {
+  const recipes = allRecipes();
+  let filled = 0;
+  state.week = state.week.map(id => {
+    if (id) return id;
+    filled++;
+    return recipes[Math.floor(Math.random() * recipes.length)].id;
+  });
+  if (!filled){ toast("The week is already full — clear a slot to shuffle something new in."); return; }
+  persist(); render();
+  toast("Shuffled: " + filled + " empty slot" + (filled === 1 ? "" : "s") + " filled.");
+});
+function resetToSample(){
+  state.week = sampleWeek();
+  state.bought = [];
+  selectedId = null;
+  persist(); render();
+  toast("Back to the sample week.");
+}
+document.getElementById("resetBtn").addEventListener("click", resetToSample);
+
+/* ================= Save & open (JSON file) ================= */
+function saveFile(){
+  const payload = JSON.stringify({ version: FILE_VERSION, week: state.week, bought: state.bought, custom: state.custom }, null, 2);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
+  a.download = "weektable-plan.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast("Plan saved as weektable-plan.json.");
+}
+const fileInput = document.getElementById("fileInput");
+document.getElementById("saveBtn").addEventListener("click", saveFile);
+document.getElementById("openBtn").addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files[0];
+  fileInput.value = "";
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let parsed;
+    try { parsed = JSON.parse(reader.result); }
+    catch(err){ toast("That file isn't valid JSON — nothing was changed.", true); return; }
+    const checked = validateData(parsed);
+    if (!checked.ok){ toast(checked.msg + " Nothing was changed.", true); return; }
+    state = checked.data;
+    selectedId = null;
+    persist(); render();
+    toast("Plan loaded.");
+  };
+  reader.onerror = () => toast("Couldn't read that file — nothing was changed.", true);
+  reader.readAsText(file);
+});
+
+/* ================= Keyboard: S save · O open · R reset · Esc deselect ================= */
+document.addEventListener("keydown", e => {
+  const t = e.target;
+  if (t && (t.matches("input, textarea, select") || t.isContentEditable)) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "s"){ e.preventDefault(); saveFile(); }
+  else if (k === "o"){ e.preventDefault(); fileInput.click(); }
+  else if (k === "r"){ e.preventDefault(); resetToSample(); }
+  else if (e.key === "Escape" && selectedId){ selectedId = null; renderBank(); }
+});
+
+/* ================= Boot ================= */
+loadStored();
+render();
+</script>
+</body>
+</html>

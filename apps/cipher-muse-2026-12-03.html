@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Daily Build 2026-12-03 — Cipher</title>
+    <style>
+      /* ---------- Palette: detective's desk ---------- */
+      :root {
+        --paper: #f4ecdc;
+        --paper-card: #fbf6e9;
+        --ink: #211d19;
+        --ink-soft: #5c554b;
+        --red: #b3352b;
+        --red-bg: #f6ddd6;
+        --brass: #a67c2e;
+        --gold: #f2c14e;
+        --gold-bg: #fbeec3;
+        --slate: #3d5a80;
+        --slate-bg: #dde6f0;
+        --line: #d8cbae;
+        --key-bg: #fffdf6;
+        --key-used: #e7ddc6;
+        --shadow: 0 2px 10px rgba(33, 29, 25, 0.14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #26221c;
+          --paper-card: #322d25;
+          --ink: #f0e7d3;
+          --ink-soft: #b8ad97;
+          --red: #e0705f;
+          --red-bg: #4a2b26;
+          --brass: #d2a24a;
+          --gold: #f2c14e;
+          --gold-bg: #57451a;
+          --slate: #8fb0d9;
+          --slate-bg: #2c3a4e;
+          --line: #4d463a;
+          --key-bg: #3a352c;
+          --key-used: #2b2721;
+          --shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+        }
+      }
+
+      /* ---------- Base ---------- */
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        line-height: 1.45;
+      }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 16px 14px 40px; }
+      h1, h2 { font-family: Georgia, "Times New Roman", serif; margin: 0; }
+      button {
+        font: inherit; cursor: pointer; color: var(--ink);
+        background: var(--key-bg); border: 1.5px solid var(--line);
+        border-radius: 8px; min-height: 44px; padding: 8px 14px;
+        transition: background 0.12s ease, transform 0.12s ease;
+      }
+      button:hover { border-color: var(--brass); }
+      button:active { transform: translateY(1px); }
+      button:focus-visible, .tile:focus-visible, .kkey:focus-visible { outline: 2.5px solid var(--slate); outline-offset: 2px; }
+
+      /* ---------- Top strip: timer + stats ---------- */
+      .topbar {
+        display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline;
+        border-bottom: 2px solid var(--ink); padding-bottom: 10px; margin-bottom: 14px;
+      }
+      .topbar .case-name { font-family: Georgia, serif; font-size: 1.35rem; letter-spacing: 0.14em; font-weight: 700; }
+      .topbar .tagline { color: var(--ink-soft); font-size: 0.92rem; }
+      .timerbox { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+      .timerbox .lbl { color: var(--ink-soft); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; margin-right: 6px; }
+      #timer { font-weight: 700; font-family: Georgia, "Times New Roman", serif; }
+      .stats {
+        display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 14px;
+        font-size: 0.92rem; color: var(--ink-soft);
+      }
+      .stats b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+      /* ---------- Puzzle board ---------- */
+      .board {
+        background: var(--paper-card); border: 1.5px solid var(--line); border-radius: 10px;
+        box-shadow: var(--shadow); padding: 20px 16px 22px; margin-bottom: 12px;
+      }
+      #puzzle { display: flex; flex-wrap: wrap; gap: 14px 16px; align-items: flex-start; }
+      .word { display: inline-flex; gap: 3px; }
+      .tile {
+        display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-end;
+        min-width: 30px; min-height: 48px; padding: 2px 1px 3px; cursor: pointer;
+        border-bottom: 2.5px solid var(--ink); border-radius: 4px 4px 0 0;
+        transition: background 0.12s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .tile:hover { outline: 1.5px solid var(--brass); outline-offset: -1px; }
+      .tile .guess {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1.28rem; font-weight: 700; line-height: 1.1; min-height: 1.35rem; color: var(--ink);
+      }
+      .tile .clue { font-size: 0.68rem; letter-spacing: 0.06em; color: var(--ink-soft); line-height: 1.1; }
+      .tile.selected { background: var(--gold-bg); box-shadow: 0 0 0 2px var(--gold), 0 0 10px rgba(242, 193, 78, 0.75); border-bottom-color: var(--brass); }
+      .tile.wrong .guess { color: var(--red); }
+      .tile.wrong { background: var(--red-bg); border-bottom-color: var(--red); }
+      .punct {
+        display: inline-flex; align-items: flex-end; min-height: 48px; padding-bottom: 14px;
+        font-family: Georgia, "Times New Roman", serif; font-size: 1.2rem; font-weight: 700;
+      }
+
+      /* ---------- Selected info ---------- */
+      .selbar {
+        display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px;
+        background: var(--slate-bg); border-radius: 8px; padding: 8px 12px; min-height: 52px;
+      }
+      #selected-info { font-size: 0.95rem; flex: 1 1 220px; }
+      #selected-info b { font-family: Georgia, "Times New Roman", serif; }
+      #btn-clear-sel { min-height: 44px; }
+
+      /* ---------- Frequency strip ---------- */
+      .freqwrap { margin-bottom: 14px; }
+      .freqwrap .fh { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-soft); margin-bottom: 6px; }
+      #freq { display: flex; flex-wrap: wrap; gap: 6px; }
+      .fchip {
+        display: inline-flex; align-items: center; gap: 6px; min-height: 36px;
+        border: 1.5px solid var(--line); background: var(--paper-card); border-radius: 6px;
+        padding: 4px 8px; cursor: pointer; font-size: 0.85rem;
+      }
+      .fchip:hover { outline: 1.5px solid var(--brass); outline-offset: -1px; }
+      .fchip.sel { background: var(--gold-bg); border-color: var(--brass); }
+      .fchip .fl { font-family: Georgia, "Times New Roman", serif; font-weight: 700; }
+      .fchip .bar { width: 34px; height: 7px; background: var(--line); border-radius: 3px; overflow: hidden; display: inline-block; }
+      .fchip .bar i { display: block; height: 100%; background: var(--slate); }
+      .fchip .fc { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+      /* ---------- On-screen keyboard ---------- */
+      #kbd { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+      .krow { display: flex; gap: 6px; justify-content: center; }
+      .kkey {
+        flex: 1 1 0; max-width: 52px; min-height: 48px; padding: 4px 0;
+        font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; font-weight: 700;
+        border: 1.5px solid var(--line); border-bottom-width: 3px; border-radius: 7px; background: var(--key-bg);
+      }
+      .kkey.used { opacity: 0.42; background: var(--key-used); }
+      .kkey:active { transform: translateY(1px); }
+
+      /* ---------- Controls ---------- */
+      .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+      .controls button { flex: 1 1 auto; font-weight: 600; }
+      #btn-check { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+      #btn-hint { background: var(--slate); color: #fff; border-color: var(--slate); }
+      #btn-new { background: var(--brass); color: #fff; border-color: var(--brass); }
+      @media (prefers-color-scheme: dark) { #btn-check { color: #26221c; } }
+
+      /* ---------- Win banner ---------- */
+      #win-banner {
+        display: none; border: 2px solid var(--brass); background: var(--gold-bg);
+        border-radius: 10px; padding: 16px; margin-bottom: 16px; text-align: center;
+      }
+      #win-banner.show { display: block; }
+      #win-banner h2 { font-size: 1.5rem; margin-bottom: 6px; }
+      #win-detail { margin: 0 0 12px; }
+      #btn-next { background: var(--brass); color: #fff; border-color: var(--brass); font-weight: 700; min-width: 160px; }
+
+      /* ---------- Solved log ---------- */
+      .logwrap { border-top: 2px solid var(--ink); padding-top: 12px; }
+      .logwrap .lh { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+      .logwrap h2 { font-size: 1.1rem; }
+      #btn-clear-log { min-height: 44px; margin-left: auto; font-size: 0.88rem; padding: 6px 12px; }
+      #log-list { list-style: none; margin: 0; padding: 0; }
+      #log-list li {
+        display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 4px;
+        border-bottom: 1px dashed var(--line); font-size: 0.94rem;
+      }
+      #log-list .meta { color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      #log-empty { color: var(--ink-soft); font-style: italic; margin: 6px 0; }
+      .keyhelp { color: var(--ink-soft); font-size: 0.85rem; margin-top: 18px; }
+
+      /* ---------- Toast + confetti ---------- */
+      #toast {
+        position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(16px);
+        background: var(--ink); color: var(--paper); padding: 11px 18px; border-radius: 8px;
+        font-size: 0.95rem; max-width: min(92vw, 520px); text-align: center;
+        opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; z-index: 40;
+        box-shadow: var(--shadow);
+      }
+      #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+
+      /* ---------- Mobile + reduced motion ---------- */
+      @media (max-width: 560px) {
+        .wrap { padding: 12px 10px 32px; }
+        .board { padding: 16px 10px 18px; }
+        #puzzle { gap: 12px 10px; }
+        .tile { min-width: 26px; min-height: 44px; }
+        .tile .guess { font-size: 1.12rem; }
+        .timerbox { margin-left: 0; }
+        .controls button { flex: 1 1 30%; }
+        .kkey { min-height: 48px; font-size: 0.98rem; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { transition: none !important; animation: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="confetti" aria-hidden="true"></canvas>
+    <main class="wrap">
+      <!-- Top strip -->
+      <div class="topbar">
+        <span class="case-name">CIPHER</span>
+        <span class="tagline">One letter stands for another. Crack the sentence.</span>
+        <span class="timerbox"><span class="lbl">Time</span><span id="timer">00:00</span></span>
+      </div>
+      <div class="stats" aria-label="Statistics">
+        <span>Solved <b id="stat-solved">0</b></span>
+        <span>Best <b id="stat-best">—</b></span>
+        <span>Streak <b id="stat-streak">0</b></span>
+        <span>Hints this puzzle <b id="stat-hints">0</b></span>
+        <span>Guesses this puzzle <b id="stat-guesses">0</b></span>
+      </div>
+
+      <!-- Puzzle board -->
+      <section class="board" aria-label="Cryptogram puzzle">
+        <div id="puzzle"></div>
+      </section>
+
+      <!-- Win banner -->
+      <section id="win-banner" role="status">
+        <h2>Code cracked!</h2>
+        <p id="win-detail"></p>
+        <button id="btn-next" type="button">Next puzzle</button>
+      </section>
+
+      <!-- Selected letter bar -->
+      <div class="selbar">
+        <span id="selected-info">Tap a letter tile to select it, then type or tap a guess.</span>
+        <button id="btn-clear-sel" type="button">Clear selected</button>
+      </div>
+
+      <!-- Frequency strip -->
+      <div class="freqwrap">
+        <div class="fh">Cipher letter frequency</div>
+        <div id="freq"></div>
+      </div>
+
+      <!-- On-screen keyboard -->
+      <div id="kbd" aria-label="On-screen keyboard"></div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <button id="btn-new" type="button">New puzzle</button>
+        <button id="btn-hint" type="button">Hint</button>
+        <button id="btn-check" type="button">Check</button>
+        <button id="btn-clear-wrong" type="button">Clear wrong</button>
+        <button id="btn-reset" type="button">Reset</button>
+        <button id="btn-save" type="button">Save</button>
+        <button id="btn-open" type="button">Open</button>
+      </div>
+      <input id="file-input" type="file" accept=".json,application/json" hidden />
+
+      <!-- Solved log -->
+      <section class="logwrap" aria-label="Solved puzzles">
+        <div class="lh">
+          <h2>Solved cases</h2>
+          <button id="btn-clear-log" type="button">Clear log</button>
+        </div>
+        <p id="log-empty">No solved puzzles yet — crack your first code.</p>
+        <ul id="log-list"></ul>
+      </section>
+
+      <p class="keyhelp">Keys: type A–Z to guess · Backspace clears · ← → move selection · Enter checks · Space gives a hint · Esc clears selection. Guessing a letter that is already placed moves it — nothing is ever rejected.</p>
+    </main>
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      "use strict";
+      /* ================= Content: 14 original sentences ================= */
+      var SENTENCES = [
+        "THE OLD LIBRARY SMELLS OF DUST, PAPER, AND RAIN ON STONE.",
+        "MARA PLANTS TOMATOES EVERY SPRING AND TRADES SEEDS WITH NEIGHBORS.",
+        "THE NIGHT TRAIN HUMS PAST FIELDS WHILE PASSENGERS DOZE IN WARM SEATS.",
+        "FRESH BREAD FROM THE CORNER BAKERY NEVER LASTS PAST BREAKFAST.",
+        "OUR DOG WAITS BY THE GATE, CERTAIN SOMEONE WILL THROW THE BALL.",
+        "HE FIXED THE BICYCLE WITH A WRENCH, SOME TAPE, AND PATIENCE.",
+        "THE FARMERS MARKET OPENS AT DAWN AND SELLS OUT OF PEACHES BY NINE.",
+        "AUNT ROSA MAKES SOUP WHENEVER THE WEATHER TURNS COLD AND GRAY.",
+        "THE RIVER BENDS BEHIND THE MILL WHERE HERONS FISH AT SUNRISE.",
+        "SHE PRACTICES PIANO EACH MORNING BEFORE THE HOUSE WAKES UP.",
+        "SNOW COVERED THE PORCH, THE MAILBOX, AND THE QUIET LITTLE STREET.",
+        "THE CAT SLEEPS ON THE WARM LAPTOP AND IGNORES EVERY MEETING.",
+        "WE PACKED SANDWICHES, A MAP, AND TWO BOTTLES OF LEMONADE.",
+        "THE WORKSHOP SMELLS OF CEDAR, OIL, AND STRONG BLACK COFFEE.",
+		"EVERY CLOUD HAS A SILVER LINING",
+		"THE EARLY BIRD CATCHES THE WORM",
+		"ACTIONS SPEAK LOUDER THAN WORDS",
+		"BETTER LATE THAN NEVER",
+		"A PICTURE IS WORTH A THOUSAND WORDS",
+		"DON'T COUNT YOUR CHICKENS BEFORE THEY HATCH",
+		"WHEN LIFE GIVES YOU LEMONS MAKE LEMONADE",
+		"THE GRASS IS ALWAYS GREENER ON THE OTHER SIDE",
+		"TWO WRONGS DON'T MAKE A RIGHT",
+		"GOOD THINGS COME TO THOSE WHO WAIT",
+		"THERE'S NO PLACE LIKE HOME",
+		"PRACTICE MAKES PERFECT",
+		"DON'T PUT ALL YOUR EGGS IN ONE BASKET",
+		"THE BEST THINGS IN LIFE ARE FREE",
+		"GREAT MINDS THINK ALIKE",
+		"ROME WASN'T BUILT IN A DAY",
+		"ALL GOOD THINGS MUST COME TO AN END",
+		"YOU CAN'T JUDGE A BOOK BY ITS COVER",
+		"WHERE THERE'S SMOKE THERE'S FIRE",
+		"HONESTY IS THE BEST POLICY",
+		"LET'S GET THIS SHOW ON THE ROAD",
+		"THAT'S THE WAY THE COOKIE CRUMBLES",
+		"I'M ON TOP OF THE WORLD",
+		"YOU'RE BARKING UP THE WRONG TREE",
+		"DON'T BITE THE HAND THAT FEEDS YOU",
+		"SOMETHING SMELLS FISHY AROUND HERE",
+		"I HAVE A TRICK UP MY SLEEVE",
+		"LET'S NOT JUMP TO CONCLUSIONS",
+		"YOU'RE IN THE DRIVER'S SEAT",
+		"THAT SHIP HAS ALREADY SAILED",
+		"THE BALL IS IN YOUR COURT",
+		"IT'S EASIER SAID THAN DONE",
+		"WE'RE ALL IN THE SAME BOAT",
+		"DON'T MAKE A MOUNTAIN OUT OF A MOLEHILL",
+		"THAT WAS THE ICING ON THE CAKE",
+		"YOU'RE A SIGHT FOR SORE EYES",
+		"IT'S RAINING CATS AND DOGS",
+		"I'M WALKING ON SUNSHINE",
+		"LET'S CALL IT A DAY",
+		"YOU TOOK THE WORDS RIGHT OUT OF MY MOUTH",
+		"THAT'S A WHOLE DIFFERENT BALL GAME",
+		"KEEP YOUR EYES ON THE PRIZE",
+		"THERE'S A FIRST TIME FOR EVERYTHING",
+		"I'M CAUGHT BETWEEN A ROCK AND A HARD PLACE",
+		"WE'LL CROSS THAT BRIDGE WHEN WE COME TO IT",
+		"YOU'RE PREACHING TO THE CHOIR",
+		"NOBODY SAID IT WOULD BE EASY",
+		"THAT'S MUSIC TO MY EARS",
+		"LET'S GET DOWN TO BUSINESS",
+		"I'M JUST GETTING WARMED UP",
+		"THE SKY IS THE LIMIT",
+		"EVERYTHING HAPPENS FOR A REASON",
+		"MONEY DOESN'T GROW ON TREES",
+		"TIME FLIES WHEN YOU'RE HAVING FUN",
+		"DON'T THROW THE BABY OUT WITH THE BATHWATER",
+		"CURIOSITY KILLED THE CAT",
+		"EVERY DOG HAS ITS DAY",
+		"YOU CAN SAY THAT AGAIN",
+		"NEVER LOOK A GIFT HORSE IN THE MOUTH",
+		"A WATCHED POT NEVER BOILS",
+		"THERE'S PLENTY OF FISH IN THE SEA",
+		"LET'S TAKE THE SCENIC ROUTE",
+		"I'M GOING OUT ON A LIMB",
+		"YOU HIT THE NAIL ON THE HEAD",
+		"THAT'S THE MILLION DOLLAR QUESTION",
+		"DON'T CRY OVER SPILLED MILK",
+		"LIFE IS FULL OF SURPRISES",
+		"LET'S MAKE A LONG STORY SHORT",
+		"YOU WIN SOME AND YOU LOSE SOME",
+		"I'M HAVING THE TIME OF MY LIFE",
+		"DON'T QUIT YOUR DAY JOB",
+		"LET'S AGREE TO DISAGREE",
+		"YOU'RE PULLING MY LEG",
+		"I CAN SEE THE LIGHT AT THE END OF THE TUNNEL",
+		"PUT YOUR MONEY WHERE YOUR MOUTH IS",
+		"THAT'S NOT MY CUP OF TEA",
+		"I'M ALL DRESSED UP WITH NOWHERE TO GO",
+		"DON'T GET YOUR HOPES UP",
+		"THERE'S MORE THAN MEETS THE EYE",
+		"WE'RE NOT OUT OF THE WOODS YET",
+		"LET'S LEAVE NO STONE UNTURNED",
+		"YOU'RE PLAYING WITH FIRE",
+		"I WOULDN'T MISS IT FOR THE WORLD",
+		"IT'S A BLESSING IN DISGUISE",
+		"WE'RE GOING BACK TO SQUARE ONE",
+		"DON'T LET THE BEDBUGS BITE",
+		"THAT'S THE ELEPHANT IN THE ROOM",
+		"I'M RUNNING ON EMPTY",
+		"THE APPLE DOESN'T FALL FAR FROM THE TREE",
+		"LET'S PUT OUR HEADS TOGETHER",
+		"IT'S NOT ROCKET SCIENCE",
+		"YOU'RE GETTING WARMER",
+		"THAT'S A TOUGH NUT TO CRACK",
+		"I'M KEEPING MY FINGERS CROSSED",
+		"YOU CAN'T HAVE YOUR CAKE AND EAT IT TOO",
+		"LET'S GIVE THEM SOMETHING TO TALK ABOUT",
+		"MAY THE BEST PERSON WIN",
+		"LIFE IS A JOURNEY NOT A DESTINATION",
+		"THE SHOW MUST GO ON",
+		"SAVE THE BEST FOR LAST"
+      ];
+      var ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+      var LS_KEY = "cipher-save-v1";
+      var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      /* ================= Helpers ================= */
+      function $(id) { return document.getElementById(id); }
+      function isLetter(ch) { return ch >= "A" && ch <= "Z"; }
+      function fmt(sec) {
+        sec = Math.max(0, Math.floor(sec));
+        var m = Math.floor(sec / 60), s = sec % 60;
+        return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+      }
+      function shuffled(arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+      /* A derangement: a permutation of A–Z where no letter maps to itself. */
+      function makeCipher() {
+        var map, ok, i;
+        do {
+          var perm = shuffled(ALPHA);
+          map = {}; ok = true;
+          for (i = 0; i < 26; i++) { map[ALPHA[i]] = perm[i]; if (perm[i] === ALPHA[i]) ok = false; }
+        } while (!ok);
+        return map; // plain letter -> cipher letter
+      }
+
+      /* ================= State ================= */
+      var state = null;      // persisted shape (see snapshot())
+      var selected = null;   // selected cipher letter or null
+      var wrongMarks = {};   // cipher letters flagged red by Check (session only)
+      var timerInt = null;
+
+      function freshState(sentenceId) {
+        return {
+          version: 1,
+          sentenceId: sentenceId,
+          cipher: makeCipher(),
+          guesses: {},               // cipher letter -> plain letter
+          startedAt: Date.now(),
+          solved: false,
+          solvedSeconds: 0,
+          stats: { solved: 0, best: null, streak: 0, hints: 0, guesses: 0 },
+          log: []
+        };
+      }
+      function sentence() { return SENTENCES[state.sentenceId]; }
+      function encrypted() {
+        var out = "";
+        var s = sentence();
+        for (var i = 0; i < s.length; i++) out += isLetter(s[i]) ? state.cipher[s[i]] : s[i];
+        return out;
+      }
+      /* Correct plain letter for a cipher letter (inverse of the cipher map). */
+      function correctPlain(cipherLetter) {
+        for (var i = 0; i < 26; i++) if (state.cipher[ALPHA[i]] === cipherLetter) return ALPHA[i];
+        return null;
+      }
+      /* Distinct cipher letters in puzzle order, with counts. */
+      function distinctLetters() {
+        var enc = encrypted(), seen = {}, order = [], counts = {};
+        for (var i = 0; i < enc.length; i++) {
+          var ch = enc[i];
+          if (!isLetter(ch)) continue;
+          counts[ch] = (counts[ch] || 0) + 1;
+          if (!seen[ch]) { seen[ch] = true; order.push(ch); }
+        }
+        return { order: order, counts: counts };
+      }
+      function elapsed() {
+        if (state.solved) return state.solvedSeconds;
+        return Math.max(0, (Date.now() - state.startedAt) / 1000);
+      }
+
+      /* ================= Persistence ================= */
+      function snapshot() {
+        return {
+          version: 1, sentenceId: state.sentenceId, cipher: state.cipher,
+          guesses: state.guesses, startedAt: state.startedAt,
+          solved: state.solved, solvedSeconds: state.solvedSeconds,
+          stats: state.stats, log: state.log
+        };
+      }
+      function autosave() {
+        try { localStorage.setItem(LS_KEY, JSON.stringify(snapshot())); } catch (e) { /* storage unavailable: play on */ }
+      }
+      function isNum(n) { return typeof n === "number" && isFinite(n) && n >= 0; }
+      /* Full validation of a save object. Returns a clean state or null. */
+      function validateSave(d) {
+        if (!d || typeof d !== "object" || d.version !== 1) return null;
+        if (typeof d.sentenceId !== "number" || d.sentenceId % 1 !== 0 ||
+            d.sentenceId < 0 || d.sentenceId >= SENTENCES.length) return null;
+        // Cipher: keys and values each a permutation of A–Z, no fixed points.
+        if (!d.cipher || typeof d.cipher !== "object") return null;
+        var usedVals = {}, i, k;
+        for (i = 0; i < 26; i++) {
+          var v = d.cipher[ALPHA[i]];
+          if (typeof v !== "string" || !isLetter(v) || v === ALPHA[i] || usedVals[v]) return null;
+          usedVals[v] = true;
+        }
+        // Guesses: cipher -> plain, each plain used at most once.
+        if (!d.guesses || typeof d.guesses !== "object") return null;
+        var usedPlain = {}, guesses = {};
+        for (k in d.guesses) {
+          if (!Object.prototype.hasOwnProperty.call(d.guesses, k)) continue;
+          var g = d.guesses[k];
+          if (!isLetter(k) || typeof g !== "string" || !isLetter(g) || usedPlain[g]) return null;
+          usedPlain[g] = true; guesses[k] = g;
+        }
+        // Stats.
+        if (!d.stats || typeof d.stats !== "object") return null;
+        if (!isNum(d.stats.solved) || !isNum(d.stats.streak) ||
+            !isNum(d.stats.hints) || !isNum(d.stats.guesses)) return null;
+        if (!(d.stats.best === null || isNum(d.stats.best))) return null;
+        // Log: at most 10 entries shaped {quote, seconds, hints}.
+        if (!Array.isArray(d.log) || d.log.length > 10) return null;
+        var log = [];
+        for (i = 0; i < d.log.length; i++) {
+          var e = d.log[i];
+          if (!e || typeof e.quote !== "string" || !isNum(e.seconds) || !isNum(e.hints)) return null;
+          log.push({ quote: e.quote, seconds: e.seconds, hints: e.hints });
+        }
+        var startedAt = (typeof d.startedAt === "number" && isFinite(d.startedAt) && d.startedAt >= 0) ? d.startedAt : Date.now();
+        return {
+          version: 1, sentenceId: d.sentenceId, cipher: d.cipher, guesses: guesses,
+          startedAt: startedAt,
+          solved: d.solved === true,
+          solvedSeconds: isNum(d.solvedSeconds) ? d.solvedSeconds : 0,
+          stats: { solved: d.stats.solved, best: d.stats.best, streak: d.stats.streak, hints: d.stats.hints, guesses: d.stats.guesses },
+          log: log
+        };
+      }
+      function loadInitial() {
+        try {
+          var raw = localStorage.getItem(LS_KEY);
+          if (raw) { var v = validateSave(JSON.parse(raw)); if (v) return v; }
+        } catch (e) { /* corrupt storage: fall through to a fresh puzzle */ }
+        return freshState(Math.floor(Math.random() * SENTENCES.length));
+      }
+
+      /* ================= Toast ================= */
+      var toastTimer = null;
+      function toast(msg) {
+        var t = $("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3400);
+      }
+
+      /* ================= Rendering ================= */
+      function render() {
+        renderPuzzle(); renderFreq(); renderKbd(); renderStats(); renderLog(); renderSelected();
+        $("win-banner").classList.toggle("show", state.solved);
+        if (state.solved) {
+          $("win-detail").textContent = sentence() + " — solved in " + fmt(state.solvedSeconds) +
+            " with " + state.stats.guesses + (state.stats.guesses === 1 ? " guess" : " guesses") +
+            " and " + state.stats.hints + (state.stats.hints === 1 ? " hint." : " hints.");
+        }
+        tickTimer();
+      }
+      function renderPuzzle() {
+        var box = $("puzzle"); box.innerHTML = "";
+        var enc = encrypted();
+        var words = enc.split(" ");
+        words.forEach(function (word) {
+          var w = document.createElement("span"); w.className = "word";
+          for (var i = 0; i < word.length; i++) {
+            let ch = word[i];
+            if (isLetter(ch)) {
+              var tile = document.createElement("span");
+              tile.className = "tile" + (ch === selected ? " selected" : "") + (wrongMarks[ch] ? " wrong" : "");
+              tile.setAttribute("role", "button");
+              tile.setAttribute("tabindex", "0");
+              tile.setAttribute("aria-label", "Cipher letter " + ch);
+              tile.dataset.cipher = ch;
+              var g = document.createElement("span"); g.className = "guess";
+              g.textContent = state.guesses[ch] || " ";
+              var c = document.createElement("span"); c.className = "clue"; c.textContent = ch;
+              tile.appendChild(g); tile.appendChild(c);
+              tile.addEventListener("click", function () { selectLetter(ch); });
+              tile.addEventListener("keydown", function (ev) {
+                if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); selectLetter(ch); }
+              });
+              w.appendChild(tile);
+            } else {
+              var p = document.createElement("span"); p.className = "punct"; p.textContent = ch;
+              w.appendChild(p);
+            }
+          }
+          box.appendChild(w);
+        });
+      }
+      function renderFreq() {
+        var d = distinctLetters();
+        var items = d.order.slice().sort(function (a, b) {
+          return d.counts[b] - d.counts[a] || d.order.indexOf(a) - d.order.indexOf(b);
+        });
+        var max = 1;
+        items.forEach(function (ch) { if (d.counts[ch] > max) max = d.counts[ch]; });
+        var box = $("freq"); box.innerHTML = "";
+        items.forEach(function (ch) {
+          var chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "fchip" + (ch === selected ? " sel" : "");
+          chip.innerHTML = "";
+          var fl = document.createElement("span"); fl.className = "fl"; fl.textContent = ch;
+          var bar = document.createElement("span"); bar.className = "bar";
+          var fill = document.createElement("i"); fill.style.width = Math.round(d.counts[ch] / max * 100) + "%";
+          bar.appendChild(fill);
+          var fc = document.createElement("span"); fc.className = "fc"; fc.textContent = "×" + d.counts[ch];
+          chip.appendChild(fl); chip.appendChild(bar); chip.appendChild(fc);
+          chip.addEventListener("click", function () { selectLetter(ch); });
+          box.appendChild(chip);
+        });
+      }
+      function renderKbd() {
+        var rows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+        var usedPlain = {};
+        for (var k in state.guesses) usedPlain[state.guesses[k]] = true;
+        var box = $("kbd"); box.innerHTML = "";
+        rows.forEach(function (rowStr) {
+          var row = document.createElement("div"); row.className = "krow";
+          rowStr.split("").forEach(function (letter) {
+            var b = document.createElement("button");
+            b.type = "button"; b.className = "kkey" + (usedPlain[letter] ? " used" : "");
+            b.textContent = letter;
+            b.setAttribute("aria-label", "Guess letter " + letter);
+            b.addEventListener("click", function () { assignGuess(letter); });
+            row.appendChild(b);
+          });
+          box.appendChild(row);
+        });
+      }
+      function renderStats() {
+        $("stat-solved").textContent = state.stats.solved;
+        $("stat-best").textContent = state.stats.best === null ? "—" : fmt(state.stats.best);
+        $("stat-streak").textContent = state.stats.streak;
+        $("stat-hints").textContent = state.stats.hints;
+        $("stat-guesses").textContent = state.stats.guesses;
+      }
+      function renderLog() {
+        var list = $("log-list"); list.innerHTML = "";
+        $("log-empty").style.display = state.log.length ? "none" : "block";
+        state.log.forEach(function (e) {
+          var li = document.createElement("li");
+          var q = document.createElement("span"); q.textContent = e.quote;
+          var m = document.createElement("span"); m.className = "meta";
+          m.textContent = fmt(e.seconds) + " · " + e.hints + (e.hints === 1 ? " hint" : " hints");
+          li.appendChild(q); li.appendChild(m);
+          list.appendChild(li);
+        });
+      }
+      function renderSelected() {
+        var info = $("selected-info");
+        if (!selected) {
+          info.textContent = "Tap a letter tile to select it, then type or tap a guess.";
+          return;
+        }
+        var d = distinctLetters();
+        var cur = state.guesses[selected];
+        info.innerHTML = "";
+        info.appendChild(document.createTextNode("Selected cipher letter "));
+        var b1 = document.createElement("b"); b1.textContent = selected; info.appendChild(b1);
+        info.appendChild(document.createTextNode(" — appears " + d.counts[selected] +
+          (d.counts[selected] === 1 ? " time" : " times") + " — your guess: "));
+        var b2 = document.createElement("b"); b2.textContent = cur || "—"; info.appendChild(b2);
+      }
+      function tickTimer() { $("timer").textContent = fmt(elapsed()); }
+
+      /* ================= Game actions ================= */
+      function selectLetter(ch) { selected = ch; renderPuzzle(); renderFreq(); renderSelected(); }
+
+      function assignGuess(plain) {
+        if (state.solved) { toast("Already solved — start the next puzzle."); return; }
+        var d = distinctLetters();
+        if (!selected) {
+          var first = null;
+          for (var i = 0; i < d.order.length; i++) if (!state.guesses[d.order[i]]) { first = d.order[i]; break; }
+          selected = first || d.order[0];
+        }
+        // Swap semantics: a plain letter already placed elsewhere moves here.
+        var holder = null;
+        for (var k in state.guesses) if (state.guesses[k] === plain && k !== selected) holder = k;
+        if (holder) {
+          delete state.guesses[holder];
+          delete wrongMarks[holder];
+          toast("Moved " + plain + " from " + holder + " to " + selected + ".");
+        }
+        state.guesses[selected] = plain;
+        delete wrongMarks[selected];
+        state.stats.guesses++;
+        autosave(); render();
+        maybeWin();
+      }
+
+      function clearSelected() {
+        if (!selected) { toast("Select a letter first."); return; }
+        if (state.guesses[selected]) {
+          delete state.guesses[selected];
+          delete wrongMarks[selected];
+          autosave(); render();
+        }
+      }
+
+      function doCheck() {
+        if (state.solved) { toast("Already solved — start the next puzzle."); return; }
+        var d = distinctLetters(), wrong = [], blank = 0;
+        d.order.forEach(function (ch) {
+          if (!state.guesses[ch]) blank++;
+          else if (state.guesses[ch] !== correctPlain(ch)) wrong.push(ch);
+        });
+        wrongMarks = {};
+        wrong.forEach(function (ch) { wrongMarks[ch] = true; });
+        renderPuzzle();
+        if (wrong.length) {
+          toast(wrong.length + (wrong.length === 1 ? " letter doesn't" : " letters don't") + " fit — marked in red.");
+        } else if (blank > 0) {
+          toast("So far so good — " + blank + (blank === 1 ? " letter" : " letters") + " still blank.");
+        } else {
+          maybeWin();
+        }
+      }
+
+      function doHint() {
+        if (state.solved) { toast("Already solved — start the next puzzle."); return; }
+        var d = distinctLetters(), target = null;
+        if (selected && state.guesses[selected] !== correctPlain(selected)) target = selected;
+        if (!target) {
+          for (var i = 0; i < d.order.length; i++) {
+            var ch = d.order[i];
+            if (state.guesses[ch] !== correctPlain(ch)) { target = ch; break; }
+          }
+        }
+        if (!target) { toast("Every letter is already correct."); return; }
+        var plain = correctPlain(target);
+        // Free the plain letter if another cipher letter is holding it.
+        for (var k in state.guesses) if (state.guesses[k] === plain && k !== target) { delete state.guesses[k]; delete wrongMarks[k]; }
+        state.guesses[target] = plain;
+        delete wrongMarks[target];
+        state.stats.hints++;
+        selected = target;
+        toast("Hint: cipher " + target + " is " + plain + ".");
+        autosave(); render();
+        maybeWin();
+      }
+
+      function clearWrong() {
+        var d = distinctLetters(), n = 0;
+        d.order.forEach(function (ch) {
+          if (state.guesses[ch] && state.guesses[ch] !== correctPlain(ch)) { delete state.guesses[ch]; n++; }
+        });
+        wrongMarks = {};
+        toast(n ? "Cleared " + n + " wrong " + (n === 1 ? "guess." : "guesses.") : "No wrong guesses to clear.");
+        autosave(); render();
+      }
+
+      function maybeWin() {
+        var d = distinctLetters();
+        for (var i = 0; i < d.order.length; i++) {
+          var ch = d.order[i];
+          if (state.guesses[ch] !== correctPlain(ch)) return;
+        }
+        state.solved = true;
+        state.solvedSeconds = Math.floor(elapsed());
+        state.stats.solved++;
+        state.stats.streak++;
+        if (state.stats.best === null || state.solvedSeconds < state.stats.best) state.stats.best = state.solvedSeconds;
+        state.log.unshift({ quote: sentence(), seconds: state.solvedSeconds, hints: state.stats.hints });
+        if (state.log.length > 10) state.log.length = 10;
+        autosave(); render();
+        confettiBurst();
+      }
+
+      function newPuzzle() {
+        var stats = { solved: state.stats.solved, best: state.stats.best, streak: state.stats.streak, hints: 0, guesses: 0 };
+        var log = state.log;
+        var id;
+        do { id = Math.floor(Math.random() * SENTENCES.length); } while (SENTENCES.length > 1 && id === state.sentenceId);
+        state = freshState(id);
+        state.stats.solved = stats.solved; state.stats.best = stats.best; state.stats.streak = stats.streak;
+        state.log = log;
+        selected = null; wrongMarks = {};
+        autosave(); render();
+        toast("New case dealt. Good luck, detective.");
+      }
+
+      function resetPuzzle() {
+        state.guesses = {};
+        state.stats.hints = 0; state.stats.guesses = 0;
+        state.startedAt = Date.now();
+        state.solved = false; state.solvedSeconds = 0;
+        selected = null; wrongMarks = {};
+        autosave(); render();
+        toast("Puzzle reset — timer restarted.");
+      }
+
+      /* ================= Confetti (canvas, ≤120 particles, DPR ≤ 2) ================= */
+      function confettiBurst() {
+        if (REDUCED) return;
+        var cv = $("confetti"), ctx = cv.getContext("2d");
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        cv.width = Math.floor(window.innerWidth * dpr);
+        cv.height = Math.floor(window.innerHeight * dpr);
+        var colors = ["#a67c2e", "#b3352b", "#3d5a80", "#f2c14e", "#211d19"];
+        var parts = [];
+        for (var i = 0; i < 110; i++) {
+          parts.push({
+            x: window.innerWidth / 2 + (Math.random() - 0.5) * window.innerWidth * 0.5,
+            y: window.innerHeight * 0.28 + (Math.random() - 0.5) * 40,
+            vx: (Math.random() - 0.5) * 7, vy: -(Math.random() * 7 + 3),
+            w: Math.random() * 7 + 4, h: Math.random() * 4 + 3,
+            rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.25,
+            color: colors[i % colors.length], life: 1
+          });
+        }
+        var start = null;
+        function frame(ts) {
+          if (!start) start = ts;
+          var t = (ts - start) / 1000;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          parts.forEach(function (p) {
+            p.vy += 0.16; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+            p.life = Math.max(0, 1 - t / 2.6);
+            ctx.save();
+            ctx.globalAlpha = p.life;
+            ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+          if (t < 2.6) requestAnimationFrame(frame);
+          else ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        }
+        requestAnimationFrame(frame);
+      }
+
+      /* ================= Save / Open files ================= */
+      function doSave() {
+        var blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = "cipher-save.json";
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+        toast("Saved cipher-save.json.");
+      }
+      function doOpenFile(file) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var parsed = null;
+          try { parsed = JSON.parse(String(reader.result)); } catch (e) { parsed = null; }
+          var valid = parsed && validateSave(parsed);
+          if (!valid) { toast("That file isn't a Cipher save — nothing changed."); return; }
+          state = valid;
+          selected = null; wrongMarks = {};
+          autosave(); render();
+          toast("Save loaded — case reopened.");
+        };
+        reader.onerror = function () { toast("That file isn't a Cipher save — nothing changed."); };
+        reader.readAsText(file);
+      }
+
+      /* ================= Wiring ================= */
+      $("btn-new").addEventListener("click", newPuzzle);
+      $("btn-next").addEventListener("click", newPuzzle);
+      $("btn-hint").addEventListener("click", doHint);
+      $("btn-check").addEventListener("click", doCheck);
+      $("btn-clear-wrong").addEventListener("click", clearWrong);
+      $("btn-reset").addEventListener("click", resetPuzzle);
+      $("btn-clear-sel").addEventListener("click", clearSelected);
+      $("btn-save").addEventListener("click", doSave);
+      $("btn-open").addEventListener("click", function () { $("file-input").click(); });
+      $("file-input").addEventListener("change", function () {
+        if (this.files && this.files[0]) doOpenFile(this.files[0]);
+        this.value = "";
+      });
+      $("btn-clear-log").addEventListener("click", function () {
+        state.log = []; autosave(); renderLog(); toast("Solved log cleared.");
+      });
+
+      /* Physical keyboard: each key has exactly one job. */
+      document.addEventListener("keydown", function (e) {
+        var t = e.target;
+        if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        var d = distinctLetters();
+        if (/^[a-zA-Z]$/.test(e.key)) {
+          assignGuess(e.key.toUpperCase());
+        } else if (e.key === "Backspace" || e.key === "Delete") {
+          e.preventDefault(); clearSelected();
+        } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          var idx = selected ? d.order.indexOf(selected) : -1;
+          if (e.key === "ArrowRight") idx = idx < 0 ? 0 : (idx + 1) % d.order.length;
+          else idx = idx < 0 ? d.order.length - 1 : (idx - 1 + d.order.length) % d.order.length;
+          selectLetter(d.order[idx]);
+        } else if (e.key === "Enter") {
+          if (t && t.tagName === "BUTTON") return; // let focused buttons click normally
+          e.preventDefault(); doCheck();
+        } else if (e.key === " ") {
+          if (t && (t.tagName === "BUTTON" || (t.classList && t.classList.contains("tile")))) return;
+          e.preventDefault(); doHint();
+        } else if (e.key === "Escape") {
+          selected = null; renderPuzzle(); renderFreq(); renderSelected();
+        }
+      });
+
+      /* ================= Boot ================= */
+      state = loadInitial();
+      selected = null; wrongMarks = {};
+      render();
+      autosave();
+      timerInt = setInterval(tickTimer, 500);
+    </script>
+  </body>
+</html>

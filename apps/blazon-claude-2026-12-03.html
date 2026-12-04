@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Build 2026-12-03 — Blazon</title>
+<style>
+:root{--bg:#f3eee3;--panel:#fbf8f1;--ink:#2a2419;--mute:#7a7060;--line:#d9d0bf;--acc:#8a2a2a;--acc-ink:#fff;--sel:#e7dcc2;--mono:ui-monospace,Menlo,Consolas,monospace}
+[data-theme=dark]{--bg:#17161a;--panel:#232127;--ink:#ece7dc;--mute:#9a9388;--line:#3a373f;--acc:#d8a640;--acc-ink:#1a1408;--sel:#3b3426}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Georgia,"Times New Roman",serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:hidden}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}
+h1{font-size:24px;margin:0 8px 0 0;letter-spacing:.04em;font-variant:small-caps}
+h1 small{font-size:13px;color:var(--mute);font-variant:normal;letter-spacing:0;margin-left:6px}
+.sp{flex:1}
+button{min-width:44px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:15px;cursor:pointer;touch-action:manipulation}
+button:active{background:var(--sel)}button.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+main{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;padding:14px 12px}
+@media(max-width:760px){main{grid-template-columns:1fr}main .big svg{max-width:230px}textarea{min-height:84px}h1 small{display:none}header button{padding:0 11px}}
+.ed{display:flex;flex-direction:column;gap:10px}
+input,textarea{width:100%;font:16px/1.4 var(--mono);padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+.big{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;justify-content:center}
+.big svg{width:100%;max-width:360px;height:auto}
+.notes{font-size:14px;color:var(--mute);min-height:20px}.notes .warn{color:#c0392b}[data-theme=dark] .notes .warn{color:#ff8a76}
+.roll{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-content:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;cursor:pointer;min-height:44px}
+.card.sel{outline:3px solid var(--acc)}.card svg{width:100%;height:auto;display:block}
+.card b{display:block;font-size:14px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card i{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+#help{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#help.on{display:flex}
+#help .box{background:var(--panel);color:var(--ink);max-width:620px;max-height:90vh;overflow:auto;padding:20px 24px;border-radius:14px;font-size:15px}
+#help h2{margin:0 0 8px;font-variant:small-caps}#help code{font-family:var(--mono);font-size:13px;background:var(--sel);padding:1px 4px;border-radius:4px}
+#help kbd{font-family:var(--mono);font-size:13px;border:1px solid var(--line);border-radius:4px;padding:0 5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Blazon<small>heraldry from words</small></h1>
+  <span class="sp"></span>
+  <button id="bNew">New</button><button id="bRandom" class="pri">Random</button><button id="bDel">Delete</button>
+  <button id="bExport">Export SVG</button><button id="bSave">Save</button><button id="bOpen">Open</button>
+  <button id="bTheme" aria-label="Toggle theme">☾</button><button id="bHelp" aria-label="Help">?</button>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</header>
+<main>
+  <section class="ed">
+    <input id="name" placeholder="Name of the arms" aria-label="Name">
+    <textarea id="text" aria-label="Blazon" spellcheck="false"></textarea>
+    <div class="notes" id="notes"></div>
+    <div class="big" id="big"></div>
+  </section>
+  <section class="roll" id="roll"></section>
+</main>
+<div id="help"><div class="box">
+  <h2>Blazon</h2>
+  <p>Type a coat of arms the way heralds have written them since the 1200s and it is drawn live. The grammar: <b>field</b>, then <b>ordinaries</b> and <b>charges</b>, each ending with its <b>tincture</b>.</p>
+  <p><b>Tinctures</b> <code>Or argent gules azure vert sable purpure</code> · furs <code>ermine ermines erminois pean vair</code> · <code>of the field</code>, <code>of the first/second</code>.<br>
+  <b>Fields</b> <code>per pale|fess|bend|bend sinister|chevron|saltire A and B</code>, <code>quarterly</code>, <code>gyronny</code>, <code>paly|barry|bendy|chequy|lozengy [of six] A and B</code>.<br>
+  <b>Ordinaries</b> <code>chief fess pale bend bend sinister chevron cross saltire pile pall bordure canton quarter</code>, plus <code>bars pallets bendlets chevronels</code>.<br>
+  <b>Lines</b> <code>engrailed invected wavy indented dancetty embattled nebuly</code> after an ordinary or division.<br>
+  <b>Charges</b> <code>roundel annulet mullet [of six points] estoile lozenge mascle fusil billet crescent fleur-de-lis escutcheon heart sun rose trefoil quatrefoil cinquefoil crown tower sword key anchor arrow horseshoe label goutte</code>; coloured roundels <code>bezant plate torteau hurt pellet pomme golpe fountain</code>; crosses <code>couped formy potent bottony crosslet</code>; modifiers <code>pierced inverted fesswise bendwise</code>, and <code>counterchanged</code> on a divided field.<br>
+  <b>Arrangement</b> <code>a chevron between three X</code>, <code>on a chief Or three Y</code>, <code>a bend charged with…</code>, <code>in chief|base|fess|pale|bend|saltire</code>. Beasts are not drawn (yet).</p>
+  <p>The notes line reports anything it could not read and breaks of the <em>rule of tincture</em> (colour on colour, metal on metal).</p>
+  <p><b>Keys</b> <kbd>Ctrl/Cmd+/</kbd> help · <kbd>Esc</kbd> close · <kbd>Ctrl/Cmd+Enter</kbd> new arms · <kbd>Ctrl/Cmd+G</kbd> random · <kbd>Ctrl/Cmd+E</kbd> export SVG · <kbd>Ctrl/Cmd+S</kbd> save · <kbd>Ctrl/Cmd+O</kbd> open · <kbd>Ctrl/Cmd+Shift+D</kbd> theme. Chords only, so typing never triggers anything.</p>
+  <p>Save writes the whole roll to a JSON file; Open restores it. Downloads work when this file is opened directly (the artifact viewer blocks them).</p>
+  <p style="text-align:right"><button id="bClose">Close</button></p>
+</div></div>
+<script>
+/* ===== CORE: pure functions, no DOM (unit-tested in node) ===== */
+const Blazon = (() => {
+const TINCT = {or:'#e3b23c',argent:'#f4f0e6',gules:'#c6202f',azure:'#1f4d9b',vert:'#1e8a3d',sable:'#1c1b1a',purpure:'#75308d',tenne:'#b8692b',sanguine:'#8b1d2c',murrey:'#6b1f40',proper:'#8f8a80'};
+const METAL = {or:1,argent:1};
+const FURS = {ermine:['argent','sable'],ermines:['sable','argent'],erminois:['or','sable'],pean:['sable','or'],vair:['argent','azure']};
+const VARI = ['paly','barry','bendy','chequy','lozengy'];
+const LINES = {engrailed:1,invected:1,wavy:1,indented:1,dancetty:1,embattled:1,nebuly:'wavy',raguly:'embattled'};
+const NUMS = {a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13};
+const ORDS = ['chief','fess','bar','pale','pallet','bend','bend sinister','bendlet','chevron','chevronel','cross','saltire','pile','pall','bordure','canton','quarter'];
+const ROUNDELS = {bezant:'or',plate:'argent',torteau:'gules',hurt:'azure',pellet:'sable',ogress:'sable',pomme:'vert',golpe:'purpure',fountain:'fountain'};
+const ALIAS = {star:'mullet',spur:'mullet',lis:'fleur de lis',lily:'fleur de lis',shield:'escutcheon',inescutcheon:'escutcheon',drop:'goutte',gout:'goutte',paty:'formy',pattee:'formy',patee:'formy',moon:'crescent','sun in splendour':'sun','sun in splendor':'sun','sun in his splendour':'sun'};
+const MODS = {couped:'couped',formy:'formy',paty:'formy',pattee:'formy',patee:'formy',potent:'potent',bottony:'bottony',crosslet:'crosslet',pierced:'pierced',voided:'voided',inverted:'inverted',reversed:'inverted',fesswise:'fesswise',bendwise:'bendwise',palewise:'palewise',slipped:'slipped',seeded:1,barbed:1,proper:1,fitchy:1,throughout:1,rampant:1,passant:1,guardant:1,displayed:1,statant:1,erect:1,couchant:1,langued:1,armed:1};
+const SKIP = new Set(['and','all','within','overall','the','with','as','many','also','likewise','surmounted','by','debruised','points','point']);
+const PLACES = ['dexter chief','sinister chief','dexter base','sinister base','chief','base','fess','pale','bend sinister','bend','saltire','cross','orle'];
+const SHIELD = 'M2,2 H98 V62 C98,92 76,110 50,118 C24,110 2,92 2,62 Z';
+
+/* ---------- geometry: decorated edges and polygons ---------- */
+const P = (x,y)=>`${+x.toFixed(2)},${+y.toFixed(2)}`;
+function edge(a,b,type,out){ // path commands from a to b with a heraldic line of partition
+  if(!type||type==='plain') return 'L'+P(b[0],b[1]);
+  const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
+  const amp={engrailed:0,invected:0,wavy:3,indented:4,dancetty:7,embattled:3.5}[type];
+  const seg={engrailed:8,invected:8,wavy:12,indented:8,dancetty:22,embattled:11}[type];
+  const n=Math.max(2,2*Math.round(len/seg/2)),s=len/n,ox=out[0]*amp,oy=out[1]*amp;
+  const leftDot=out[0]*uy-out[1]*ux; // >0: "out" is the left-hand side of travel (sweep 1 bulges left)
+  let d='';
+  for(let i=0;i<n;i++){
+    const x0=a[0]+ux*s*i,y0=a[1]+uy*s*i,x1=x0+ux*s,y1=y0+uy*s,mx=(x0+x1)/2,my=(y0+y1)/2,sg=i%2?-1:1;
+    if(type==='engrailed')d+=`A${s/2},${s/2} 0 0 ${leftDot>0?0:1} ${P(x1,y1)}`;
+    else if(type==='invected')d+=`A${s/2},${s/2} 0 0 ${leftDot>0?1:0} ${P(x1,y1)}`;
+    else if(type==='wavy')d+=`C${P(x0+ux*s*.35+ox*sg*1.4,y0+uy*s*.35+oy*sg*1.4)} ${P(x0+ux*s*.65+ox*sg*1.4,y0+uy*s*.65+oy*sg*1.4)} ${P(x1,y1)}`;
+    else if(type==='embattled')d+=`L${P(mx,my)}L${P(mx+ox,my+oy)}L${P(x1+ox,y1+oy)}L${P(x1,y1)}`;
+    else d+=`L${P(mx+ox*sg,my+oy*sg)}L${P(x1,y1)}`; // indented, dancetty
+  }
+  return d;
+}
+function shape(pts,decor,line,fill,extra=''){ // clockwise polygon; edges listed in decor get the line type
+  let area=0;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];area+=a[0]*b[1]-b[0]*a[1];}
+  if(area<0){const n=pts.length;pts=pts.slice().reverse();decor=decor.map(i=>(2*n-2-i)%n);}
+  let d='M'+P(pts[0][0],pts[0][1]);
+  for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
+    d+=edge(a,b,decor.includes(i)?line:null,[dy/l,-dx/l]);}
+  return `<path d="${d}Z" fill="${fill}"${extra}/>`;
+}
+const mirror=pts=>pts.map(([x,y])=>[100-x,y]);
+function band(x0,y0,x1,y1,t,off=0){ // thick band around a line, extended past the ends
+  const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l,nx=-uy,ny=ux,h=t/2;
+  const ax=x0-ux*40+nx*off,ay=y0-uy*40+ny*off,bx=x1+ux*40+nx*off,by=y1+uy*40+ny*off;
+  return [[ax+nx*h,ay+ny*h],[bx+nx*h,by+ny*h],[bx-nx*h,by-ny*h],[ax-nx*h,ay-ny*h]];
+}
+const chev=(ay,t)=>[[-20,ay+70],[50,ay],[120,ay+70],[120,ay+70+t],[50,ay+t],[-20,ay+70+t]];
+
+/* ---------- ordinaries ---------- */
+function ordinary(it,fill){
+  const L=it.line,n=it.count||1,out=[];
+  const multi=(k,tot,span)=>tot===1?0:(k-(tot-1)/2)*span;
+  for(let k=0;k<n;k++){
+    switch(it.name){
+      case 'chief': out.push(shape([[-10,-10],[110,-10],[110,34],[-10,34]],[2],L,fill));break;
+      case 'fess': out.push(shape([[-10,44],[110,44],[110,68],[-10,68]],[0,2],L,fill));break;
+      case 'bar': {const y=56+multi(k,n,22);out.push(shape([[-10,y-5],[110,y-5],[110,y+5],[-10,y+5]],[0,2],L,fill));break;}
+      case 'pale': out.push(shape([[38,-10],[62,-10],[62,130],[38,130]],[1,3],L,fill));break;
+      case 'pallet': {const x=50+multi(k,n,20);out.push(shape([[x-4,-10],[x+4,-10],[x+4,130],[x-4,130]],[1,3],L,fill));break;}
+      case 'bend': out.push(shape(band(0,0,100,120,24),[0,2],L,fill));break;
+      case 'bend sinister': out.push(shape(mirror(band(0,0,100,120,24)),[0,2],L,fill));break;
+      case 'bendlet': out.push(shape(band(0,0,100,120,9,multi(k,n,18)),[0,2],L,fill));break;
+      case 'chevron': out.push(shape(chev(38,24),[0,1,3,4],L,fill));break;
+      case 'chevronel': out.push(shape(chev(44+multi(k,n,20),9),[0,1,3,4],L,fill));break;
+      case 'cross': out.push(shape([[38,-10],[62,-10],[62,130],[38,130]],[1,3],L,fill)+shape([[-10,44],[110,44],[110,68],[-10,68]],[0,2],L,fill));break;
+      case 'saltire': out.push(shape(band(0,0,100,120,20),[0,2],L,fill)+shape(mirror(band(0,0,100,120,20)),[0,2],L,fill));break;
+      case 'pile': out.push(shape([[18,-10],[82,-10],[50,98]],[1,2],L,fill));break;
+      case 'pall': out.push(`<path d="M-10,-12 L50,56 L110,-12 M50,56 V130" fill="none" stroke="${fill}" stroke-width="20" stroke-linejoin="round"/>`);break;
+      case 'bordure': out.push(`<path d="${SHIELD}" fill="none" stroke="${fill}" stroke-width="22"/>`);break;
+      case 'canton': out.push(`<rect x="-10" y="-10" width="46" height="46" fill="${fill}"/>`);break;
+      case 'quarter': out.push(`<rect x="-10" y="-10" width="60" height="66" fill="${fill}"/>`);break;
+    }
+    if(!['bar','pallet','bendlet','chevronel'].includes(it.name))break;
+  }
+  return out.join('');
+}
+
+/* ---------- charges: drawn in a 100-unit box centred on 0; F = tincture, B = background ---------- */
+function star(n,ro=50,ri){ri=ri??ro*({5:.382,6:.5,7:.55,8:.6}[n]||.45);const p=[];
+  for(let k=0;k<2*n;k++){const r=k%2?ri:ro,a=-Math.PI/2+k*Math.PI/n;p.push(P(r*Math.cos(a),r*Math.sin(a)));}return p.join(' ');}
+const ring=(n,r,R)=>Array.from({length:n},(_,k)=>{const a=(k*360/n-90)*Math.PI/180;return `<circle cx="${(R*Math.cos(a)).toFixed(2)}" cy="${(R*Math.sin(a)).toFixed(2)}" r="${r}" fill="F"/>`;}).join('');
+const CROSS={couped:'M-11,-50H11V-11H50V11H11V50H-11V11H-50V-11H-11Z',
+  formy:'M-7,-7L-24,-50H24L7,-7L50,-24V24L7,7L24,50H-24L-7,7L-50,24V-24Z',
+  potent:'M-9,-50H9V-9H50V9H9V50H-9V9H-50V-9H-9Z M-26,-50H26V-38H-26Z M-26,38H26V50H-26Z M-50,-26H-38V26H-50Z M38,-26H50V26H38Z',
+  bottony:'M-8,-50H8V-8H50V8H8V50H-8V8H-50V-8H-8Z',
+  crosslet:'M-8,-50H8V-8H50V8H8V50H-8V8H-50V-8H-8Z M-22,-36H22V-26H-22Z M-22,26H22V36H-22Z M-36,-22H-26V22H-36Z M26,-22H36V22H26Z'};
+const CH={
+  roundel:()=>'<circle r="46" fill="F"/>',
+  annulet:()=>'<circle r="36" fill="none" stroke="F" stroke-width="18"/>',
+  mullet:m=>`<polygon points="${star(m.points||5)}" fill="F"/>`,
+  estoile:()=>`<polygon points="${star(6,50,20)}" fill="F"/>`,
+  lozenge:()=>'<polygon points="0,-50 33,0 0,50 -33,0" fill="F"/>',
+  fusil:()=>'<polygon points="0,-50 22,0 0,50 -22,0" fill="F"/>',
+  mascle:()=>'<path d="M0,-50L33,0L0,50L-33,0Z M0,-30L-20,0L0,30L20,0Z" fill="F" fill-rule="evenodd"/>',
+  billet:()=>'<rect x="-19" y="-30" width="38" height="60" fill="F"/>',
+  cross:m=>`<path d="${CROSS[m.cross||'couped']}" fill="F"/>`+(m.cross==='bottony'?[[0,-50],[0,50],[-50,0],[50,0]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="F"/><circle cx="${x+(y?9:0)}" cy="${y+(x?9:0)}" r="8" fill="F"/><circle cx="${x-(y?9:0)}" cy="${y-(x?9:0)}" r="8" fill="F"/>`).join(''):''),
+  crescent:()=>'<path d="M-40,-28A48.5,48.5 0 1 0 40,-28A40.7,40.7 0 1 1 -40,-28Z" fill="F"/>',
+  'fleur de lis':()=>'<path d="M0,-52C11,-34 12,-12 4,-2H-4C-12,-12 -11,-34 0,-52Z M6,-4C14,-24 30,-38 46,-34C52,-16 40,2 16,3Z M-6,-4C-14,-24 -30,-38 -46,-34C-52,-16 -40,2 -16,3Z M-18,2H18V11H-18Z M-4,12H4L7,44H-7Z M6,12C22,14 32,26 28,44C38,36 38,14 18,11Z M-6,12C-22,14 -32,26 -28,44C-38,36 -38,14 -18,11Z" fill="F"/>',
+  escutcheon:()=>'<path d="M-42,-46H42V-4C42,22 20,36 0,46C-20,36 -42,22 -42,-4Z" fill="F"/>',
+  heart:()=>'<path d="M0,46C-50,10 -52,-42 -22,-42C-9,-42 -2,-32 0,-24C2,-32 9,-42 22,-42C52,-42 50,10 0,46Z" fill="F"/>',
+  sun:()=>'<path d="'+Array.from({length:16},(_,k)=>{const a=k*Math.PI/8,b=a+Math.PI/16,c=a-Math.PI/16;return `M${P(28*Math.cos(c),28*Math.sin(c))}L${P(50*Math.cos(a),50*Math.sin(a))}L${P(28*Math.cos(b),28*Math.sin(b))}Z`;}).join('')+'" fill="F"/><circle r="27" fill="F"/>',
+  rose:()=>'<polygon points="'+star(5,38,10)+'" fill="#1e8a3d" transform="rotate(36)"/>'+ring(5,19,24)+'<circle r="9" fill="#e3b23c"/>',
+  trefoil:()=>ring(3,18,24)+'<path d="M-3,16L-7,50H7L3,16Z" fill="F"/>',
+  quatrefoil:()=>ring(4,18,27),
+  cinquefoil:()=>ring(5,16,30)+'<circle r="14" fill="F"/>',
+  crown:()=>'<path d="M-42,34H42V10H-42Z M-42,10V-30L-21,-6L0,-40L21,-6L42,-30V10Z" fill="F"/><circle cx="-42" cy="-32" r="6" fill="F"/><circle cy="-42" r="6" fill="F"/><circle cx="42" cy="-32" r="6" fill="F"/>',
+  tower:()=>'<path d="M-30,50V-10H-38V-32H-26V-20H-12V-32H12V-20H26V-32H38V-10H30V50Z" fill="F"/><path d="M-9,50V22A9,9 0 0 1 9,22V50Z" fill="B"/>',
+  sword:()=>'<polygon points="0,-50 7,-40 7,12 -7,12 -7,-40" fill="F"/><rect x="-26" y="11" width="52" height="8" fill="F"/><rect x="-4" y="19" width="8" height="24" fill="F"/><circle cy="46" r="6" fill="F"/>',
+  key:()=>'<circle cy="-30" r="15" fill="none" stroke="F" stroke-width="9"/><rect x="-4" y="-16" width="8" height="66" fill="F"/><rect x="4" y="38" width="18" height="8" fill="F"/><rect x="4" y="26" width="12" height="7" fill="F"/>',
+  anchor:()=>'<circle cy="-42" r="7" fill="none" stroke="F" stroke-width="4"/><rect x="-24" y="-32" width="48" height="6" fill="F"/><rect x="-4" y="-32" width="8" height="74" fill="F"/><path d="M-40,8A40,40 0 0 0 40,8" fill="none" stroke="F" stroke-width="9"/><polygon points="-40,8 -50,-6 -30,-2" fill="F"/><polygon points="40,8 50,-6 30,-2" fill="F"/>',
+  arrow:()=>'<rect x="-3" y="-30" width="6" height="72" fill="F"/><polygon points="0,-50 13,-26 -13,-26" fill="F"/><polygon points="-3,42 -16,50 -16,26 -3,30" fill="F"/><polygon points="3,42 16,50 16,26 3,30" fill="F"/>',
+  horseshoe:()=>'<path d="M-32,34A36,36 0 1 1 32,34" fill="none" stroke="F" stroke-width="13"/>',
+  label:()=>'<path d="M-50,-14H50V0H36V26H24V0H6V26H-6V0H-24V26H-36V0H-50Z" fill="F"/>',
+  goutte:()=>'<path d="M0,-50C18,-12 32,8 32,22A32,32 0 1 1 -32,22C-32,8 -18,-12 0,-50Z" fill="F"/>'
+};
+CH.star=CH.mullet;
+
+/* ---------- parsing ---------- */
+function tokenize(s){
+  return s.toLowerCase().replace(/[éè]/g,'e').replace(/[;:.]/g,',').replace(/,/g,' , ').replace(/-/g,' ')
+    .replace(/[^a-z0-9, ]/g,' ').split(/\s+/).filter(Boolean);
+}
+const sings=w=>[w,w.replace(/s$/,''),w.replace(/es$/,''),w.replace(/ies$/,'y'),w.replace(/x$/,'')]; // plural forms to try
+const CHARGES=Object.keys(CH).concat(Object.keys(ROUNDELS));
+function parse(text){
+  const t=tokenize(text),w=[],tincts=[];let i=0;
+  const ast={field:null,items:[],warn:w};
+  const peek=(k=0)=>t[i+k];
+  const match=(dict)=>{ // longest multi-word dictionary match at the cursor; returns [name,len]
+    for(let len=3;len>0;len--){ if(i+len>t.length)continue;
+      const raw=t.slice(i,i+len);
+      for(const f of sings(raw[0])){const c=[f].concat(raw.slice(1)).join(' '),n=ALIAS[c]||c;if(dict.includes(n))return [n,len];} }
+    return null;};
+  const paint=(allowField)=>{ // tincture, fur or variation
+    const a=peek();if(!a)return null;
+    if(TINCT[a]){i++;tincts.push(a);return {kind:'plain',t:a};}
+    if(a==='fountain'){i++;return {kind:'vari',type:'barry',line:'wavy',n:6,a:'argent',b:'azure'};}
+    if(FURS[a]){i++;tincts.push(a);return {kind:'fur',t:a};}
+    if(a==='proper'){i++;return {kind:'plain',t:'proper'};}
+    if(a==='counterchanged'){i++;return {kind:'counter'};}
+    if(a==='of'&&peek(1)==='the'){const k=peek(2);const n={field:0,first:0,second:1,third:2,fourth:3,last:tincts.length-1}[k];
+      if(n!==undefined){i+=3;const tn=tincts[n];return tn?(FURS[tn]?{kind:'fur',t:tn}:{kind:'plain',t:tn}):(w.push(`"of the ${k}" names a tincture that was not given`),{kind:'plain',t:'proper'});}}
+    if(VARI.includes(a)||(allowField&&a==='gyronny')){const v={kind:'vari',type:a,n:a==='chequy'?8:a==='lozengy'?7:6};i++;
+      if(peek()==='sinister'){v.sin=1;i++;}
+      if(LINES[peek()]){v.line=LINES[peek()]===1?peek():LINES[peek()];i++;}
+      if(peek()==='of'&&NUMS[peek(1)]){v.n=NUMS[peek(1)];i+=2;}
+      const A=paint();if(peek()==='and')i++;const B=paint();
+      if(!A||!B||A.kind!=='plain'||B.kind!=='plain'){w.push(`${a} needs two tinctures`);return A||{kind:'plain',t:'proper'};}
+      v.a=A.t;v.b=B.t;return v;}
+    return null;};
+  const line=()=>{const a=peek();if(LINES[a]){i++;return LINES[a]===1?a:LINES[a];}return null;};
+  // field
+  if(peek()==='per'||peek()==='party'||peek()==='quarterly'){
+    if(peek()==='party'){i++;if(peek()==='per')i++;}
+    let type;if(peek()==='quarterly'){type='quarterly';i++;}else{i++;type=peek();i++;if(type==='bend'&&peek()==='sinister'){type='bend sinister';i++;}
+      if(type==='cross')type='quarterly';}
+    const ln=line();const A=paint();if(peek()==='and')i++;const B=paint();
+    if(!A||!B)w.push('a divided field needs two tinctures');
+    ast.field={kind:'div',type,line:ln,a:A||{kind:'plain',t:'proper'},b:B||{kind:'plain',t:'proper'}};
+  }else{
+    const f=paint(true);
+    if(!f){w.push(`cannot read the field "${peek()||''}"`);ast.field={kind:'plain',t:'proper'};}
+    else if(f.kind==='vari'&&f.type==='gyronny')ast.field={kind:'div',type:'gyronny',n:f.n,a:{kind:'plain',t:f.a},b:{kind:'plain',t:f.b}};
+    else ast.field=f;
+  }
+  // items
+  let onNext=false,between=null,place=null,lastOrd=null,charged=null;
+  while(i<t.length){
+    const a=peek();
+    if(a===','||SKIP.has(a)){i++;continue;}
+    if(a==='on'){i++;if(peek()==='the'){i++;const m=match(ORDS);if(m&&lastOrd&&m[0]===lastOrd.name){i+=m[1];charged=lastOrd;continue;}}onNext=true;continue;}
+    if(a==='between'){between=lastOrd;i++;continue;}
+    if(a==='charged'){charged=ast.items[ast.items.length-1]||null;i++;continue;}
+    if(a==='in'){i++;const m=match(PLACES);if(m){place=m[0];i+=m[1];}else w.push(`unknown position "in ${peek()||''}"`);continue;}
+    let count=1;if(NUMS[a]!==undefined){count=NUMS[a];i++;}else if(/^\d+$/.test(a)){count=+a;i++;}
+    const mods={};while(peek()&&MODS[peek()]&&!match(ORDS.concat(CHARGES))){const k=MODS[peek()];if(k!==1)mods[k]=1;i++;}
+    let m=match(ORDS);const isOrd=!!m;if(!m)m=match(CHARGES);
+    if(!m){const u=peek()||a;w.push(`unknown word "${u}"${/^(lion|eagle|boar|stag|wolf|bear|horse|dragon|griffin|dog|bull|fish|bird|martlet|leopard|hart|unicorn|talbot)s?$/.test(u)?' (beasts are not drawn yet)':''}`);i++;continue;}
+    let name=m[0];i+=m[1];
+    if(ROUNDELS[name]){mods.tinct=ROUNDELS[name];name='roundel';}
+    if(name==='cross'&&!isOrd)mods.cross='couped';
+    // trailing modifiers
+    for(;;){const b=peek();if(!b)break;
+      if(LINES[b]){mods.line=LINES[b]===1?b:LINES[b];i++;continue;}
+      if(b==='of'&&NUMS[peek(1)]&&peek(2)==='points'){mods.points=NUMS[peek(1)];i+=3;continue;}
+      if(b==='of'&&/^\d+$/.test(peek(1)||'')&&peek(2)==='points'){mods.points=+peek(1);i+=3;continue;}
+      if(b==='sinister'&&name==='bend'){name='bend sinister';i++;continue;}
+      if(MODS[b]){const k=MODS[b];if(k!==1){if(CROSS[k]){mods.cross=k;}else mods[k]=1;}i++;continue;}
+      if(b==='in'&&(peek(1)==='splendour'||peek(1)==='splendor')){i+=2;continue;}
+      if(b==='in'){i++;const pm=match(PLACES);if(pm){place=pm[0];i+=pm[1];continue;}i--;}
+      break;}
+    const ord=isOrd&&!(name==='cross'&&(mods.cross||count>1)); // "a cross" is an ordinary; "three crosses" or "a cross formy" are charges
+    if(name==='cross'&&!ord)mods.cross=mods.cross||'couped';
+    const thin={fess:'bar',pale:'pallet',bend:'bendlet',chevron:'chevronel'};
+    if(ord&&count>1&&thin[name])name=thin[name];
+    const it={kind:ord?'ordinary':'charge',name,count,mods,line:mods.line||null};
+    let pt=mods.tinct==='fountain'?{kind:'vari',type:'barry',line:'wavy',n:8,a:'argent',b:'azure'}:mods.tinct?{kind:'plain',t:mods.tinct}:paint();
+    if(!pt){w.push(`${name}: no tincture given`);pt={kind:'plain',t:'proper'};}
+    it.paint=pt;
+    if(ord){lastOrd=it;if(onNext)charged=it;}
+    else{if(charged){it.on=charged;charged=null;}else if(between)it.between=between;if(place)it.place=place;}
+    onNext=false;between=null;place=null;
+    ast.items.push(it);
+  }
+  // rule of tincture
+  const cls=p=>p.kind==='plain'&&p.t!=='proper'?(METAL[p.t]?'metal':'colour'):null;
+  const F=ast.field;const fieldCls=F.kind==='div'?(cls(F.a)===cls(F.b)?cls(F.a):null):cls(F);
+  for(const it of ast.items){const bg=it.on?cls(it.on.paint):fieldCls,c=cls(it.paint);
+    if(bg&&c&&bg===c)w.push(`rule of tincture: ${c} on ${c} (${it.paint.t} ${it.name} on ${it.on?it.on.paint.t:'the field'})`);}
+  return ast;
+}
+
+/* ---------- layout ---------- */
+const LAY={1:[1],2:[2],3:[2,1],4:[2,2],5:[2,1,2],6:[3,2,1],7:[3,3,1],8:[3,3,2],9:[3,3,3],10:[4,3,2,1],11:[4,3,3,1],12:[4,4,3,1],13:[4,3,3,2,1]};
+const lin=(a,b,n)=>Array.from({length:n},(_,k)=>n===1?(a+b)/2:a+(b-a)*k/(n-1));
+function rowsAt(counts,y0,y1,xl=22,xr=78){const ys=lin(y0,y1,counts.length),out=[];
+  counts.forEach((c,r)=>{const sh=(xr-xl)*(1-c/Math.max(...counts))/2;lin(xl+sh,xr-sh,c).forEach(x=>out.push([x,ys[r]]));});return out;}
+function slots(it){
+  const n=it.count,o=it.on,b=it.between;
+  const S=n===1?.56:n===2?.36:n===3?.32:n<=4?.28:n<=6?.25:n<=9?.21:.18;
+  const pos=(pts,s)=>pts.slice(0,n).map(([x,y])=>({x,y,s}));
+  if(o){const nm=o.name,s=n<=3?.2:.15;
+    if(nm==='chief')return pos(lin(50-16*(n-1),50+16*(n-1),n).map(x=>[x,16]),Math.min(.22,.5/n+.06));
+    if(nm==='fess'||nm==='bar')return pos(lin(50-16*(n-1),50+16*(n-1),n).map(x=>[x,56]),s);
+    if(nm==='pale'||nm==='pallet')return pos(lin(56-14*(n-1),56+14*(n-1),n).map(y=>[50,y]),s);
+    if(nm==='bend'||nm==='bendlet')return pos(lin(.18,.82,n).map(t=>[100*t,120*t]),s);
+    if(nm==='bend sinister')return pos(lin(.18,.82,n).map(t=>[100-100*t,120*t]),s);
+    if(nm==='chevron'||nm==='chevronel'){const p=n===1?[[50,52]]:n===2?[[30,72],[70,72]]:[[28,72],[50,50],[72,72],[16,84],[84,84]];return pos(p,s);}
+    if(nm==='cross')return pos([[50,56],[50,20],[50,92],[16,56],[84,56]],s);
+    if(nm==='saltire')return pos([[50,56],[20,20],[80,20],[24,88],[76,88]],s);
+    if(nm==='canton')return pos([[18,18]],.2);
+    if(nm==='quarter')return pos([[25,28]],.3);
+    if(nm==='pile')return pos([[50,30]],.24);
+    if(nm==='bordure'){const k=Math.max(n,1),p=[];for(let j=0;j<k;j++){const a=(j/k)*2*Math.PI-Math.PI/2;let x=50+44*Math.cos(a),y=56+50*Math.sin(a);if(y<10)y=9;p.push([x,y]);}return pos(p,.14);}
+    return pos([[50,56]],.3);
+  }
+  if(it.place){const pl=it.place,row=y=>lin(50-13*(n-1),50+13*(n-1),n).map(x=>[x,y]);
+    const F={'chief':row(22),'base':row(92),'fess':row(56),'pale':lin(56-20*(n-1)/2*1.4,56+20*(n-1)/2*1.4,n).map(y=>[50,y]),
+      'bend':lin(0,1,n).map(t=>[26+48*t,22+64*t]),'bend sinister':lin(0,1,n).map(t=>[74-48*t,22+64*t]),
+      'saltire':[[50,56],[24,26],[76,26],[24,86],[76,86]],'cross':[[50,56],[50,22],[50,90],[20,56],[80,56]],
+      'dexter chief':[[22,22]],'sinister chief':[[78,22]],'dexter base':[[26,88]],'sinister base':[[74,88]],'orle':ring8()}[pl];
+    return pos(F,Math.min(S,n===1?.34:.26));}
+  if(b){const nm=b.name,up=Math.ceil(n/2),dn=n-up;
+    if(nm==='fess'||nm==='bar')return pos(rowsAt([up],22,22).concat(dn?rowsAt([dn],94,94,30,70):[]),.26);
+    if(nm==='chevron'||nm==='chevronel'){const top=n-1||1,bot=n>1?1:0;return pos(rowsAt([top],32,32,24,76).concat(bot?[[50,96]]:[]),.27);}
+    if(nm==='pale'||nm==='pallet')return pos(lin(0,1,up).map(t=>[20,30+50*t]).concat(lin(0,1,dn).map(t=>[80,30+50*t])),.26);
+    if(nm==='bend'||nm==='bendlet')return pos(lin(0,1,up).map(t=>[64+24*t,10+28*t]).concat(lin(0,1,dn).map(t=>[14+22*t,70+28*t])),.24);
+    if(nm==='bend sinister')return pos(lin(0,1,up).map(t=>[36-24*t,10+28*t]).concat(lin(0,1,dn).map(t=>[86-22*t,70+28*t])),.24);
+    if(nm==='saltire'&&n<=4)return pos([[50,18],[18,56],[82,56],[50,96]],.22);
+    if(nm==='cross'&&n<=4)return pos([[24,26],[76,26],[24,88],[76,88]],.24);
+    if(nm==='pile'&&n<=3)return pos([[16,36],[84,36],[50,104]],.22);
+    if(nm==='chief')return pos(rowsAt(LAY[Math.min(n,13)],52,100),S*.8);
+  }
+  if(n===1)return pos([[50,56]],S);
+  const rows=LAY[Math.min(n,13)];return pos(rowsAt(rows,rows.length===1?56:30,88),S);
+}
+function ring8(){return Array.from({length:8},(_,j)=>{const a=j*Math.PI/4-Math.PI/2;return [50+34*Math.cos(a),56+40*Math.sin(a)];});}
+
+/* ---------- render ---------- */
+function render(ast,id='b'){
+  const defs=[];let pn=0;
+  const fill=(p)=>{ // returns a fill value, adding patterns to defs as needed
+    if(p.kind==='plain')return TINCT[p.t];
+    const pid=`${id}p${pn++}`;
+    if(p.kind==='fur'){const [A,B]=FURS[p.t],fa=TINCT[A],fb=TINCT[B];
+      if(p.t==='vair')defs.push(`<pattern id="${pid}" width="16" height="24" patternUnits="userSpaceOnUse"><rect width="16" height="24" fill="${fa}"/><path d="${['0,0','8,12','-8,12'].map(o=>`M${o}h16v3l-4,2v3l-4,4l-4,-4v-3l-4,-2z`).join('')}" fill="${fb}"/></pattern>`);
+      else{const spot='M0,-5L2.6,1L0,6L-2.6,1Z M0,-7.5 m-1,0a1,1 0 1 0 2,0a1,1 0 1 0 -2,0 M-2.6,-5.4 m-1,0a1,1 0 1 0 2,0a1,1 0 1 0 -2,0 M2.6,-5.4 m-1,0a1,1 0 1 0 2,0a1,1 0 1 0 -2,0';
+        defs.push(`<pattern id="${pid}" width="16" height="20" patternUnits="userSpaceOnUse"><rect width="16" height="20" fill="${fa}"/><path d="${spot}" transform="translate(4,8)" fill="${fb}"/><path d="${spot}" transform="translate(12,18)" fill="${fb}"/></pattern>`);}
+      return `url(#${pid})`;}
+    const fa=TINCT[p.a],fb=TINCT[p.b],n=p.n;let w,h,body,tf='';
+    if(p.type==='chequy'){const c=100/n;w=h=2*c;body=`<rect x="${c}" width="${c}" height="${c}" fill="${fb}"/><rect y="${c}" width="${c}" height="${c}" fill="${fb}"/>`;tf='translate(2,2)';}
+    else if(p.type==='lozengy'){const c=100/n;w=c;h=1.6*c;const d=(cx,cy)=>`M${cx},${cy-h/2}L${cx+c/2},${cy}L${cx},${cy+h/2}L${cx-c/2},${cy}Z`;body=`<path d="${d(c/2,h/2)}" fill="${fb}"/>`;tf='translate(2,2)';}
+    else if(p.type==='paly'){w=200/n;h=140;body=shape([[w/4,-5],[3*w/4,-5],[3*w/4,145],[w/4,145]],[1,3],p.line,fb);tf=`translate(${2+w/4},-10)`;}
+    else if(p.type==='barry'){h=240/n;w=140;body=shape([[-5,h/4],[145,h/4],[145,3*h/4],[-5,3*h/4]],[0,2],p.line,fb);tf=`translate(-10,${2+h/4})`;}
+    else{w=320/n;h=400;body=shape([[w/4,-5],[3*w/4,-5],[3*w/4,405],[w/4,405]],[1,3],p.line,fb);tf=`translate(50,60) rotate(${p.sin?45:-45}) translate(${-w/4},-200)`;}
+    defs.push(`<pattern id="${pid}" width="${w}" height="${h}" patternUnits="userSpaceOnUse" patternTransform="${tf}"><rect width="${w}" height="${h}" fill="${fa}"/>${body}</pattern>`);
+    return `url(#${pid})`;};
+  const g=[],div=[];const F=ast.field;
+  g.push(`<rect x="-10" y="-10" width="120" height="140" fill="${fill(F.kind==='div'?F.a:F)}"/>`);
+  if(F.kind==='div'){const fb=fill(F.b),L=F.line,D=F.type;const g=div; // division shapes double as a clip for "counterchanged"
+    if(D==='pale')g.push(shape([[50,-10],[110,-10],[110,130],[50,130]],[3],L,fb));
+    else if(D==='fess')g.push(shape([[-10,56],[110,56],[110,130],[-10,130]],[0],L,fb));
+    else if(D==='bend')g.push(shape([[-10,-12],[110,132],[-10,132]],[0],L,fb));
+    else if(D==='bend sinister')g.push(shape(mirror([[-10,-12],[110,132],[-10,132]]),[0],L,fb));
+    else if(D==='chevron')g.push(shape([[-20,120],[50,50],[120,120],[120,140],[-20,140]],[0,1],L,fb));
+    else if(D==='saltire')g.push(shape([[-10,-12],[50,60],[-10,132]],[0,1],L,fb)+shape([[110,-12],[50,60],[110,132]],[0,1],L,fb));
+    else if(D==='quarterly')g.push(shape([[50,-10],[110,-10],[110,56],[50,56]],[2,3],L,fb)+shape([[-10,56],[50,56],[50,130],[-10,130]],[0,1],L,fb));
+    else if(D==='gyronny'){const n=F.n||8;for(let k=0;k<n;k+=2){const a0=(k*360/n)*Math.PI/180,a1=((k+1)*360/n)*Math.PI/180;
+      g.push(`<polygon points="50,56 ${P(50+200*Math.sin(a0),56-200*Math.cos(a0))} ${P(50+200*Math.sin(a1),56-200*Math.cos(a1))}" fill="${fb}"/>`);}}
+    else ast.warn.push(`unknown division "per ${D}"`);
+  }
+  g.push(...div);if(div.length)defs.push(`<clipPath id="${id}d">${div.join('')}</clipPath>`);
+  const paint=(p,draw)=>{ // counterchanged: tincture B everywhere, then tincture A clipped to the B half
+    if(p.kind!=='counter')return draw(fill(p));
+    if(F.kind!=='div'){ast.warn.push('counterchanged needs a divided field');return draw(TINCT.proper);}
+    return draw(fill(F.b))+`<g clip-path="url(#${id}d)">${draw(fill(F.a))}</g>`;};
+  for(const it of ast.items){
+    if(it.kind==='ordinary'){g.push(paint(it.paint,f=>ordinary(it,f)));continue;}
+    const draw=CH[it.name];if(!draw)continue;
+    const bgp=it.on?it.on.paint:F.kind==='div'?F.a:F,bg=bgp.kind==='counter'?TINCT.proper:fill(bgp);
+    const rot=it.mods.inverted?180:it.mods.fesswise?90:it.mods.bendwise?-45:0,pos=slots(it);
+    g.push(paint(it.paint,f=>{let inner=draw(it.mods).replace(/"F"/g,`"${f}"`).replace(/"B"/g,`"${bg}"`);
+      if(it.mods.pierced)inner+=`<circle r="11" fill="${bg}"/>`;
+      return pos.map(s=>`<g transform="translate(${P(s.x,s.y)}) scale(${s.s.toFixed(3)})${rot?` rotate(${rot})`:''}">${inner}</g>`).join('');}));
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120"><defs><clipPath id="${id}c"><path d="${SHIELD}"/></clipPath>`+
+    `<radialGradient id="${id}g" cx="30%" cy="20%" r="90%"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>${defs.join('')}</defs>`+
+    `<g clip-path="url(#${id}c)">${g.join('')}<rect x="-10" y="-10" width="120" height="140" fill="url(#${id}g)"/></g><path d="${SHIELD}" fill="none" stroke="#2a2419" stroke-width="1.6"/></svg>`;
+}
+
+/* ---------- random arms (always obey the rule of tincture) ---------- */
+function random(rng=Math.random){
+  const pick=a=>a[Math.floor(rng()*a.length)],cap=s=>s[0].toUpperCase()+s.slice(1);
+  const metals=['Or','argent'],colours=['gules','azure','vert','sable','purpure'];
+  const lines=['','','','engrailed','invected','wavy','indented','embattled','dancetty'];
+  const ordsB=['chevron','fess','bend','pale','saltire','cross','chief','pile'];
+  const charges=['roundel','mullet','lozenge','crescent','fleur-de-lis','escutcheon','annulet','billet','cross formy','heart','trefoil','sun','rose','tower','sword','key','anchor','crown','estoile','mascle','goutte','cinquefoil','arrow','horseshoe'];
+  const nums=['two','three','three','three','four','five','six'];
+  const fieldMetal=rng()<.45,fm=()=>fieldMetal?pick(metals):pick(colours),op=()=>fieldMetal?pick(colours):pick(metals);
+  const r=rng();let field;
+  if(r<.5)field=fm();
+  else if(r<.75)field=`${pick(['per pale','per fess','per bend','per chevron','quarterly','per saltire'])}${pick(['','',' '+pick(lines.slice(3))])} ${pick(metals)} and ${pick(colours)}`.replace(/\s+/g,' ');
+  else if(r<.9)field=`${pick(['paly','barry','bendy','chequy','lozengy','barry wavy'])}${rng()<.5?' of '+pick(['six','eight']):''} ${pick(metals)} and ${pick(colours)}`;
+  else field=pick(['ermine','erminois','vair','ermines']);
+  const divided=r>=.5,parts=[cap(field)];
+  const ch=()=>pick(charges),plural=(c,n)=>n==='a'?c:c==='fleur-de-lis'?'fleurs-de-lis':c==='cross formy'?'crosses formy':c+'s';
+  if(rng()<.6){const o=pick(ordsB),ln=pick(lines),ot=divided?pick(metals.concat(colours)):op();
+    const n=pick(nums);const useBetween=rng()<.65&&!['chief','pile','cross'].includes(o);
+    parts.push(`a ${o}${ln?' '+ln:''} ${ot}${useBetween?` between ${n} ${plural(ch(),n)} ${divided?pick(metals.concat(colours)):op()}`:''}`);
+    if(rng()<.45){const m=o==='chief'||o==='fess'?pick(['three','three','two']):o==='chevron'?'three':pick(['three','a']);const c=ch();
+      parts.push(`on the ${o} ${m} ${plural(c,m)} ${METAL[ot.toLowerCase()]?pick(colours):pick(metals)}`);}
+  }else{const n=pick(['a'].concat(nums));parts.push(`${n} ${plural(ch(),n)}${rng()<.2?' in chief':''} ${divided?pick(metals.concat(colours)):op()}`);}
+  if(rng()<.15)parts.push(`a bordure ${divided?pick(metals.concat(colours)):op()}`);
+  return parts.join(', ');
+}
+return {parse,render,random,tokenize,CH,TINCT,SHIELD};
+})();
+if(typeof module!=='undefined')module.exports=Blazon;
+/* ===== UI ===== */
+if(typeof document!=='undefined'){(()=>{
+const $=s=>document.querySelector(s),APP='Blazon',VER=1,today=()=>new Date().toISOString().slice(0,10);
+const DEMO=[
+  ['Scrope (and Grosvenor)','Azure, a bend Or'],
+  ['France Modern','Azure, three fleurs-de-lis Or'],
+  ['Clifford','Chequy Or and azure, a fess gules'],
+  ['Stewart','Or, a fess chequy argent and azure'],
+  ['Invented: Harbourmaster','Barry wavy of eight argent and azure, an anchor sable'],
+  ['Invented: Nightwatch','Sable, a chevron engrailed Or between three mullets argent, on a chief gules three roundels Or'],
+  ['Invented: Keeper','Per pale gules and azure, a sun in splendour Or, a bordure ermine'],
+  ['Invented: Marcher','Vert, a saltire indented argent between four escutcheons Or'],
+  ['Invented: Vintner','Ermine, on a bend sinister purpure three crescents argent'],
+  ['Invented: Tide','Per chevron wavy argent and azure, in base a fountain, in chief two torteaux'],
+  ['Invented: Rampart','Quarterly Or and gules, a tower sable'],
+  ['Invented: Rosary','Gyronny argent and sable, a rose gules, a bordure engrailed vert'],
+  ['Invented: Counterpoint','Quarterly argent and sable, a cross counterchanged, on a chief gules three fleurs-de-lis Or']
+].map(([name,blazon])=>({name,blazon}));
+let state={cards:DEMO,sel:0,theme:'light'};
+const roll=$('#roll'),big=$('#big'),notes=$('#notes'),name=$('#name'),text=$('#text');
+function card(c,k){const ast=Blazon.parse(c.blazon);return `<div class="card${k===state.sel?' sel':''}" data-k="${k}">${Blazon.render(ast,'c'+k)}<b>${esc(c.name)||'Untitled'}</b><i>${esc(c.blazon)}</i></div>`;}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function drawAll(){roll.innerHTML=state.cards.map(card).join('');drawSel(true);}
+function drawSel(fill){const c=state.cards[state.sel];if(!c){big.innerHTML='';notes.textContent='';return;}
+  if(fill){name.value=c.name;text.value=c.blazon;}
+  const ast=Blazon.parse(c.blazon);big.innerHTML=Blazon.render(ast,'big');
+  notes.innerHTML=ast.warn.length?ast.warn.map(w=>`<div class="warn">⚠ ${esc(w)}</div>`).join(''):'<div>✓ reads cleanly</div>';
+  const el=roll.children[state.sel];if(el){el.outerHTML=card(c,state.sel);}}
+function select(k){state.sel=k;[...roll.children].forEach((el,j)=>el.classList.toggle('sel',j===k));drawSel(true);if(innerWidth<760)big.scrollIntoView({block:'start',behavior:'smooth'});}
+roll.addEventListener('click',e=>{const el=e.target.closest('.card');if(el)select(+el.dataset.k);});
+text.addEventListener('input',()=>{const c=state.cards[state.sel];if(c){c.blazon=text.value;drawSel(false);}});
+name.addEventListener('input',()=>{const c=state.cards[state.sel];if(c){c.name=name.value;drawSel(false);}});
+function add(name,blazon){state.cards.push({name,blazon});state.sel=state.cards.length-1;drawAll();text.focus();}
+$('#bNew').onclick=()=>add('New arms','Argent, a chevron gules between three roundels sable');
+$('#bRandom').onclick=()=>add('Random arms',Blazon.random());
+$('#bDel').onclick=()=>{if(!state.cards.length)return;state.cards.splice(state.sel,1);state.sel=Math.max(0,Math.min(state.sel,state.cards.length-1));drawAll();};
+function download(nm,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+$('#bExport').onclick=()=>{const c=state.cards[state.sel];if(!c)return;download((c.name||'arms').replace(/[^\w-]+/g,'_')+'.svg',new Blob([Blazon.render(Blazon.parse(c.blazon),'x')],{type:'image/svg+xml'}));};
+$('#bSave').onclick=()=>download(`blazon-${today()}.json`,new Blob([JSON.stringify({app:APP,version:VER,cards:state.cards,sel:state.sel,theme:state.theme},null,1)],{type:'application/json'}));
+$('#bOpen').onclick=()=>$('#file').click();
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!==APP||d.version!==VER||!Array.isArray(d.cards))throw 0;
+    state.cards=d.cards.map(c=>({name:String(c.name||''),blazon:String(c.blazon||'')}));state.sel=Math.min(d.sel|0,state.cards.length-1);setTheme(d.theme==='dark'?'dark':'light');drawAll();notes.innerHTML+='<div>Opened '+esc(f.name)+'</div>';}
+    catch{notes.innerHTML='<div class="warn">Could not open: not a Blazon roll (expects JSON with app "Blazon", version 1)</div>';}
+    e.target.value='';};r.readAsText(f);});
+function setTheme(t){state.theme=t;document.documentElement.dataset.theme=t;$('#bTheme').textContent=t==='dark'?'☀':'☾';}
+$('#bTheme').onclick=()=>setTheme(state.theme==='dark'?'light':'dark');
+const help=$('#help');const toggleHelp=on=>help.classList.toggle('on',on??!help.classList.contains('on'));
+$('#bHelp').onclick=()=>toggleHelp();$('#bClose').onclick=()=>toggleHelp(false);help.addEventListener('click',e=>{if(e.target===help)toggleHelp(false);});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){toggleHelp(false);return;}
+  const mod=e.ctrlKey||e.metaKey;if(!mod)return;const k=e.key.toLowerCase();
+  const map={'/':()=>toggleHelp(),s:()=>$('#bSave').click(),o:()=>$('#bOpen').click(),e:()=>$('#bExport').click(),g:()=>$('#bRandom').click(),enter:()=>$('#bNew').click(),d:()=>e.shiftKey&&$('#bTheme').click()};
+  if(k==='d'&&!e.shiftKey)return;if(map[k]){e.preventDefault();map[k]();}
+});
+if(matchMedia('(prefers-color-scheme: dark)').matches)setTheme('dark');
+drawAll();
+})();}
+</script>
+</body>
+</html>

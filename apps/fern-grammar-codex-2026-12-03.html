@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<!-- Fern Grammar | 2026-12-03 | America/Los_Angeles
+Purpose: Learn how a short rewrite rule grows a repeatable branching drawing.
+Main interaction: Edit a drawing rule, step through its generations, and adjust turning angle to grow a vector specimen.
+Visual approach: A pale blue botanical drafting board, deep indigo labels, a specimen sheet, and a coral rule editor.
+Distinct from Selvedge's assigned crossings, Sightline's perspective, and Forklight's authored scenes: this tool renders recursively rewritten instructions into geometry and exports that drawing.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#dcebf0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Daily Build 2026-12-03 — Fern Grammar</title>
+<style>
+:root{font:16px/1.55 system-ui,sans-serif;color:#173348;background:#dcebf0;--ink:#173348;--muted:#4b6575;--line:#a5bac4;--sheet:#f8faf5;--blue:#254c67;--coral:#b54834}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,figure,dl{margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,input[type=text]{min-height:46px;border:1px solid var(--line);border-radius:5px;background:#fffdf7;padding:9px 13px}
+button,select{cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.53;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid #ad472f;outline-offset:3px}
+[hidden]{display:none!important}
+.frame{max-width:1300px;margin:auto;padding-inline:max(27px,env(safe-area-inset-left)) max(27px,env(safe-area-inset-right))}
+header{padding-top:max(18px,env(safe-area-inset-top))}
+.mast{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:11px;border-bottom:1px solid #88a5b3;padding-bottom:17px}
+.brand{display:flex;gap:10px;align-items:center;font-weight:790}
+.brand svg{width:32px;height:32px}
+.actions{display:flex;flex-wrap:wrap;gap:7px}
+.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+#fileStatus{color:#873423;font-size:.87rem;overflow-wrap:anywhere}
+#fileStatus:not(:empty){padding-top:9px}
+.hero{display:grid;grid-template-columns:1.5fr minmax(220px,.58fr);align-items:end;gap:23px;padding:24px 0 25px}
+h1{font:500 clamp(2.55rem,6.1vw,5.45rem)/.97 Georgia,serif;letter-spacing:-.069em;text-wrap:balance}
+.hero p{max-width:33ch;color:var(--muted)}
+main{padding-bottom:max(32px,env(safe-area-inset-bottom))}
+.work{display:grid;grid-template-columns:minmax(0,1.37fr) minmax(320px,1fr);gap:17px;align-items:start}
+.plate,.editor{background:var(--sheet);border:1px solid var(--line);border-radius:9px;min-width:0;padding:16px}
+.art{background-color:#f6f9f3;background-image:linear-gradient(#a9c2c231 1px,transparent 1px),linear-gradient(90deg,#a9c2c231 1px,transparent 1px);background-size:20px 20px;border:1px solid #b0c3c8;border-radius:5px;aspect-ratio:640/500;overflow:hidden}
+.art svg{display:block;width:100%;height:100%}
+figcaption{margin-top:11px;display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:space-between;align-items:center}
+figcaption strong,h2{font-size:1.17rem;letter-spacing:-.03em}
+#specimenStats{font-size:.81rem;color:var(--muted)}
+.editor{padding:17px}
+.preset-row{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 15px}
+.preset-row button{font-size:.86rem}
+.rule-pane{background:#f8e2d6;border:1px solid #d2ad9d;padding:12px;border-radius:6px}
+.rule-pane label{display:block;font-size:.91rem;font-weight:750}
+.rule-row{display:flex;gap:7px;align-items:center;margin:6px 0}
+#rule{min-width:0;flex:1;width:100%;font-family:ui-monospace,Consolas,monospace;font-size:16px}
+#apply{flex:none;padding-inline:11px}
+.hint{font-size:.79rem;color:var(--muted);overflow-wrap:anywhere}
+#ruleStatus{color:#773521;font-size:.83rem;min-height:1.45em;margin-top:4px}
+.tokens{display:flex;flex-wrap:wrap;gap:5px 11px;margin:7px 0 0;font-size:.8rem}
+.tokens code{color:#8d3022;font-weight:800}
+.tune{margin-top:13px;padding-top:12px;border-top:1px solid #cad6d9}
+.tune label,.tune legend{font-size:.87rem;font-weight:750}
+.angle-row{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;align-items:center;gap:8px}
+.angle-row button{font-size:1.14rem;padding:6px}
+input[type=range]{min-height:46px;min-width:0;width:100%;margin:0;touch-action:pan-y;accent-color:var(--coral)}
+#angleValue{color:#963723;font-variant-numeric:tabular-nums}
+.stages{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.stages button{padding:6px 2px}
+.stages button[aria-pressed=true]{background:#d3e6eb;border-color:#698da0;box-shadow:inset 0 -3px #698da0;font-weight:790}
+#theme{appearance:none;-webkit-appearance:none;width:100%;padding-right:34px;background-color:#fffdf7;background-image:linear-gradient(45deg,transparent 50%,#254c67 50%),linear-gradient(135deg,#254c67 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px;background-repeat:no-repeat;font-size:16px}
+#status{font-size:.82rem;color:#873423;overflow-wrap:anywhere}
+#status:not(:empty){padding-top:8px}
+.small-proof{display:none}
+.inspector{margin-top:14px;padding:14px 16px;background:#cce1e9;border:1px solid #92aebb;border-radius:7px}
+.inspector p{font-size:.83rem;color:var(--muted);margin:6px 0}
+#trail{display:block;background:#e6f1f4;padding:9px 11px;border-radius:4px;overflow-wrap:anywhere;font:14px/1.55 ui-monospace,Consolas,monospace;min-height:2.7em}
+footer{font-size:.79rem;color:var(--muted);margin-top:17px;border-top:1px solid #8da6b3;padding-top:10px}
+dialog{width:min(495px,calc(100% - 28px));max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:auto;background:#fcfbf3;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:23px;box-shadow:0 15px 65px #14233160}
+dialog::backdrop{background:#102b3b99}
+dialog p,dialog ol{margin-top:8px;overflow-wrap:anywhere}
+dialog li+li{margin-top:6px}
+dialog .actions{margin-top:14px}
+summary{display:block;min-height:44px;padding-block:10px;cursor:pointer;text-decoration:underline}
+textarea{width:100%;min-height:125px;font-size:16px;border:1px solid var(--line);border-radius:5px;padding:8px;background:#fff}
+@media(hover:hover){button:enabled:hover{filter:brightness(.93)}}
+@media(max-width:790px){.frame{padding-inline:max(15px,env(safe-area-inset-left)) max(15px,env(safe-area-inset-right))}.hero{grid-template-columns:1fr;gap:10px;padding-block:20px}.hero p{max-width:none}.work{grid-template-columns:1fr;gap:12px}.plate,.editor{padding:12px}.art{max-height:420px}.small-proof{display:grid;grid-template-columns:112px 1fr;gap:10px;align-items:center;margin-top:10px}.small-proof .art{width:112px}.preset-row button{padding-inline:8px}}
+@media(max-width:385px){.mast .actions{width:100%}.mast .actions button:last-child{margin-left:auto}.rule-pane{padding:9px}.preset-row button{font-size:.77rem}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="frame">
+<div class="mast">
+<div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 30V4M16 24L7 19m9 3 10-7m-10 1L8 11m8 3 6-8"/></svg>Fern Grammar</div>
+<nav class="actions" aria-label="Specimen files"><button id="open" type="button">Open</button><button id="save" type="button" class="primary">Save</button><button id="help" type="button">Guide</button></nav>
+<input id="file" type="file" accept=".json,application/json" hidden>
+</div>
+<p id="fileStatus" role="status"></p>
+<div class="hero"><h1>Grow a rule.</h1><p>Give a line instructions for its next branch. Repeat those instructions to grow a whole drawing.</p></div>
+</header>
+<main class="frame">
+<div class="work">
+<figure class="plate">
+<div class="art" id="art"></div>
+<figcaption><div><strong>Live specimen</strong><p id="specimenStats"></p></div><button id="export" type="button">Export SVG</button></figcaption>
+</figure>
+<section class="editor" aria-labelledby="editorTitle">
+<h2 id="editorTitle">Choose a starting rule</h2><div id="presets" class="preset-row"></div>
+<form id="ruleForm" class="rule-pane" novalidate>
+<label for="rule">Replace each F with</label>
+<div class="rule-row"><input id="rule" type="text" maxlength="48" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="ruleStatus"><button id="apply" type="submit" class="primary">Apply</button></div>
+<p id="ruleStatus" role="status"></p>
+<div class="tokens"><span><code>F</code> draw</span><span><code>f</code> move</span><span><code>+ -</code> turn</span><span><code>[ ]</code> branch</span></div>
+</form>
+<div class="tune">
+<label for="angle">Turn angle <output id="angleValue" for="angle"></output></label>
+<div class="angle-row"><button id="less" type="button" aria-label="Decrease turn angle">−</button><input id="angle" type="range" min="5" max="85"><button id="more" type="button" aria-label="Increase turn angle">+</button></div>
+</div>
+<div class="tune">
+<h3 id="stageLabel">Generation</h3>
+<p class="hint">Generation 0 is a single line. Each step replaces every F once.</p>
+<div class="stages" id="stages" role="group" aria-labelledby="stageLabel"></div>
+</div>
+<div class="tune"><label for="theme">Ink</label><select id="theme"><option value="spruce">Spruce</option><option value="ink">Indigo</option><option value="copper">Copper</option></select></div>
+<div class="small-proof" aria-hidden="true"><div class="art" id="miniArt"></div><p class="hint">Live specimen</p></div>
+<p id="status" role="status"></p>
+</section>
+</div>
+<section class="inspector" aria-labelledby="traceTitle"><h2 id="traceTitle">Follow the instructions</h2><p id="traceCopy"></p><code id="trail"></code></section>
+<footer>The drawing fits itself to the sheet at each generation. Branches use shorter strokes than the main stem.</footer>
+<noscript>Enable JavaScript to grow a specimen.</noscript>
+</main>
+<dialog id="guideDialog" aria-labelledby="guideTitle"><h2 id="guideTitle">Start with a line</h2><ol><li>Choose a rule, then step through generations. The next generation replaces each F with that same rule.</li><li>Read the result as drawing instructions. F draws forward, f moves without drawing, + turns clockwise, and − turns counterclockwise. Type a hyphen for −.</li><li>Place a branch inside square brackets. At [ the pen saves its place and heading and uses shorter strokes. At ] it returns to the saved point.</li></ol><p>Use up to 48 symbols. Very large drawings stop at 24,000 instructions. Reduce the generation to try a longer rule.</p><p>Save keeps the editable rule, angle, generation and ink in one JSON file. Open restores them. Export SVG saves the drawing for use elsewhere.</p><p>Use Tab to move between controls and Enter or Space to activate buttons. The angle slider uses the browser’s arrow keys. There are no custom shortcuts.</p><div class="actions"><button data-close type="button" class="primary">Back to the studio</button></div></dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Replace this specimen?</h2><p>The rule or settings have changed. Keep the current specimen to save a copy first.</p><div class="actions"><button id="keep" class="primary" type="button" autofocus>Keep current specimen</button><button id="replace" type="button">Replace</button></div></dialog>
+<dialog id="fileDialog" aria-labelledby="fileTitle"><h2 id="fileTitle"></h2><p id="fileInfo" role="status"></p><div class="actions"><button id="share" type="button">Share or save to Files</button><button id="again" type="button">Download again</button></div><details><summary>Complete file text</summary><label for="fileText">Copy the original file text</label><textarea id="fileText" readonly spellcheck="false"></textarea><button id="selectText" type="button">Select text</button></details><div class="actions"><button data-close type="button" class="primary">Done</button></div></dialog>
+<script>
+(() => {
+'use strict';
+
+const MAX_FILE_BYTES = 16384;
+const MAX_SYMBOLS = 24000;
+const PRESETS = Object.freeze({
+fern: Object.freeze({title: 'River fern', rule: 'F[+F]F[-F][+F]F', angle: 31, generation: 4, theme: 'spruce'}),
+coral: Object.freeze({title: 'Tidal fan', rule: 'F[---F][-F][+F][+++F]', angle: 25, generation: 4, theme: 'copper'}),
+canopy: Object.freeze({title: 'Windwood', rule: 'FF[+F[+F]][-F]F', angle: 34, generation: 4, theme: 'ink'})
+});
+const PALETTES = {
+spruce: ['#163e33', '#276351', '#34775f', '#4d8c73', '#5b967f'],
+ink: ['#253451', '#3a527f', '#4c6893', '#5877a0', '#6883a8'],
+copper: ['#66312f', '#98443a', '#ae5141', '#bd624d', '#c77860']
+};
+
+function ownKeys(value, keys) {
+return value !== null && typeof value === 'object' && !Array.isArray(value) &&
+Object.keys(value).length === keys.length &&
+keys.every(key => Object.prototype.hasOwnProperty.call(value, key));
+}
+
+function makePreset(key) {
+if (!Object.prototype.hasOwnProperty.call(PRESETS, key)) throw new Error('Choose a known specimen.');
+const {rule, angle, generation, theme} = PRESETS[key];
+return {rule, angle, generation, theme};
+}
+
+function makeDefault() {
+return makePreset('fern');
+}
+
+function checkRule(rule) {
+if (typeof rule !== 'string' || rule.length < 1 || rule.length > 48) {
+throw new Error('Write a rule with 1 to 48 symbols.');
+}
+let depth = 0;
+let forward = 0;
+for (const symbol of rule) {
+if (symbol === 'F') forward++;
+else if (symbol === '[') depth++;
+else if (symbol === ']') {
+if (depth === 0) throw new Error('Every closing bracket needs an opening bracket before it.');
+depth--;
+} else if (symbol !== 'f' && symbol !== '+' && symbol !== '-') {
+throw new Error('Use only F, f, +, -, [ and ] in the rule.');
+}
+}
+if (depth) throw new Error('Close every branch with a matching bracket.');
+if (!forward) throw new Error('Include an uppercase F so the specimen draws a line.');
+return forward;
+}
+
+function checkBudget(rule, forward, generation) {
+let length = 1;
+let replaceable = 1;
+for (let step = 0; step < generation; step++) {
+length += replaceable * (rule.length - 1);
+if (length > MAX_SYMBOLS) {
+throw new Error('This generation exceeds 24,000 symbols. Lower the generation or use a shorter rule.');
+}
+replaceable *= forward;
+}
+}
+
+function validateState(value) {
+if (!ownKeys(value, ['rule', 'angle', 'generation', 'theme'])) {
+throw new Error('The file does not contain a complete grammar.');
+}
+const {rule, angle, generation, theme} = value;
+const forward = checkRule(rule);
+if (!Number.isInteger(angle) || angle < 5 || angle > 85) {
+throw new Error('Choose a whole turn angle from 5 to 85 degrees.');
+}
+if (!Number.isInteger(generation) || generation < 0 || generation > 5) {
+throw new Error('Choose a generation from 0 to 5.');
+}
+if (typeof theme !== 'string' || !Object.prototype.hasOwnProperty.call(PALETTES, theme)) {
+throw new Error('Choose a known ink theme.');
+}
+checkBudget(rule, forward, generation);
+return {rule, angle, generation, theme};
+}
+
+function serializeSession(value) {
+return JSON.stringify({app: 'fern-grammar', version: 1, workspace: validateState(value)}, null, 2);
+}
+
+function readSession(text) {
+if (typeof text !== 'string' || text.length > MAX_FILE_BYTES ||
+new TextEncoder().encode(text).length > MAX_FILE_BYTES) {
+throw new Error('Choose a Fern Grammar file of 16 KB or less.');
+}
+let data;
+try { data = JSON.parse(text.replace(/^\uFEFF/, '')); }
+catch { throw new Error('This is not valid JSON.'); }
+if (!ownKeys(data, ['app', 'version', 'workspace']) || data.app !== 'fern-grammar') {
+throw new Error('This file is not a Fern Grammar specimen.');
+}
+if (data.version !== 1) throw new Error('This specimen version is not supported.');
+return validateState(data.workspace);
+}
+
+function compile(value) {
+const {rule, angle, generation} = validateState(value);
+let symbols = 'F';
+for (let step = 0; step < generation; step++) symbols = symbols.replace(/F/g, rule);
+
+const turn = angle * Math.PI / 180;
+let x = 0, y = 0, heading = -Math.PI / 2, distance = 1;
+let segments = 0, branches = 0, maxDepth = 0;
+let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+const stack = [];
+const strokes = [];
+for (const command of symbols) {
+if (command === '+') heading += turn;
+else if (command === '-') heading -= turn;
+else if (command === '[') {
+stack.push({x, y, heading, distance});
+distance *= .74;
+branches++;
+maxDepth = Math.max(maxDepth, stack.length);
+} else if (command === ']') {
+({x, y, heading, distance} = stack.pop());
+} else {
+const endX = x + distance * Math.cos(heading);
+const endY = y + distance * Math.sin(heading);
+if (command === 'F') {
+const depth = stack.length;
+(strokes[depth] ??= []).push([x, y, endX, endY]);
+left = Math.min(left, x, endX);
+right = Math.max(right, x, endX);
+top = Math.min(top, y, endY);
+bottom = Math.max(bottom, y, endY);
+segments++;
+}
+x = endX;
+y = endY;
+}
+}
+const width = right - left;
+const height = bottom - top;
+const fit = Math.min(556 / Math.max(width, 1e-30), 402 / Math.max(height, 1e-30));
+const shiftX = (640 - width * fit) / 2;
+const shiftY = 446 - height * fit;
+const fitX = point => ((point - left) * fit + shiftX).toFixed(2);
+const fitY = point => ((point - top) * fit + shiftY).toFixed(2);
+const paths = Array.from(strokes, layer => (layer ?? []).map(([sx, sy, ex, ey]) =>
+'M' + fitX(sx) + ' ' + fitY(sy) + 'L' + fitX(ex) + ' ' + fitY(ey)
+).join(''));
+return {symbols, paths, segments, branches, maxDepth};
+}
+
+function svgMarkup(value, compiled) {
+const palette = PALETTES[value.theme];
+const curves = compiled.paths.map((path, depth) => {
+if (!path) return '';
+const color = palette[Math.min(depth, palette.length - 1)];
+const width = Math.max(.75, 3.5 * Math.pow(.80, depth)).toFixed(2);
+return '<path d="' + path + '" stroke="' + color + '" stroke-width="' + width + '"/>';
+}).join('');
+return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 500" width="640" height="500" role="img" aria-label="Branching specimen at generation ' + value.generation +
+'"><title>Fern Grammar branching specimen</title><g fill="none" stroke-linecap="round" stroke-linejoin="round">' + curves + '</g></svg>';
+}
+
+
+const get = id => document.getElementById(id);
+const number = new Intl.NumberFormat('en');
+let state = makeDefault();
+let reading = false;
+let frame = 0;
+let renderedState = null;
+let renderedSvg = '';
+const say = message => { get('status').textContent = message; };
+const ruleInfo = message => { get('ruleStatus').textContent = message; };
+const drafted = () => get('rule').value !== state.rule;
+
+get('presets').innerHTML = Object.entries(PRESETS).map(([id, preset]) =>
+'<button type="button" data-preset="' + id + '">' + preset.title + '</button>').join('');
+get('stages').innerHTML = [0, 1, 2, 3, 4, 5].map(n =>
+'<button type="button" data-stage="' + n + '" aria-label="Generation ' + n + '">' + n + '</button>').join('');
+
+function ensureArtwork() {
+if (renderedState === state) return null;
+const result = compile(state);
+renderedState = state;
+renderedSvg = svgMarkup(state, result);
+return result;
+}
+function draw() {
+const result = ensureArtwork();
+if (!result) return;
+const {symbols, segments, branches, maxDepth} = result;
+get('art').innerHTML = renderedSvg;
+get('miniArt').innerHTML = renderedSvg;
+get('specimenStats').textContent = number.format(segments) + (segments === 1 ? ' stroke' : ' strokes') +
+' · ' + number.format(branches) + (branches === 1 ? ' branch start' : ' branch starts') + ' · depth ' + maxDepth;
+get('traceCopy').textContent = number.format(symbols.length) + ' instructions at generation ' + state.generation +
+(symbols.length > 168 ? '. First 168 shown.' : '. Read from left to right.');
+get('trail').textContent = symbols.length > 168 ? symbols.slice(0, 168) + '…' : symbols;
+}
+function requestDraw() {
+if (frame) return;
+frame = requestAnimationFrame(() => {
+frame = 0;
+draw();
+});
+}
+function draftStatus() {
+get('apply').disabled = reading || !drafted();
+get('rule').removeAttribute('aria-invalid');
+ruleInfo(drafted() ? 'Apply to grow the edited rule.' : 'The specimen uses this rule.');
+}
+function showControls(resetRule = false) {
+if (resetRule) get('rule').value = state.rule;
+get('angle').value = state.angle;
+get('angleValue').textContent = state.angle + '°';
+get('angle').setAttribute('aria-valuetext', state.angle + ' degrees');
+get('theme').value = state.theme;
+get('less').disabled = state.angle === 5;
+get('more').disabled = state.angle === 85;
+for (const button of get('stages').children) {
+button.setAttribute('aria-pressed', Number(button.dataset.stage) === state.generation);
+}
+draftStatus();
+requestDraw();
+}
+function trySet(changes, resetRule = false, onFailure = say) {
+let next;
+try { next = validateState({...state, ...changes}); }
+catch (error) { onFailure(error.message); return false; }
+state = next;
+say('');
+showControls(resetRule);
+return true;
+}
+function applyDraft() {
+if (!drafted()) return true;
+return trySet({rule: get('rule').value}, true, message => {
+get('rule').setAttribute('aria-invalid', 'true');
+ruleInfo(message);
+get('rule').focus();
+});
+}
+
+get('rule').addEventListener('input', draftStatus);
+get('ruleForm').addEventListener('submit', event => {
+event.preventDefault();
+const fromApply = document.activeElement === get('apply');
+if (!reading && applyDraft() && fromApply) get('rule').focus();
+});
+function setAngle(angle) {
+if (state.angle === angle) return;
+trySet({angle});
+}
+get('angle').addEventListener('input', event => setAngle(Number(event.target.value)));
+for (const [id, increment] of [['less', -1], ['more', 1]]) {
+get(id).addEventListener('click', () => {
+setAngle(state.angle + increment);
+if (get(id).disabled) get('angle').focus();
+});
+}
+get('stages').addEventListener('click', event => {
+const button = event.target.closest('[data-stage]');
+if (button) trySet({generation: Number(button.dataset.stage)});
+});
+get('theme').addEventListener('change', event => trySet({theme: event.target.value}));
+
+const origins = new Map();
+function show(id, origin) {
+const dialog = get(id);
+if (dialog.open) return;
+origins.set(id, origin);
+dialog.showModal();
+}
+showControls(true);
+
+
+
+let baseline = serializeSession(state);
+let pending = null;
+let prepared = null;
+const fileStatus = message => { get('fileStatus').textContent = message; };
+
+for (const dialog of document.querySelectorAll('dialog')) {
+dialog.addEventListener('close', () => {
+if (dialog.open) return;
+if (dialog.id === 'fileDialog') {
+prepared = null;
+get('fileText').value = '';
+}
+const origin = origins.get(dialog.id);
+const active = document.activeElement;
+if (origin?.isConnected && !origin.disabled && !document.querySelector('dialog[open]') &&
+(active === document.body || dialog.contains(active))) origin.focus();
+});
+}
+for (const button of document.querySelectorAll('[data-close]')) {
+button.addEventListener('click', () => button.closest('dialog').close());
+}
+get('help').addEventListener('click', event => show('guideDialog', event.currentTarget));
+
+function loadSpecimen(item) {
+state = item.next;
+baseline = serializeSession(state);
+showControls(true);
+item.notify(item.message);
+}
+function offer(next, origin, notify, message) {
+const item = {next, origin, notify, message};
+if (serializeSession(state) === baseline && !drafted()) {
+loadSpecimen(item);
+return;
+}
+pending = item;
+show('confirmDialog', origin);
+}
+function keepSpecimen() {
+const item = pending;
+pending = null;
+item?.notify('Current specimen kept.');
+}
+get('confirmDialog').addEventListener('cancel', keepSpecimen);
+get('keep').addEventListener('click', () => {
+keepSpecimen();
+get('confirmDialog').close();
+});
+get('replace').addEventListener('click', () => {
+const item = pending;
+pending = null;
+get('confirmDialog').close();
+if (item) loadSpecimen(item);
+});
+get('presets').addEventListener('click', event => {
+const button = event.target.closest('[data-preset]');
+if (button && !reading) offer(makePreset(button.dataset.preset), button, say,
+PRESETS[button.dataset.preset].title + ' loaded.');
+});
+
+get('open').addEventListener('click', () => {
+if (reading) return;
+fileStatus('');
+get('file').value = '';
+try { get('file').click(); } catch { fileStatus('The file picker could not open.'); }
+});
+get('file').addEventListener('cancel', () => fileStatus('Open canceled. Your specimen is unchanged.'));
+function localText(file) {
+if (typeof file.text === 'function') return file.text();
+return new Promise((resolve, reject) => {
+const reader = new FileReader();
+reader.onload = () => resolve(reader.result);
+reader.onerror = reader.onabort = () => reject(new Error('The file could not be read.'));
+reader.readAsText(file);
+});
+}
+get('file').addEventListener('change', async () => {
+const file = get('file').files?.[0];
+if (!file || reading) return;
+reading = true;
+get('open').disabled = true;
+draftStatus();
+try {
+if (file.size > MAX_FILE_BYTES) throw new Error('Choose a Fern Grammar JSON file of 16 KB or less.');
+const next = readSession(await localText(file));
+if (document.querySelector('dialog[open]')) throw new Error('Close the current dialog and try again.');
+offer(next, get('open'), fileStatus, 'Specimen opened. Rule, angle, generation and ink were restored.');
+} catch (error) {
+fileStatus(error.message + ' Your specimen is unchanged.');
+} finally {
+get('file').value = '';
+get('open').disabled = false;
+reading = false;
+get('apply').disabled = !drafted();
+if (!document.querySelector('dialog[open]')) get('open').focus();
+}
+});
+
+function download() {
+if (!prepared) return;
+const link = document.createElement('a');
+let url;
+try {
+try { if (prepared.blob) url = URL.createObjectURL(prepared.blob); } catch {}
+link.href = url || 'data:' + prepared.type + ';charset=utf-8,' + encodeURIComponent(prepared.text);
+link.download = prepared.name;
+document.body.append(link);
+link.click();
+get('fileInfo').textContent = 'Download requested: ' + prepared.name + '.';
+} catch {
+get('fileInfo').textContent = 'Download unavailable. Copy the complete file text below.';
+} finally {
+link.remove();
+if (url) setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+}
+function prepare(text, type, name, title, origin) {
+prepared = {text, type, name, blob: null, file: null};
+try {
+prepared.blob = new Blob([text], {type});
+const file = new File([prepared.blob], name, {type});
+if (navigator.share && navigator.canShare?.({files: [file]})) prepared.file = file;
+} catch {}
+get('fileTitle').textContent = title;
+get('fileText').value = text;
+get('share').hidden = !prepared.file;
+download();
+show('fileDialog', origin);
+}
+get('save').addEventListener('click', event => {
+if (reading || !applyDraft()) return;
+prepare(serializeSession(state), 'application/json', 'fern-grammar.json', 'Save your grammar', event.currentTarget);
+});
+get('export').addEventListener('click', event => {
+if (reading || !applyDraft()) return;
+draw();
+prepare(renderedSvg, 'image/svg+xml', 'fern-grammar.svg', 'Save your drawing', event.currentTarget);
+});
+get('again').addEventListener('click', download);
+get('selectText').addEventListener('click', () => {
+get('fileText').focus();
+get('fileText').select();
+});
+get('share').addEventListener('click', async () => {
+const item = prepared;
+if (!item?.file) return;
+try {
+await navigator.share({files: [item.file]});
+if (item === prepared) get('fileInfo').textContent = 'Share sheet completed.';
+} catch (error) {
+if (item === prepared) get('fileInfo').textContent = error.name === 'AbortError' ?
+'Sharing canceled.' : 'Try Download again or copy the complete file text.';
+}
+});
+
+
+})();
+</script>
+</body>
+</html>

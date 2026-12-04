@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Daily Build 2026-12-03 — SpectralOptix — 2D Spectral Ray-Tracing & Caustics Studio</title>
+<style>
+  :root {
+    --bg: #07090f; --panel: #0e131f; --card: #161e30; --border: #273450;
+    --text: #f8fafc; --sub: #94a3b8; --accent: #38bdf8; --accent2: #10b981;
+    --warn: #f59e0b; --danger: #f43f5e; --shadow: rgba(0,0,0,0.65);
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9; --panel: #ffffff; --card: #f8fafc; --border: #cbd5e1;
+    --text: #0f172a; --sub: #64748b; --accent: #0284c7; --accent2: #059669;
+    --warn: #d97706; --danger: #e11d48; --shadow: rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+  header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .brand { font-weight: 700; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, label.btn, select { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 11px; border-radius: 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; user-select: none; outline: none; transition: 0.15s; }
+  button:hover, label.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #041018; border-color: var(--accent); font-weight: 700; }
+  input[type="file"] { display: none; }
+  .metrics { background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; }
+  .mcard { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
+  .mtitle { color: var(--sub); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .mval { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
+  main { flex: 1; padding: 16px; max-width: 1400px; width: 100%; margin: 0 auto; display: grid; grid-template-columns: 310px 1fr; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; box-shadow: 0 4px 10px var(--shadow); display: flex; flex-direction: column; gap: 11px; }
+  .stitle { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sub); }
+  .fg { display: flex; flex-direction: column; gap: 4px; }
+  .fg label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--sub); }
+  .fg input[type="range"], .fg select { width: 100%; accent-color: var(--accent); }
+  .btn-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .vis-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px; height: 490px; }
+  .vbox { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; min-height: 220px; }
+  .vhead { display: flex; justify-content: space-between; align-items: center; font-size: 0.73rem; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: 0.05em; }
+  canvas { width: 100%; flex: 1; display: block; border-radius: 5px; touch-action: none; }
+  #benchCanvas { cursor: grab; }
+  #benchCanvas:active { cursor: grabbing; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 99; padding: 16px; }
+  .modal-bg.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 450px; width: 100%; padding: 20px; box-shadow: 0 20px 30px var(--shadow); }
+  .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; font-size: 0.78rem; }
+  .srow { display: flex; justify-content: space-between; background: var(--card); border: 1px solid var(--border); padding: 6px 10px; border-radius: 5px; }
+  kbd { background: var(--panel); border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; font-weight: 600; }
+  @media (max-width: 920px) {
+    main { grid-template-columns: 1fr; padding: 10px; }
+    .vis-grid { grid-template-columns: 1fr; height: auto; }
+    .vbox { height: 295px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>SpectralOptix — 2D Spectral Ray-Tracing & Caustics Studio</div>
+  <div class="actions">
+    <button id="specBtn" class="primary">🌈 White D65</button>
+    <button id="resetBtn">↺ Reset</button>
+    <button id="saveBtn">💾 Save JSON</button>
+    <label class="btn" for="openInput">📂 Open JSON</label>
+    <input type="file" id="openInput" accept=".json">
+    <button id="themeBtn">🌓 Theme</button>
+    <button id="helpBtn">❓ Help</button>
+  </div>
+</header>
+
+<div class="metrics">
+  <div class="mcard"><div class="mtitle">Traced Rays</div><div class="mval" id="mRays" style="color:var(--accent);">1,170</div></div>
+  <div class="mcard"><div class="mtitle">Peak Irradiance</div><div class="mval" id="mPeak" style="color:var(--accent2);">0.0 W/m²</div></div>
+  <div class="mcard"><div class="mtitle">Chromatic Spread</div><div class="mval" id="mSpread" style="color:var(--warn);">0.0 mm</div></div>
+  <div class="mcard"><div class="mtitle">Selected Optic</div><div class="mval" id="mSel">Flint Prism #1</div></div>
+</div>
+
+<main>
+  <section class="panel">
+    <div class="stitle">Optical Bench &amp; Dispersion</div>
+    <div class="fg">
+      <label>Bench Preset</label>
+      <select id="cfgPreset">
+        <option value="spectrometer">Prism Spectrometer &amp; Caustic</option>
+        <option value="achromat">Double-Prism Rainbow Recombiner</option>
+        <option value="caustic">Cardioid Mirror &amp; TIR Light Pipe</option>
+        <option value="doublet">Biconcave + Biconvex Telephoto</option>
+      </select>
+    </div>
+    <div class="fg"><label>Primary Beam Density: <span id="vRays">64</span> rays</label><input id="inRays" type="range" min="20" max="110" step="2" value="64"></div>
+    <div class="fg"><label>Cauchy Dispersion (B): <span id="vDisp">0.045</span> μm²</label><input id="inDisp" type="range" min="0.000" max="0.095" step="0.003" value="0.045"></div>
+    <div class="stitle" style="margin-top:4px;">Selected Element</div>
+    <div class="fg"><label>Angle: <span id="vAng">0</span>°</label><input id="inAng" type="range" min="-180" max="180" step="1" value="0"></div>
+    <div class="fg"><label>Refractive Index (n_d): <span id="vIor">1.72</span></label><input id="inIor" type="range" min="1.30" max="2.45" step="0.01" value="1.72"></div>
+    <div class="fg"><label>Aperture / Radius: <span id="vSize">82</span> px</label><input id="inSize" type="range" min="35" max="135" step="1" value="82"></div>
+    <div class="stitle" style="margin-top:4px;">Add / Remove Optics</div>
+    <div class="btn-row">
+      <button data-add="prism">+ Prism</button>
+      <button data-add="convex">+ Convex</button>
+      <button data-add="concave">+ Concave</button>
+      <button data-add="mirror">+ Mirror</button>
+      <button data-add="source">+ Beam</button>
+      <button id="delBtn" style="color:var(--danger);">✕ Delete</button>
+    </div>
+    <p style="font-size:0.74rem; color:var(--sub); line-height:1.45;">
+      <strong>Drag</strong> any lens, prism, mirror, beam, or sensor to move; drag its <strong>outer ring</strong> to rotate and inspect live Fresnel reflections, TIR, and spectral caustics.
+    </p>
+  </section>
+
+  <section class="panel">
+    <div class="vis-grid">
+      <div class="vbox">
+        <div class="vhead"><span>2D Spectral Optical Bench</span><span id="modeTag">BROADBAND 400–700nm</span></div>
+        <canvas id="benchCanvas"></canvas>
+      </div>
+      <div class="vbox">
+        <div class="vhead"><span>Sensor Bar Irradiance Profile</span><span id="fwhmTag">FWHM: --</span></div>
+        <canvas id="specCanvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="helpModal">
+  <div class="modal">
+    <h3>SpectralOptix Ray-Tracing Shortcuts</h3>
+    <p style="font-size:0.84rem; color:var(--sub); line-height:1.45;">Traces multi-wavelength rays through exact circular-arc lenses, curved mirrors, and dispersive prisms via Snell's Law, Cauchy dispersion n(λ), and Fresnel reflectance.</p>
+    <div class="sgrid">
+      <div class="srow"><span>White / Laser Mode</span> <kbd>Space</kbd></div>
+      <div class="srow"><span>Add Dispersive Prism</span> <kbd>N</kbd></div>
+      <div class="srow"><span>Rotate -5° / +5°</span> <kbd>Q</kbd> / <kbd>E</kbd></div>
+      <div class="srow"><span>Prev / Next Optic</span> <kbd>[</kbd> / <kbd>]</kbd></div>
+      <div class="srow"><span>Delete Selected</span> <kbd>Del</kbd></div>
+      <div class="srow"><span>Reset Preset</span> <kbd>R</kbd></div>
+      <div class="srow"><span>Save JSON</span> <kbd>S</kbd></div>
+      <div class="srow"><span>Open JSON</span> <kbd>O</kbd></div>
+      <div class="srow"><span>Toggle Theme</span> <kbd>T</kbd></div>
+      <div class="srow"><span>Close Help</span> <kbd>Esc</kbd></div>
+    </div>
+    <button id="closeHelp" class="primary" style="width:100%; justify-content:center;">Got it</button>
+  </div>
+</div>
+
+<script>
+const W = 820, H = 500, BINS = 64;
+let cfg = { preset: 'spectrometer', rays: 64, disp: 0.045, spectrum: 'white' };
+let elements = [], selId = null, nextId = 1, tracedCount = 0;
+let sensorR = new Float32Array(BINS), sensorG = new Float32Array(BINS), sensorB = new Float32Array(BINS);
+
+const WAVELENGTHS = Array.from({ length: 13 }, (_, i) => {
+  const nm = 410 + (i / 12) * 280, t = i / 12;
+  return { nm, um: nm / 1000, r: Math.max(0, Math.min(1, 1.5 - Math.abs(t - 0.82) * 3.4)) + Math.max(0, 0.35 - t * 2.2), g: Math.max(0, Math.min(1, 1.35 - Math.abs(t - 0.48) * 3.1)), b: Math.max(0, Math.min(1, 1.45 - Math.abs(t - 0.14) * 3.1)) };
+});
+
+function loadPreset(name) {
+  cfg.preset = name; nextId = 1;
+  const mk = (type, label, x, y, ang, size, ior = 1.62) => ({ id: nextId++, type, label, x, y, ang, size, ior });
+  if (name === 'spectrometer') {
+    cfg.disp = 0.045;
+    elements = [
+      mk('source', 'White Beam #1', 85, 165, 6, 44, 1.0), mk('prism', 'Flint Prism #1', 265, 185, 4, 82, 1.72),
+      mk('convex', 'Focusing Lens #1', 515, 225, -12, 86, 1.56), mk('source', 'Caustic Beam #2', 110, 388, 0, 52, 1.0),
+      mk('mirror', 'Concave Mirror #1', 560, 385, 180, 92, 1.0), mk('sensor', 'Spectrometer Bar', 735, 255, 78, 125, 1.0)
+    ];
+  } else if (name === 'achromat') {
+    cfg.disp = 0.048;
+    elements = [
+      mk('source', 'Collimated Beam', 75, 240, 0, 42, 1.0), mk('prism', 'Disperser Prism', 245, 240, 0, 82, 1.70),
+      mk('prism', 'Recombiner Prism', 455, 265, 180, 82, 1.70), mk('sensor', 'Output Sensor', 720, 275, 90, 120, 1.0)
+    ];
+  } else if (name === 'caustic') {
+    cfg.disp = 0.032;
+    elements = [
+      mk('source', 'Wide Wavefront', 85, 155, 0, 84, 1.0), mk('mirror', 'Cardioid Reflector', 660, 165, 180, 118, 1.0),
+      mk('source', 'Waveguide Laser', 95, 345, 26, 20, 1.0), mk('prism', 'TIR Slab #1', 290, 385, 30, 95, 1.85),
+      mk('prism', 'TIR Slab #2', 495, 365, -150, 95, 1.85), mk('sensor', 'Caustic Probe', 485, 165, 90, 105, 1.0)
+    ];
+  } else if (name === 'doublet') {
+    cfg.disp = 0.036;
+    elements = [
+      mk('source', 'Wide Beam', 75, 250, 0, 74, 1.0), mk('concave', 'Diverging Lens', 245, 250, 0, 84, 1.54),
+      mk('convex', 'Objective Lens', 425, 250, 0, 108, 1.64), mk('sensor', 'Focal Plane Sensor', 685, 250, 90, 110, 1.0)
+    ];
+  }
+  selId = elements[1]?.id || elements[0].id; syncUI();
+}
+
+function hitSegment(ox, oy, dx, dy, ax, ay, bx, by) {
+  const vx = bx - ax, vy = by - ay, denom = dx * vy - dy * vx;
+  if (Math.abs(denom) < 1e-9) return null;
+  const qx = ax - ox, qy = ay - oy, t = (qx * vy - qy * vx) / denom, u = (qx * dy - qy * dx) / denom;
+  if (t > 0.35 && u >= 0 && u <= 1) { const len = Math.hypot(vx, vy); return { t, u, nx: -vy / len, ny: vx / len }; }
+  return null;
+}
+
+function hitArc(ox, oy, dx, dy, cx, cy, R, ax, ay, dirX, dirY) {
+  const fx = ox - cx, fy = oy - cy, b = fx * dx + fy * dy, disc = b * b - (fx * fx + fy * fy - R * R);
+  if (disc < 0) return null;
+  const s = Math.sqrt(disc);
+  for (const t of [-b - s, -b + s]) {
+    if (t <= 0.35) continue;
+    const hx = ox + dx * t, hy = oy + dy * t;
+    if ((hx - ax) * dirX + (hy - ay) * dirY >= -1e-4) return { t, nx: (hx - cx) / R, ny: (hy - cy) / R };
+  }
+  return null;
+}
+
+function buildScenePrimitives() {
+  const prims = [];
+  for (const el of elements) {
+    const rad = (el.ang * Math.PI) / 180, ca = Math.cos(rad), sa = Math.sin(rad);
+    const toW = (lx, ly) => [el.x + lx * ca - ly * sa, el.y + lx * sa + ly * ca];
+    if (el.type === 'prism') {
+      const r = el.size * 0.65, pts = [0, 1, 2].map(k => toW(r * Math.cos((k * 2 * Math.PI) / 3), r * Math.sin((k * 2 * Math.PI) / 3)));
+      for (let i = 0; i < 3; i++) prims.push({ kind: 'seg', mat: 'glass', el, ax: pts[i][0], ay: pts[i][1], bx: pts[(i + 1) % 3][0], by: pts[(i + 1) % 3][1] });
+    } else if (el.type === 'convex') {
+      const h = el.size * 0.52, R = el.size * 1.15, d = Math.sqrt(R * R - h * h), [c1x, c1y] = toW(-d, 0), [c2x, c2y] = toW(d, 0), [ax, ay] = toW(0, 0);
+      prims.push({ kind: 'arc', mat: 'glass', el, cx: c1x, cy: c1y, R, ax, ay, dirX: ca, dirY: sa }, { kind: 'arc', mat: 'glass', el, cx: c2x, cy: c2y, R, ax, ay, dirX: -ca, dirY: -sa });
+    } else if (el.type === 'concave') {
+      const h = el.size * 0.52, R = el.size * 1.25, halfT = R - Math.sqrt(R * R - h * h) + 7;
+      const [c1x, c1y] = toW(-(R + 7), 0), [c2x, c2y] = toW(R + 7, 0), [a1x, a1y] = toW(-7, 0), [a2x, a2y] = toW(7, 0);
+      const [t1x, t1y] = toW(-halfT, -h), [t2x, t2y] = toW(halfT, -h), [b1x, b1y] = toW(halfT, h), [b2x, b2y] = toW(-halfT, h);
+      prims.push({ kind: 'arc', mat: 'glass', el, cx: c1x, cy: c1y, R, ax: a1x, ay: a1y, dirX: ca, dirY: sa }, { kind: 'arc', mat: 'glass', el, cx: c2x, cy: c2y, R, ax: a2x, ay: a2y, dirX: -ca, dirY: -sa });
+      prims.push({ kind: 'seg', mat: 'glass', el, ax: t1x, ay: t1y, bx: t2x, by: t2y }, { kind: 'seg', mat: 'glass', el, ax: b1x, ay: b1y, bx: b2x, by: b2y });
+    } else if (el.type === 'mirror') {
+      const h = el.size * 0.55, R = el.size * 1.05, d = Math.sqrt(R * R - h * h), [cx, cy] = toW(-d, 0), [ax, ay] = toW(0, 0);
+      prims.push({ kind: 'arc', mat: 'mirror', el, cx, cy, R, ax, ay, dirX: ca, dirY: sa });
+    } else if (el.type === 'sensor') {
+      const [ax, ay] = toW(-el.size * 0.5, 0), [bx, by] = toW(el.size * 0.5, 0);
+      prims.push({ kind: 'seg', mat: 'sensor', el, ax, ay, bx, by });
+    }
+  }
+  return prims;
+}
+
+function traceAndRender() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark', cs = getComputedStyle(document.documentElement);
+  const accent = cs.getPropertyValue('--accent').trim(), accent2 = cs.getPropertyValue('--accent2').trim();
+  const warn = cs.getPropertyValue('--warn').trim(), border = cs.getPropertyValue('--border').trim();
+
+  const bCanvas = document.getElementById('benchCanvas'), bCtx = bCanvas.getContext('2d');
+  if (bCanvas.width !== W || bCanvas.height !== H) { bCanvas.width = W; bCanvas.height = H; }
+  bCtx.clearRect(0, 0, W, H);
+  bCtx.strokeStyle = isDark ? 'rgba(56,189,248,0.06)' : 'rgba(2,132,199,0.08)'; bCtx.lineWidth = 1;
+  for (let x = 40; x < W; x += 40) { bCtx.beginPath(); bCtx.moveTo(x, 0); bCtx.lineTo(x, H); bCtx.stroke(); }
+  for (let y = 40; y < H; y += 40) { bCtx.beginPath(); bCtx.moveTo(0, y); bCtx.lineTo(W, y); bCtx.stroke(); }
+
+  const prims = buildScenePrimitives();
+  sensorR.fill(0); sensorG.fill(0); sensorB.fill(0); tracedCount = 0;
+  const activeWls = cfg.spectrum === 'white' ? WAVELENGTHS : [WAVELENGTHS[5]];
+  const sources = elements.filter(e => e.type === 'source'), perSource = Math.max(8, Math.round(cfg.rays / Math.max(1, sources.length)));
+  const alphaScale = cfg.spectrum === 'white' ? Math.min(0.45, 7.5 / perSource) : Math.min(0.85, 22 / perSource);
+
+  bCtx.globalCompositeOperation = isDark ? 'lighter' : 'multiply'; bCtx.lineWidth = 1.35;
+  const queue = [];
+  for (const src of sources) {
+    const rad = (src.ang * Math.PI) / 180, dx = Math.cos(rad), dy = Math.sin(rad), px = -dy, py = dx;
+    for (let i = 0; i < perSource; i++) {
+      const frac = perSource === 1 ? 0 : (i / (perSource - 1)) - 0.5;
+      for (const wl of activeWls) queue.push({ ox: src.x + px * frac * src.size, oy: src.y + py * frac * src.size, dx, dy, wl, energy: 1.0, depth: 0 });
+    }
+  }
+
+  while (queue.length > 0) {
+    const ray = queue.pop(); tracedCount++;
+    let bestT = 1400, bestHit = null, bestPrim = null;
+    for (const p of prims) {
+      const h = p.kind === 'seg' ? hitSegment(ray.ox, ray.oy, ray.dx, ray.dy, p.ax, p.ay, p.bx, p.by) : hitArc(ray.ox, ray.oy, ray.dx, ray.dy, p.cx, p.cy, p.R, p.ax, p.ay, p.dirX, p.dirY);
+      if (h && h.t < bestT) { bestT = h.t; bestHit = h; bestPrim = p; }
+    }
+    const ex = ray.ox + ray.dx * bestT, ey = ray.oy + ray.dy * bestT, a = Math.min(0.95, ray.energy * alphaScale);
+    bCtx.strokeStyle = isDark
+      ? `rgba(${Math.round(ray.wl.r * 255)},${Math.round(ray.wl.g * 255)},${Math.round(ray.wl.b * 255)},${a})`
+      : `rgba(${Math.round(255 - (1 - ray.wl.r) * 210)},${Math.round(255 - (1 - ray.wl.g) * 210)},${Math.round(255 - (1 - ray.wl.b) * 210)},${Math.min(0.85, a * 1.4)})`;
+    bCtx.beginPath(); bCtx.moveTo(ray.ox, ray.oy); bCtx.lineTo(ex, ey); bCtx.stroke();
+
+    if (!bestHit || ray.depth >= 6 || ray.energy < 0.04) continue;
+    if (bestPrim.mat === 'sensor') {
+      const bin = Math.min(BINS - 1, Math.max(0, Math.floor(bestHit.u * BINS))), wScale = cfg.spectrum === 'white' ? 1.0 : 6.5;
+      sensorR[bin] += ray.energy * ray.wl.r * wScale; sensorG[bin] += ray.energy * ray.wl.g * wScale; sensorB[bin] += ray.energy * ray.wl.b * wScale;
+      continue;
+    }
+
+    let nx = bestHit.nx, ny = bestHit.ny, cosI = -(ray.dx * nx + ray.dy * ny);
+    if (bestPrim.mat === 'mirror') {
+      if (cosI < 0) { nx = -nx; ny = -ny; cosI = -cosI; }
+      queue.push({ ox: ex + nx * 0.4, oy: ey + ny * 0.4, dx: ray.dx + 2 * cosI * nx, dy: ray.dy + 2 * cosI * ny, wl: ray.wl, energy: ray.energy * 0.96, depth: ray.depth + 1 });
+      continue;
+    }
+
+    const nGlass = bestPrim.el.ior + cfg.disp * (1 / (ray.wl.um * ray.wl.um) - 1 / (0.5876 * 0.5876));
+    let n1 = 1.0, n2 = nGlass;
+    if (cosI < 0) { nx = -nx; ny = -ny; cosI = -cosI; n1 = nGlass; n2 = 1.0; }
+    const eta = n1 / n2, sin2T = eta * eta * (1 - cosI * cosI), rx = ray.dx + 2 * cosI * nx, ry = ray.dy + 2 * cosI * ny;
+    if (sin2T >= 1.0) {
+      queue.push({ ox: ex + nx * 0.4, oy: ey + ny * 0.4, dx: rx, dy: ry, wl: ray.wl, energy: ray.energy * 0.98, depth: ray.depth + 1 });
+    } else {
+      const cosT = Math.sqrt(1 - sin2T), rs = (n1 * cosI - n2 * cosT) / (n1 * cosI + n2 * cosT), rp = (n2 * cosI - n1 * cosT) / (n2 * cosI + n1 * cosT);
+      const R = 0.5 * (rs * rs + rp * rp), tx = eta * ray.dx + (eta * cosI - cosT) * nx, ty = eta * ray.dy + (eta * cosI - cosT) * ny;
+      queue.push({ ox: ex - nx * 0.4, oy: ey - ny * 0.4, dx: tx, dy: ty, wl: ray.wl, energy: ray.energy * (1 - R), depth: ray.depth + 1 });
+      if (ray.energy * R > 0.045) queue.push({ ox: ex + nx * 0.4, oy: ey + ny * 0.4, dx: rx, dy: ry, wl: ray.wl, energy: ray.energy * R, depth: ray.depth + 1 });
+    }
+  }
+  bCtx.globalCompositeOperation = 'source-over';
+
+  for (const el of elements) {
+    const isSel = el.id === selId;
+    bCtx.save(); bCtx.translate(el.x, el.y); bCtx.rotate((el.ang * Math.PI) / 180);
+    bCtx.lineWidth = isSel ? 2.4 : 1.5;
+    bCtx.strokeStyle = isSel ? accent : (isDark ? 'rgba(226,232,240,0.75)' : 'rgba(15,23,42,0.75)');
+    bCtx.fillStyle = isDark ? 'rgba(56,189,248,0.12)' : 'rgba(2,132,199,0.12)';
+    if (el.type === 'prism') {
+      const r = el.size * 0.65; bCtx.beginPath();
+      for (let k = 0; k < 3; k++) { const px = r * Math.cos((k * 2 * Math.PI) / 3), py = r * Math.sin((k * 2 * Math.PI) / 3); k ? bCtx.lineTo(px, py) : bCtx.moveTo(px, py); }
+      bCtx.closePath(); bCtx.fill(); bCtx.stroke();
+    } else if (el.type === 'convex') {
+      const h = el.size * 0.52, R = el.size * 1.15, d = Math.sqrt(R * R - h * h), th = Math.asin(h / R);
+      bCtx.beginPath(); bCtx.arc(-d, 0, R, -th, th); bCtx.arc(d, 0, R, Math.PI - th, Math.PI + th); bCtx.closePath(); bCtx.fill(); bCtx.stroke();
+    } else if (el.type === 'concave') {
+      const h = el.size * 0.52, R = el.size * 1.25, halfT = R - Math.sqrt(R * R - h * h) + 7, th = Math.asin(h / R);
+      bCtx.beginPath(); bCtx.arc(-(R + 7), 0, R, -th, th); bCtx.lineTo(halfT, h); bCtx.arc(R + 7, 0, R, Math.PI - th, Math.PI + th); bCtx.lineTo(-halfT, -h); bCtx.closePath(); bCtx.fill(); bCtx.stroke();
+    } else if (el.type === 'mirror') {
+      const h = el.size * 0.55, R = el.size * 1.05, d = Math.sqrt(R * R - h * h), th = Math.asin(h / R);
+      bCtx.strokeStyle = isSel ? warn : accent2; bCtx.lineWidth = 3.2; bCtx.beginPath(); bCtx.arc(-d, 0, R, -th, th); bCtx.stroke();
+    } else if (el.type === 'source') {
+      bCtx.fillStyle = isDark ? '#1e293b' : '#e2e8f0'; bCtx.fillRect(-14, -el.size * 0.54, 18, el.size * 1.08); bCtx.strokeRect(-14, -el.size * 0.54, 18, el.size * 1.08);
+    } else if (el.type === 'sensor') {
+      bCtx.strokeStyle = isSel ? warn : accent2; bCtx.lineWidth = 4; bCtx.beginPath(); bCtx.moveTo(-el.size * 0.5, 0); bCtx.lineTo(el.size * 0.5, 0); bCtx.stroke();
+    }
+    if (isSel) {
+      const hr = el.size * 0.65 + 16;
+      bCtx.strokeStyle = 'rgba(56,189,248,0.35)'; bCtx.lineWidth = 1; bCtx.setLineDash([4, 4]);
+      bCtx.beginPath(); bCtx.arc(0, 0, hr, 0, Math.PI * 2); bCtx.stroke(); bCtx.setLineDash([]);
+      bCtx.fillStyle = accent; bCtx.beginPath(); bCtx.arc(hr, 0, 5.5, 0, Math.PI * 2); bCtx.fill();
+    }
+    bCtx.restore();
+  }
+
+  const sCanvas = document.getElementById('specCanvas'), sCtx = sCanvas.getContext('2d');
+  const sw = sCanvas.parentElement.clientWidth, sh = sCanvas.parentElement.clientHeight - 24;
+  if (sCanvas.width !== sw || sCanvas.height !== sh) { sCanvas.width = sw; sCanvas.height = sh; }
+  sCtx.clearRect(0, 0, sw, sh); sCtx.strokeStyle = border; sCtx.lineWidth = 1;
+  for (let g = 1; g < 4; g++) { const gy = (sh / 4) * g; sCtx.beginPath(); sCtx.moveTo(0, gy); sCtx.lineTo(sw, gy); sCtx.stroke(); }
+
+  let peak = 0.01, firstHit = -1, lastHit = -1, overHalf = 0;
+  const tot = new Float32Array(BINS);
+  for (let i = 0; i < BINS; i++) { tot[i] = sensorR[i] + sensorG[i] + sensorB[i]; if (tot[i] > peak) peak = tot[i]; }
+  for (let i = 0; i < BINS; i++) { if (tot[i] > peak * 0.08) { if (firstHit < 0) firstHit = i; lastHit = i; } if (tot[i] >= peak * 0.5) overHalf++; }
+
+  for (const [arr, col] of [[sensorR, '#f43f5e'], [sensorG, '#10b981'], [sensorB, '#38bdf8']]) {
+    sCtx.strokeStyle = col; sCtx.fillStyle = col; sCtx.lineWidth = 2; sCtx.beginPath();
+    for (let i = 0; i < BINS; i++) {
+      const px = 10 + (i / (BINS - 1)) * (sw - 20), py = sh - 14 - (arr[i] / peak) * (sh - 28);
+      i ? sCtx.lineTo(px, py) : sCtx.moveTo(px, py);
+    }
+    sCtx.stroke(); sCtx.lineTo(sw - 10, sh - 14); sCtx.lineTo(10, sh - 14); sCtx.closePath();
+    sCtx.globalAlpha = 0.14; sCtx.fill(); sCtx.globalAlpha = 1.0;
+  }
+
+  const sensor = elements.find(e => e.type === 'sensor'), sensorMm = sensor ? (sensor.size * 0.25) : 30;
+  document.getElementById('mRays').innerText = tracedCount.toLocaleString();
+  document.getElementById('mPeak').innerText = `${(peak * 4.2).toFixed(1)} W/m²`;
+  document.getElementById('mSpread').innerText = `${(firstHit >= 0 ? ((lastHit - firstHit) / BINS) * sensorMm : 0).toFixed(1)} mm`;
+  document.getElementById('fwhmTag').innerText = `FWHM: ${((overHalf / BINS) * sensorMm).toFixed(1)} mm`;
+  document.getElementById('modeTag').innerText = cfg.spectrum === 'white' ? 'BROADBAND 400–700nm' : '532nm MONO LASER';
+}
+
+const bCanvas = document.getElementById('benchCanvas');
+let dragMode = null, dragOffX = 0, dragOffY = 0;
+const canvasXY = e => { const r = bCanvas.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H]; };
+
+bCanvas.addEventListener('pointerdown', e => {
+  const [mx, my] = canvasXY(e), cur = elements.find(el => el.id === selId);
+  if (cur) {
+    const rad = (cur.ang * Math.PI) / 180, hr = cur.size * 0.65 + 16;
+    if (Math.hypot(mx - (cur.x + Math.cos(rad) * hr), my - (cur.y + Math.sin(rad) * hr)) < 18) { dragMode = 'rotate'; return; }
+  }
+  let best = null, bestD = 54;
+  for (const el of elements) { const d = Math.hypot(mx - el.x, my - el.y); if (d < bestD) { bestD = d; best = el; } }
+  if (best) { selId = best.id; dragMode = 'move'; dragOffX = mx - best.x; dragOffY = my - best.y; syncUI(); traceAndRender(); }
+});
+window.addEventListener('pointermove', e => {
+  if (!dragMode) return;
+  const cur = elements.find(el => el.id === selId); if (!cur) return;
+  const [mx, my] = canvasXY(e);
+  if (dragMode === 'rotate') cur.ang = Math.round((Math.atan2(my - cur.y, mx - cur.x) * 180) / Math.PI);
+  else { cur.x = Math.max(20, Math.min(W - 20, mx - dragOffX)); cur.y = Math.max(20, Math.min(H - 20, my - dragOffY)); }
+  syncUI(); traceAndRender();
+});
+window.addEventListener('pointerup', () => { dragMode = null; });
+
+function syncUI() {
+  document.getElementById('cfgPreset').value = cfg.preset;
+  document.getElementById('inRays').value = cfg.rays; document.getElementById('vRays').innerText = cfg.rays;
+  document.getElementById('inDisp').value = cfg.disp; document.getElementById('vDisp').innerText = cfg.disp.toFixed(3);
+  document.getElementById('specBtn').innerText = cfg.spectrum === 'white' ? '🌈 White D65' : '🟢 532nm Laser';
+  const cur = elements.find(el => el.id === selId) || elements[0];
+  if (cur) {
+    document.getElementById('mSel').innerText = cur.label;
+    document.getElementById('inAng').value = cur.ang; document.getElementById('vAng').innerText = cur.ang;
+    document.getElementById('inIor').value = cur.ior; document.getElementById('vIor').innerText = cur.ior.toFixed(2);
+    document.getElementById('inSize').value = cur.size; document.getElementById('vSize').innerText = cur.size;
+  }
+}
+
+function addElement(type) {
+  const names = { prism: 'Prism', convex: 'Convex Lens', concave: 'Concave Lens', mirror: 'Mirror', source: 'Beam Source' };
+  const el = { id: nextId++, type, label: `${names[type]} #${nextId - 1}`, x: W * 0.5, y: H * 0.5, ang: 0, size: 76, ior: 1.62 };
+  elements.push(el); selId = el.id; syncUI(); traceAndRender();
+}
+
+document.getElementById('cfgPreset').addEventListener('change', e => { loadPreset(e.target.value); traceAndRender(); });
+document.getElementById('inRays').addEventListener('input', e => { cfg.rays = parseInt(e.target.value, 10); syncUI(); traceAndRender(); });
+document.getElementById('inDisp').addEventListener('input', e => { cfg.disp = parseFloat(e.target.value); syncUI(); traceAndRender(); });
+document.getElementById('inAng').addEventListener('input', e => { const c = elements.find(x => x.id === selId); if (c) { c.ang = parseInt(e.target.value, 10); syncUI(); traceAndRender(); } });
+document.getElementById('inIor').addEventListener('input', e => { const c = elements.find(x => x.id === selId); if (c) { c.ior = parseFloat(e.target.value); syncUI(); traceAndRender(); } });
+document.getElementById('inSize').addEventListener('input', e => { const c = elements.find(x => x.id === selId); if (c) { c.size = parseInt(e.target.value, 10); syncUI(); traceAndRender(); } });
+document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => addElement(b.dataset.add)));
+document.getElementById('delBtn').addEventListener('click', () => { if (elements.length > 1) { elements = elements.filter(x => x.id !== selId); selId = elements[0].id; syncUI(); traceAndRender(); } });
+document.getElementById('specBtn').addEventListener('click', () => { cfg.spectrum = cfg.spectrum === 'white' ? 'laser' : 'white'; syncUI(); traceAndRender(); });
+document.getElementById('resetBtn').addEventListener('click', () => { loadPreset(cfg.preset); traceAndRender(); });
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify({ cfg, elements }, null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = `spectraloptix-${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+document.getElementById('saveBtn').addEventListener('click', exportJSON);
+document.getElementById('openInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (d.cfg && Array.isArray(d.elements) && d.elements.length > 0) {
+        cfg = { ...cfg, ...d.cfg }; elements = d.elements; nextId = Math.max(...elements.map(x => x.id)) + 1; selId = elements[0].id; syncUI(); traceAndRender();
+      }
+    } catch { alert('Invalid SpectralOptix JSON file.'); }
+  };
+  rd.readAsText(f);
+});
+
+const helpModal = document.getElementById('helpModal');
+document.getElementById('helpBtn').addEventListener('click', () => helpModal.classList.add('open'));
+document.getElementById('closeHelp').addEventListener('click', () => helpModal.classList.remove('open'));
+document.getElementById('themeBtn').addEventListener('click', () => { document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); traceAndRender(); });
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase(), cur = elements.find(x => x.id === selId);
+  if (e.code === 'Space') { e.preventDefault(); document.getElementById('specBtn').click(); }
+  else if (k === 'n') { e.preventDefault(); addElement('prism'); }
+  else if (k === 'q' && cur) { e.preventDefault(); cur.ang = ((cur.ang - 5 + 540) % 360) - 180; syncUI(); traceAndRender(); }
+  else if (k === 'e' && cur) { e.preventDefault(); cur.ang = ((cur.ang + 5 + 540) % 360) - 180; syncUI(); traceAndRender(); }
+  else if (e.key === '[' || e.key === ']') { e.preventDefault(); const idx = elements.findIndex(x => x.id === selId); selId = elements[(idx + (e.key === ']' ? 1 : elements.length - 1)) % elements.length].id; syncUI(); traceAndRender(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); document.getElementById('delBtn').click(); }
+  else if (k === 'r') { e.preventDefault(); loadPreset(cfg.preset); traceAndRender(); }
+  else if (k === 's') { e.preventDefault(); exportJSON(); }
+  else if (k === 'o') { e.preventDefault(); document.getElementById('openInput').click(); }
+  else if (k === 't') { e.preventDefault(); document.getElementById('themeBtn').click(); }
+  else if (e.key === '?') { e.preventDefault(); helpModal.classList.add('open'); }
+  else if (e.key === 'Escape') helpModal.classList.remove('open');
+});
+
+window.addEventListener('resize', traceAndRender);
+loadPreset('spectrometer'); traceAndRender();
+</script>
+</body>
+</html>

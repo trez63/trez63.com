@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Daily Build 2026-12-03 — L-System Studio</title>
+<style>
+:root {
+  --bg: #0f1419;
+  --fg: #e6edf3;
+  --panel: #161b22;
+  --border: #30363d;
+  --accent: #58a6ff;
+  --accent2: #3fb950;
+  --muted: #8b949e;
+  --canvas-bg: #0d1117;
+}
+[data-theme="light"] {
+  --bg: #f6f8fa;
+  --fg: #1f2328;
+  --panel: #ffffff;
+  --border: #d0d7de;
+  --accent: #0969da;
+  --accent2: #1a7f37;
+  --muted: #656d76;
+  --canvas-bg: #ffffff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+#app { display: flex; flex-direction: column; height: 100%; height: 100dvh; }
+#canvas-wrap { flex: 1; position: relative; min-height: 0; background: var(--canvas-bg); }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+#controls {
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  max-height: 42vh;
+  overflow-y: auto;
+}
+@media (min-width: 800px) {
+  #app { flex-direction: row; }
+  #controls { width: 320px; max-height: none; border-top: none; border-left: 1px solid var(--border); grid-template-columns: 1fr; }
+}
+label { font-size: 0.75rem; color: var(--muted); display: block; margin-bottom: 0.15rem; }
+input, textarea, select, button {
+  width: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.9rem;
+}
+textarea { min-height: 4.5rem; resize: vertical; font-family: ui-monospace, monospace; }
+button { cursor: pointer; background: var(--accent); color: #fff; border: none; font-weight: 600; }
+button.secondary { background: transparent; color: var(--fg); border: 1px solid var(--border); }
+button:hover { filter: brightness(1.1); }
+.row { display: flex; gap: 0.4rem; }
+.row > * { flex: 1; }
+#status { font-size: 0.75rem; color: var(--muted); grid-column: 1 / -1; }
+#help-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none;
+  align-items: center; justify-content: center; z-index: 100; padding: 1rem;
+}
+#help-overlay.show { display: flex; }
+#help-box {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  padding: 1.5rem; max-width: 420px; max-height: 80vh; overflow-y: auto;
+}
+#help-box h2 { margin-bottom: 0.75rem; }
+#help-box ul { padding-left: 1.2rem; line-height: 1.6; }
+#help-box li { margin: 0.3rem 0; }
+kbd { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.8em; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="canvas-wrap"><canvas id="canvas"></canvas></div>
+  <div id="controls">
+    <div>
+      <label>Axiom</label>
+      <input id="axiom" value="X">
+    </div>
+    <div>
+      <label>Rules (one per line: symbol=replacement)</label>
+      <textarea id="rules">X=F+[[X]-X]-F[-FX]+X
+F=FF</textarea>
+    </div>
+    <div class="row">
+      <div>
+        <label>Angle (°)</label>
+        <input id="angle" type="number" value="25" step="1">
+      </div>
+      <div>
+        <label>Iterations</label>
+        <input id="iter" type="number" value="5" min="1" max="10">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Length</label>
+        <input id="length" type="number" value="6" step="0.5">
+      </div>
+      <div>
+        <label>Thickness</label>
+        <input id="thick" type="number" value="1.2" step="0.1" min="0.5">
+      </div>
+    </div>
+    <div>
+      <label>Preset</label>
+      <select id="presets">
+        <option value="plant">Plant</option>
+        <option value="koch">Koch Snowflake</option>
+        <option value="sierpinski">Sierpinski</option>
+        <option value="dragon">Dragon Curve</option>
+        <option value="hilbert">Hilbert</option>
+      </select>
+    </div>
+    <div class="row">
+      <button id="generate">Generate</button>
+      <button id="random" class="secondary">Mutate</button>
+    </div>
+    <div class="row">
+      <button id="theme" class="secondary">Theme</button>
+      <button id="help" class="secondary">Help</button>
+    </div>
+    <div class="row">
+      <button id="save" class="secondary">Save</button>
+      <button id="open" class="secondary">Open</button>
+    </div>
+    <div id="status">Ready · Plant loaded</div>
+  </div>
+</div>
+<div id="help-overlay">
+  <div id="help-box">
+    <h2>L-System Studio</h2>
+    <p>Edit an axiom and rewriting rules. The system expands the string then draws it with turtle graphics.</p>
+    <ul>
+      <li><kbd>G</kbd> Generate</li>
+      <li><kbd>M</kbd> Mutate rules</li>
+      <li><kbd>T</kbd> Toggle theme</li>
+      <li><kbd>H</kbd> or <kbd>?</kbd> Toggle this help</li>
+      <li><kbd>S</kbd> Save project</li>
+      <li><kbd>O</kbd> Open project</li>
+      <li><kbd>↑↓←→</kbd> Pan</li>
+      <li><kbd>+</kbd> / <kbd>-</kbd> Zoom</li>
+      <li><kbd>[</kbd> / <kbd>]</kbd> Iterations − / +</li>
+      <li><kbd>R</kbd> Reset view</li>
+    </ul>
+    <p style="margin-top:0.75rem;font-size:0.85rem;color:var(--muted)">Touch: drag to pan, pinch to zoom. Symbols: F forward, + − turn, [ ] push/pop.</p>
+    <button id="close-help" style="margin-top:1rem">Close</button>
+  </div>
+</div>
+<input type="file" id="file" accept=".json" hidden>
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const $ = id => document.getElementById(id);
+const axiomEl = $('axiom'), rulesEl = $('rules'), angleEl = $('angle');
+const iterEl = $('iter'), lengthEl = $('length'), thickEl = $('thick');
+const statusEl = $('status'), presetsEl = $('presets');
+const helpOverlay = $('help-overlay');
+
+let scale = 1, offsetX = 0, offsetY = 0;
+let isPanning = false, lastX = 0, lastY = 0;
+let theme = localStorage.getItem('ls-theme') || 'dark';
+
+const presets = {
+  plant: { axiom: 'X', rules: 'X=F+[[X]-X]-F[-FX]+X\nF=FF', angle: 25, iter: 5, length: 6 },
+  koch: { axiom: 'F++F++F', rules: 'F=F-F++F-F', angle: 60, iter: 4, length: 4 },
+  sierpinski: { axiom: 'F-G-G', rules: 'F=F-G+F+G-F\nG=GG', angle: 120, iter: 5, length: 5 },
+  dragon: { axiom: 'FX', rules: 'X=X+YF+\nY=-FX-Y', angle: 90, iter: 10, length: 4 },
+  hilbert: { axiom: 'A', rules: 'A=-BF+AFA+FB-\nB=+AF-BFB-FA+', angle: 90, iter: 5, length: 6 }
+};
+
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('ls-theme', theme);
+  draw();
+}
+applyTheme();
+
+function parseRules(text) {
+  const rules = {};
+  text.split('\n').forEach(line => {
+    const [k, ...rest] = line.split('=');
+    if (k && rest.length) rules[k.trim()] = rest.join('=').trim();
+  });
+  return rules;
+}
+
+function expand(axiom, rules, n) {
+  let s = axiom;
+  for (let i = 0; i < n; i++) {
+    let next = '';
+    for (const c of s) next += rules[c] || c;
+    s = next;
+    if (s.length > 200000) break;
+  }
+  return s;
+}
+
+function draw() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-bg').trim();
+  ctx.fillRect(0, 0, w, h);
+
+  const axiom = axiomEl.value.trim() || 'F';
+  const rules = parseRules(rulesEl.value);
+  const angle = (parseFloat(angleEl.value) || 25) * Math.PI / 180;
+  const iterations = Math.min(12, Math.max(1, parseInt(iterEl.value) || 4));
+  const len = parseFloat(lengthEl.value) || 5;
+  const thick = parseFloat(thickEl.value) || 1;
+
+  const str = expand(axiom, rules, iterations);
+  statusEl.textContent = `Length ${str.length.toLocaleString()} · iter ${iterations}`;
+
+  // First pass to find bounds
+  let minX = 0, maxX = 0, minY = 0, maxY = 0;
+  let x = 0, y = 0, a = -Math.PI / 2;
+  const stack = [];
+  for (const c of str) {
+    if (c === 'F' || c === 'G' || c === 'A' || c === 'B') {
+      x += Math.cos(a) * len; y += Math.sin(a) * len;
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    } else if (c === '+') a += angle;
+    else if (c === '-') a -= angle;
+    else if (c === '[') stack.push([x, y, a]);
+    else if (c === ']') { const s = stack.pop(); if (s) [x, y, a] = s; }
+  }
+  const bw = maxX - minX || 1, bh = maxY - minY || 1;
+  const pad = 40;
+  const fit = Math.min((w - pad * 2) / bw, (h - pad * 2) / bh) * scale;
+  const cx = (w - bw * fit) / 2 - minX * fit + offsetX;
+  const cy = (h - bh * fit) / 2 - minY * fit + offsetY;
+
+  ctx.lineWidth = thick;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  let hue = 140;
+  x = 0; y = 0; a = -Math.PI / 2;
+  stack.length = 0;
+  let step = 0;
+  for (const c of str) {
+    if (c === 'F' || c === 'G' || c === 'A' || c === 'B') {
+      const nx = x + Math.cos(a) * len;
+      const ny = y + Math.sin(a) * len;
+      ctx.beginPath();
+      ctx.moveTo(x * fit + cx, y * fit + cy);
+      ctx.lineTo(nx * fit + cx, ny * fit + cy);
+      ctx.strokeStyle = `hsl(${(hue + step * 0.05) % 360}, 70%, ${theme === 'dark' ? 60 : 40}%)`;
+      ctx.stroke();
+      x = nx; y = ny; step++;
+    } else if (c === '+') a += angle;
+    else if (c === '-') a -= angle;
+    else if (c === '[') stack.push([x, y, a]);
+    else if (c === ']') { const s = stack.pop(); if (s) [x, y, a] = s; }
+  }
+}
+
+function generate() { scale = 1; offsetX = 0; offsetY = 0; draw(); }
+function mutate() {
+  const lines = rulesEl.value.split('\n').filter(l => l.includes('='));
+  if (!lines.length) return;
+  const idx = Math.floor(Math.random() * lines.length);
+  const [sym, repl] = lines[idx].split('=');
+  let r = repl.trim();
+  if (Math.random() < 0.5 && r.length > 2) r = r.slice(0, -1);
+  else r += ['F', '+', '-', '[', ']'][Math.floor(Math.random() * 5)];
+  lines[idx] = sym.trim() + '=' + r;
+  rulesEl.value = lines.join('\n');
+  generate();
+}
+
+function loadPreset(name) {
+  const p = presets[name];
+  if (!p) return;
+  axiomEl.value = p.axiom;
+  rulesEl.value = p.rules;
+  angleEl.value = p.angle;
+  iterEl.value = p.iter;
+  lengthEl.value = p.length;
+  generate();
+}
+
+function save() {
+  const data = {
+    axiom: axiomEl.value, rules: rulesEl.value,
+    angle: angleEl.value, iter: iterEl.value,
+    length: lengthEl.value, thick: thickEl.value, theme
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'lsystem-studio.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function openFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      axiomEl.value = data.axiom || 'F';
+      rulesEl.value = data.rules || 'F=F';
+      angleEl.value = data.angle || 25;
+      iterEl.value = data.iter || 4;
+      lengthEl.value = data.length || 5;
+      thickEl.value = data.thick || 1;
+      if (data.theme) { theme = data.theme; applyTheme(); }
+      generate();
+    } catch (err) { statusEl.textContent = 'Invalid file'; }
+  };
+  reader.readAsText(file);
+}
+
+// Events
+$('generate').onclick = generate;
+$('random').onclick = mutate;
+$('theme').onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); };
+$('help').onclick = () => helpOverlay.classList.toggle('show');
+$('close-help').onclick = () => helpOverlay.classList.remove('show');
+$('save').onclick = save;
+$('open').onclick = () => $('file').click();
+$('file').onchange = e => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; };
+presetsEl.onchange = () => loadPreset(presetsEl.value);
+
+[axiomEl, rulesEl, angleEl, iterEl, lengthEl, thickEl].forEach(el => {
+  el.addEventListener('change', generate);
+  el.addEventListener('input', () => { if (el === rulesEl || el === axiomEl) return; generate(); });
+});
+
+// Keyboard — each key exactly one action
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'g') generate();
+  else if (k === 'm') mutate();
+  else if (k === 't') { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); }
+  else if (k === 'h' || e.key === '?') helpOverlay.classList.toggle('show');
+  else if (k === 's') save();
+  else if (k === 'o') $('file').click();
+  else if (k === 'r') { scale = 1; offsetX = 0; offsetY = 0; draw(); }
+  else if (e.key === 'ArrowLeft') { offsetX += 30; draw(); }
+  else if (e.key === 'ArrowRight') { offsetX -= 30; draw(); }
+  else if (e.key === 'ArrowUp') { offsetY += 30; draw(); }
+  else if (e.key === 'ArrowDown') { offsetY -= 30; draw(); }
+  else if (e.key === '+' || e.key === '=') { scale *= 1.15; draw(); }
+  else if (e.key === '-' || e.key === '_') { scale /= 1.15; draw(); }
+  else if (e.key === '[') { iterEl.value = Math.max(1, +iterEl.value - 1); generate(); }
+  else if (e.key === ']') { iterEl.value = Math.min(12, +iterEl.value + 1); generate(); }
+  else return;
+  e.preventDefault();
+});
+
+// Pan / zoom
+canvas.addEventListener('pointerdown', e => { isPanning = true; lastX = e.clientX; lastY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => {
+  if (!isPanning) return;
+  offsetX += e.clientX - lastX; offsetY += e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY; draw();
+});
+canvas.addEventListener('pointerup', () => isPanning = false);
+canvas.addEventListener('pointercancel', () => isPanning = false);
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.1 : 0.9;
+  scale *= factor; draw();
+}, { passive: false });
+
+let pinchDist = 0;
+canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 2) {
+    pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  }
+}, { passive: true });
+canvas.addEventListener('touchmove', e => {
+  if (e.touches.length === 2) {
+    e.preventDefault();
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    if (pinchDist) { scale *= d / pinchDist; pinchDist = d; draw(); }
+  }
+}, { passive: false });
+
+window.addEventListener('resize', draw);
+new ResizeObserver(draw).observe(canvas);
+
+// Initial demo
+loadPreset('plant');
+</script>
+</body>
+</html>

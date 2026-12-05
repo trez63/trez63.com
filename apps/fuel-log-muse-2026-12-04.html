@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Daily Build 2026-12-04 — Fuel Log</title>
+    <style>
+      /* ============ Palette & base ============ */
+      :root {
+        --bg: #eef3f4;
+        --card: #ffffff;
+        --ink: #14232b;
+        --muted: #5a6d75;
+        --line: #d3dde0;
+        --petrol: #0f4c5c;
+        --orange: #e36414;
+        --teal: #2a9d8f;
+        --red: #c0392b;
+        --gold: #e9c46a;
+        --field: #ffffff;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c1a20;
+          --card: #15262e;
+          --ink: #e9f2f4;
+          --muted: #9db4bc;
+          --line: #26404a;
+          --field: #0f2129;
+          color-scheme: dark;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        line-height: 1.45;
+      }
+      button, input, select { font: inherit; color: inherit; }
+      button { min-height: 44px; cursor: pointer; }
+      input { min-height: 44px; }
+
+      /* ============ Header band ============ */
+      header.band {
+        background: var(--petrol);
+        color: #fff;
+        padding: 22px 18px 20px;
+      }
+      header.band .inner { max-width: 960px; margin: 0 auto; }
+      header.band h1 { margin: 0 0 4px; font-size: 1.7rem; letter-spacing: 0.01em; }
+      header.band p { margin: 0; opacity: 0.88; font-size: 0.98rem; }
+
+      /* ============ Layout & cards ============ */
+      main { max-width: 960px; margin: 0 auto; padding: 16px 14px 40px; }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+      .card h2 { margin: 0 0 12px; font-size: 1.08rem; }
+      .card h2 .hint { font-weight: normal; color: var(--muted); font-size: 0.85rem; }
+
+      /* ============ Controls: units + car ============ */
+      .controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
+      .controls .grow { flex: 1 1 220px; }
+      label.field-label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+      .segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+      .segmented button {
+        border: 0; background: var(--card); padding: 0 14px; font-weight: 600;
+        border-right: 1px solid var(--line);
+      }
+      .segmented button:last-child { border-right: 0; }
+      .segmented button[aria-pressed="true"] { background: var(--petrol); color: #fff; }
+      input[type="text"], input[type="number"], input[type="date"] {
+        width: 100%; padding: 8px 10px; border: 1px solid var(--line);
+        border-radius: 8px; background: var(--field);
+      }
+
+      /* ============ Stats strip ============ */
+      .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      .stat { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+      .stat .k { font-size: 0.78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+      .stat .v { font-size: 1.35rem; font-weight: 700; margin-top: 2px; }
+      .stat .v small { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+      .stat.best .v { color: var(--teal); }
+      .stat.worst .v { color: var(--red); }
+      .pace { margin: 12px 2px 0; color: var(--muted); font-size: 0.95rem; }
+      .pace strong { color: var(--ink); }
+
+      /* ============ Chart ============ */
+      canvas#chart { display: block; width: 100%; height: 250px; }
+      .empty-msg { color: var(--muted); padding: 18px 4px; text-align: center; }
+
+      /* ============ Fill-up list ============ */
+      ul.fillups { list-style: none; margin: 0; padding: 0; }
+      li.fillup {
+        display: flex; gap: 12px; align-items: flex-start;
+        padding: 12px 2px; border-bottom: 1px solid var(--line);
+      }
+      li.fillup:last-child { border-bottom: 0; }
+      .fillup .main { flex: 1 1 auto; min-width: 0; }
+      .fillup .top { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+      .fillup .date { font-weight: 700; }
+      .fillup .nums { color: var(--muted); font-size: 0.92rem; }
+      .fillup .sub { color: var(--muted); font-size: 0.88rem; margin-top: 2px; }
+      .econ { font-weight: 700; white-space: nowrap; }
+      .econ.good { color: var(--teal); }
+      .econ.bad { color: var(--red); }
+      .econ.none { color: var(--muted); font-weight: 600; font-size: 0.9rem; }
+      button.del {
+        flex: 0 0 auto; min-width: 44px; padding: 0 12px;
+        border: 1px solid var(--line); border-radius: 8px; background: var(--card);
+        color: var(--red); font-weight: 600;
+      }
+      button.del.armed { background: var(--red); color: #fff; border-color: var(--red); }
+
+      /* ============ Form ============ */
+      .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      .live-total { margin: 12px 0; font-size: 1.05rem; }
+      .live-total strong { font-size: 1.2rem; }
+      button.primary {
+        background: var(--orange); color: #fff; border: 0; border-radius: 8px;
+        padding: 0 22px; font-weight: 700; width: 100%;
+      }
+
+      /* ============ Action buttons ============ */
+      .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+      .actions button {
+        border: 1px solid var(--petrol); background: var(--card); color: var(--petrol);
+        border-radius: 8px; padding: 0 16px; font-weight: 600; flex: 1 1 auto;
+      }
+      .actions button.danger { border-color: var(--red); color: var(--red); }
+      .keys-hint { color: var(--muted); font-size: 0.85rem; margin-top: 10px; }
+
+      /* ============ Toast ============ */
+      #toast {
+        position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+        background: var(--petrol); color: #fff; padding: 12px 18px; border-radius: 8px;
+        max-width: min(92vw, 520px); text-align: center; font-size: 0.95rem;
+        opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+        box-shadow: 0 6px 24px rgba(0,0,0,0.25); z-index: 50;
+      }
+      #toast.show { opacity: 1; }
+      #toast.error { background: var(--red); }
+
+      /* ============ Small screens ============ */
+      @media (max-width: 560px) {
+        .stats { grid-template-columns: repeat(2, 1fr); }
+        .form-grid { grid-template-columns: 1fr; }
+        canvas#chart { height: 220px; }
+        header.band h1 { font-size: 1.45rem; }
+        .actions button { flex: 1 1 40%; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #toast { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ============ Header ============ -->
+    <header class="band">
+      <div class="inner">
+        <h1>⛽ Fuel Log</h1>
+        <p>Every fill-up, your real fuel economy — and what driving actually costs you.</p>
+      </div>
+    </header>
+
+    <main>
+      <!-- ============ Controls: units toggle + car name ============ -->
+      <section class="card controls" aria-label="Settings">
+        <div>
+          <span class="field-label" id="units-label">Units</span>
+          <div class="segmented" role="group" aria-labelledby="units-label">
+            <button type="button" id="unit-us" aria-pressed="false">US · gal / MPG</button>
+            <button type="button" id="unit-metric" aria-pressed="true">Metric · L / 100 km</button>
+          </div>
+        </div>
+        <div class="grow">
+          <label class="field-label" for="car-input">Your car</label>
+          <input type="text" id="car-input" maxlength="60" autocomplete="off" />
+        </div>
+      </section>
+
+      <!-- ============ Stats strip ============ -->
+      <section class="card" aria-label="Statistics">
+        <div class="stats">
+          <div class="stat"><div class="k">Average economy</div><div class="v" id="st-avg">—</div></div>
+          <div class="stat"><div class="k">Total spent</div><div class="v" id="st-spent">—</div></div>
+          <div class="stat"><div class="k">Distance driven</div><div class="v" id="st-dist">—</div></div>
+          <div class="stat"><div class="k" id="st-costk-label">Cost per km</div><div class="v" id="st-cost">—</div></div>
+          <div class="stat best"><div class="k">Best economy</div><div class="v" id="st-best">—</div></div>
+          <div class="stat worst"><div class="k">Worst economy</div><div class="v" id="st-worst">—</div></div>
+        </div>
+        <p class="pace" id="pace-line"></p>
+      </section>
+
+      <!-- ============ Chart ============ -->
+      <section class="card" aria-label="Economy chart">
+        <h2>Fuel economy per fill-up</h2>
+        <canvas id="chart" aria-label="Line chart of fuel economy per fill-up"></canvas>
+        <p class="empty-msg" id="chart-empty" hidden>No economy yet — it takes two fill-ups to measure one.</p>
+      </section>
+
+      <!-- ============ Fill-up list ============ -->
+      <section class="card" aria-label="Fill-ups">
+        <h2>Fill-ups <span class="hint" id="list-count"></span></h2>
+        <ul class="fillups" id="fillup-list"></ul>
+        <p class="empty-msg" id="list-empty" hidden>No fill-ups yet — log your first one below.</p>
+      </section>
+
+      <!-- ============ Log a fill-up form ============ -->
+      <section class="card" aria-label="Log a fill-up">
+        <h2>Log a fill-up</h2>
+        <form id="add-form" novalidate>
+          <div class="form-grid">
+            <div>
+              <label class="field-label" for="f-date">Date</label>
+              <input type="date" id="f-date" required />
+            </div>
+            <div>
+              <label class="field-label" for="f-odo" id="f-odo-label">Odometer (km)</label>
+              <input type="number" id="f-odo" inputmode="decimal" min="0" step="any" placeholder="e.g. 50412" />
+            </div>
+            <div>
+              <label class="field-label" for="f-amount" id="f-amount-label">Amount filled (L)</label>
+              <input type="number" id="f-amount" inputmode="decimal" min="0" step="any" placeholder="e.g. 38.0" />
+            </div>
+            <div>
+              <label class="field-label" for="f-price" id="f-price-label">Price ($/L)</label>
+              <input type="number" id="f-price" inputmode="decimal" min="0" step="any" placeholder="e.g. 1.65" />
+            </div>
+          </div>
+          <p class="live-total">This fill-up: <strong id="live-total">$0.00</strong></p>
+          <button type="submit" class="primary">Log fill-up</button>
+        </form>
+      </section>
+
+      <!-- ============ File / share actions ============ -->
+      <section class="card" aria-label="Save, open and share">
+        <div class="actions">
+          <button type="button" id="btn-save">Save JSON</button>
+          <button type="button" id="btn-open">Open JSON</button>
+          <button type="button" id="btn-copy">Copy summary</button>
+          <button type="button" id="btn-reset" class="danger">Reset to sample</button>
+        </div>
+        <p class="keys-hint">Keyboard: press <strong>S</strong> to save, <strong>O</strong> to open a file.</p>
+        <input type="file" id="file-input" accept=".json,application/json" hidden />
+      </section>
+    </main>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      "use strict";
+      /* ================= Constants & conversions =================
+         Everything is stored internally in metric: odometer km, litres,
+         price per litre. Display converts: 1 gal = 3.78541 L, 1 mi = 1.60934 km. */
+      var L_PER_GAL = 3.78541;
+      var KM_PER_MI = 1.60934;
+      var STORAGE_KEY = "fuelLog.v1";
+      var MAX_FILLUPS = 200;
+
+      /* ================= Sample data (dates relative to today) ================= */
+      function isoDaysAgo(n) {
+        var d = new Date();
+        d.setDate(d.getDate() - n);
+        return toISODate(d);
+      }
+      function toISODate(d) {
+        var m = String(d.getMonth() + 1).padStart(2, "0");
+        var day = String(d.getDate()).padStart(2, "0");
+        return d.getFullYear() + "-" + m + "-" + day;
+      }
+      function todayISO() { return toISODate(new Date()); }
+      function makeSample() {
+        var daysAgo = [42, 35, 27, 19, 11, 3];
+        var odos    = [48210, 48685, 49102, 49560, 49988, 50412];
+        var litres  = [41.5, 38.2, 39.8, 36.4, 40.1, 37.9];
+        var prices  = [1.62, 1.65, 1.58, 1.71, 1.66, 1.69];
+        var fillups = daysAgo.map(function (n, i) {
+          return { id: "sample-" + i, date: isoDaysAgo(n), odoKm: odos[i], litres: litres[i], price: prices[i] };
+        });
+        return { version: 1, vehicle: "2019 Honda Civic", units: "metric", fillups: fillups };
+      }
+
+      /* ================= Validation (shared by load, open & autosave) ================= */
+      function isValidDateStr(s) {
+        if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+        var d = parseISODate(s);
+        return d !== null && toISODate(d) === s;
+      }
+      function parseISODate(s) {
+        var p = s.split("-");
+        var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+        return isNaN(d.getTime()) ? null : d;
+      }
+      function isNum(x) { return typeof x === "number" && isFinite(x); }
+      /* Returns null when valid, otherwise a message naming the problem. */
+      function validateState(st) {
+        if (!st || typeof st !== "object" || Array.isArray(st)) return "The file is not a Fuel Log data object.";
+        if (st.version !== 1) return "Unsupported version — this file is not version 1 Fuel Log data.";
+        if (typeof st.vehicle !== "string" || st.vehicle.length < 1 || st.vehicle.length > 60)
+          return "The vehicle name must be a text of 1–60 characters.";
+        if (st.units !== "us" && st.units !== "metric") return "Units must be \"us\" or \"metric\".";
+        if (!Array.isArray(st.fillups)) return "Fill-ups must be a list.";
+        if (st.fillups.length > MAX_FILLUPS) return "Too many fill-ups — the limit is " + MAX_FILLUPS + ".";
+        var seen = {};
+        for (var i = 0; i < st.fillups.length; i++) {
+          var f = st.fillups[i];
+          if (!f || typeof f !== "object") return "Fill-up #" + (i + 1) + " is not an object.";
+          if (typeof f.id !== "string" || f.id.length === 0) return "Fill-up #" + (i + 1) + " has no valid id.";
+          if (seen[f.id]) return "Duplicate fill-up id \"" + f.id + "\".";
+          seen[f.id] = true;
+          if (!isValidDateStr(f.date)) return "Fill-up #" + (i + 1) + " has an unparseable date.";
+          if (!isNum(f.odoKm) || f.odoKm < 0 || f.odoKm > 9999999)
+            return "Fill-up #" + (i + 1) + " has an odometer outside 0–9,999,999.";
+          if (!isNum(f.litres) || f.litres < 0.1 || f.litres > 500)
+            return "Fill-up #" + (i + 1) + " has an amount outside 0.1–500 litres.";
+          if (!isNum(f.price) || f.price < 0.01 || f.price > 50)
+            return "Fill-up #" + (i + 1) + " has a price outside $0.01–$50.";
+        }
+        var sorted = sortedFillups(st.fillups);
+        for (var j = 1; j < sorted.length; j++) {
+          if (!(sorted[j].odoKm > sorted[j - 1].odoKm))
+            return "Odometer readings must strictly increase with date.";
+        }
+        return null;
+      }
+      function sortedFillups(list) {
+        return list.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+      }
+
+      /* ================= State & persistence ================= */
+      var state = loadInitialState();
+      function loadInitialState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (validateState(parsed) === null) return parsed;
+          }
+        } catch (e) { /* fall through to sample */ }
+        return makeSample();
+      }
+      function persist() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
+      }
+      function newId() {
+        return "f" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+      }
+
+      /* ================= Unit-aware formatting ================= */
+      function isUS() { return state.units === "us"; }
+      function distLabel() { return isUS() ? "mi" : "km"; }
+      function fuelLabel() { return isUS() ? "gal" : "L"; }
+      function fmtDist(km) { return isUS() ? km / KM_PER_MI : km; }
+      function fmtFuel(litres) { return isUS() ? litres / L_PER_GAL : litres; }
+      function fmtPricePer(perLitre) { return isUS() ? perLitre * L_PER_GAL : perLitre; }
+      function priceUnitLabel() { return isUS() ? "$/gal" : "$/L"; }
+      function fmtMoney(x) { return "$" + x.toFixed(2); }
+      function fmtInt(x) { return Math.round(x).toLocaleString("en-US"); }
+      /* Economy stored as L/100km; displayed as MPG in US mode. */
+      function econDisplay(lPer100) {
+        if (isUS()) {
+          var mpg = (100 / lPer100) * (L_PER_GAL / KM_PER_MI);
+          return mpg.toFixed(1) + " MPG";
+        }
+        return lPer100.toFixed(1) + " L/100 km";
+      }
+      function econShort(lPer100) {
+        if (isUS()) return ((100 / lPer100) * (L_PER_GAL / KM_PER_MI)).toFixed(1);
+        return lPer100.toFixed(1);
+      }
+      function fmtDateNice(iso) {
+        var d = parseISODate(iso);
+        return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+      }
+      function fmtDateShort(iso) {
+        var d = parseISODate(iso);
+        return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+      }
+
+      /* ================= Computations =================
+         measured[i] corresponds to fill-ups[i+1]: economy uses the distance
+         since the previous fill-up and the fuel filled at this one. */
+      function compute() {
+        var list = sortedFillups(state.fillups);
+        var measured = [];
+        for (var i = 1; i < list.length; i++) {
+          var distKm = list[i].odoKm - list[i - 1].odoKm;
+          measured.push({ fillup: list[i], distKm: distKm, lPer100: (list[i].litres / distKm) * 100 });
+        }
+        var totalSpent = list.reduce(function (s, f) { return s + f.litres * f.price; }, 0);
+        var totalDistKm = list.length >= 2 ? list[list.length - 1].odoKm - list[0].odoKm : 0;
+        var avg = null, best = null, worst = null;
+        if (measured.length) {
+          var mDist = measured.reduce(function (s, m) { return s + m.distKm; }, 0);
+          var mFuel = measured.reduce(function (s, m) { return s + m.fillup.litres; }, 0);
+          avg = (mFuel / mDist) * 100;
+          best = measured.reduce(function (a, m) { return m.lPer100 < a.lPer100 ? m : a; }, measured[0]);
+          worst = measured.reduce(function (a, m) { return m.lPer100 > a.lPer100 ? m : a; }, measured[0]);
+        }
+        return {
+          list: list, measured: measured, totalSpent: totalSpent,
+          totalDistKm: totalDistKm, avg: avg, best: best, worst: worst,
+          costPerKm: totalDistKm > 0 ? totalSpent / totalDistKm : null
+        };
+      }
+
+      /* ================= DOM refs ================= */
+      var $ = function (id) { return document.getElementById(id); };
+      var els = {
+        car: $("car-input"), chart: $("chart"), chartEmpty: $("chart-empty"),
+        list: $("fillup-list"), listEmpty: $("list-empty"), listCount: $("list-count"),
+        pace: $("pace-line"), toast: $("toast"), file: $("file-input"),
+        date: $("f-date"), odo: $("f-odo"), amount: $("f-amount"), price: $("f-price"),
+        liveTotal: $("live-total")
+      };
+
+      /* ================= Toast ================= */
+      var toastTimer = null;
+      function showToast(msg, isError) {
+        els.toast.textContent = msg;
+        els.toast.className = "show" + (isError ? " error" : "");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { els.toast.className = ""; }, 3600);
+      }
+
+      /* ================= Rendering: stats ================= */
+      function renderStats(c) {
+        var dash = "—";
+        $("st-avg").innerHTML = c.avg === null ? dash : econShort(c.avg) + " <small>" + (isUS() ? "MPG" : "L/100 km") + "</small>";
+        $("st-spent").textContent = c.list.length ? fmtMoney(c.totalSpent) : dash;
+        $("st-dist").innerHTML = c.list.length >= 2 ? fmtInt(fmtDist(c.totalDistKm)) + " <small>" + distLabel() + "</small>" : dash;
+        $("st-costk-label").textContent = "Cost per " + distLabel();
+        $("st-cost").textContent = c.costPerKm === null ? dash : "$" + (isUS() ? c.costPerKm * KM_PER_MI : c.costPerKm).toFixed(3);
+        $("st-best").innerHTML = c.best ? econShort(c.best.lPer100) + " <small>" + (isUS() ? "MPG" : "L/100 km") + "</small>" : dash;
+        $("st-worst").innerHTML = c.worst ? econShort(c.worst.lPer100) + " <small>" + (isUS() ? "MPG" : "L/100 km") + "</small>" : dash;
+        /* Recent pace: project the observed span to 30 days. */
+        if (c.list.length >= 2 && c.costPerKm !== null) {
+          var spanDays = (parseISODate(c.list[c.list.length - 1].date) - parseISODate(c.list[0].date)) / 86400000;
+          if (spanDays > 0) {
+            var monthlyKm = (c.totalDistKm / spanDays) * 30;
+            var monthlyCost = monthlyKm * c.costPerKm;
+            els.pace.innerHTML = "Recent pace: about <strong>" + fmtInt(fmtDist(monthlyKm)) + " " + distLabel() +
+              "/month</strong> and <strong>" + fmtMoney(monthlyCost) + "/month</strong> in fuel, projected from your last " +
+              Math.round(spanDays) + " days.";
+          } else {
+            els.pace.textContent = "Recent pace: fill-ups on more than one day are needed to project a monthly pace.";
+          }
+        } else {
+          els.pace.textContent = "Recent pace: log at least two fill-ups to see your projected monthly distance and fuel cost.";
+        }
+      }
+
+      /* ================= Rendering: chart ================= */
+      function cssVar(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      }
+      function drawChart(c) {
+        var canvas = els.chart;
+        if (c.measured.length === 0) {
+          canvas.hidden = true;
+          els.chartEmpty.hidden = false;
+          return;
+        }
+        canvas.hidden = false;
+        els.chartEmpty.hidden = true;
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var w = canvas.clientWidth, h = canvas.clientHeight;
+        if (w === 0) return;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        var ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        var ink = cssVar("--ink"), muted = cssVar("--muted"), line = cssVar("--line"),
+            petrol = cssVar("--petrol"), teal = cssVar("--teal"), red = cssVar("--red"), gold = cssVar("--gold");
+        /* Plot values in display units (MPG or L/100km). */
+        var pts = c.measured.map(function (m) {
+          return { v: isUS() ? (100 / m.lPer100) * (L_PER_GAL / KM_PER_MI) : m.lPer100, date: m.fillup.date, m: m };
+        });
+        var avgV = isUS() ? (100 / c.avg) * (L_PER_GAL / KM_PER_MI) : c.avg;
+        var vals = pts.map(function (p) { return p.v; }).concat([avgV]);
+        var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+        if (min === max) { min -= 1; max += 1; }
+        var padV = (max - min) * 0.18;
+        min -= padV; max += padV;
+
+        var padL = 40, padR = 14, padT = 24, padB = 28;
+        var plotW = w - padL - padR, plotH = h - padT - padB;
+        function X(i) { return pts.length === 1 ? padL + plotW / 2 : padL + (plotW * i) / (pts.length - 1); }
+        function Y(v) { return padT + plotH * (1 - (v - min) / (max - min)); }
+
+        ctx.font = "11px system-ui, sans-serif";
+        /* Gridlines + y labels */
+        ctx.strokeStyle = line; ctx.fillStyle = muted; ctx.lineWidth = 1;
+        ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        for (var g = 0; g <= 4; g++) {
+          var gv = min + ((max - min) * g) / 4, gy = Y(gv);
+          ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(w - padR, gy); ctx.stroke();
+          ctx.fillText(gv.toFixed(1), padL - 6, gy);
+        }
+        /* Dashed gold average line */
+        ctx.strokeStyle = gold; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.moveTo(padL, Y(avgV)); ctx.lineTo(w - padR, Y(avgV)); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = muted; ctx.textAlign = "left";
+        ctx.fillText("avg " + avgV.toFixed(1), padL + 4, Y(avgV) - 10);
+        /* Line through points */
+        ctx.strokeStyle = petrol; ctx.lineWidth = 2; ctx.beginPath();
+        pts.forEach(function (p, i) { if (i === 0) ctx.moveTo(X(i), Y(p.v)); else ctx.lineTo(X(i), Y(p.v)); });
+        ctx.stroke();
+        /* Points, value labels, date labels (labels thinned when crowded) */
+        var step = Math.max(1, Math.ceil(pts.length / 8));
+        ctx.textAlign = "center";
+        pts.forEach(function (p, i) {
+          var isBest = p.m === c.best, isWorst = p.m === c.worst;
+          ctx.fillStyle = isBest ? teal : isWorst ? red : petrol;
+          ctx.beginPath(); ctx.arc(X(i), Y(p.v), 5, 0, Math.PI * 2); ctx.fill();
+          if (i % step === 0 || i === pts.length - 1) {
+            /* Clamp label x so the first/last labels stay inside the plot. */
+            var lx = Math.max(padL + 16, Math.min(w - padR - 16, X(i)));
+            ctx.fillStyle = ink; ctx.textBaseline = "bottom";
+            ctx.fillText(p.v.toFixed(1), lx, Y(p.v) - 8);
+            ctx.fillStyle = muted; ctx.textBaseline = "top";
+            ctx.fillText(fmtDateShort(p.date), lx, padT + plotH + 8);
+          }
+        });
+      }
+
+      /* ================= Rendering: list ================= */
+      var armedId = null, armedTimer = null;
+      function disarm() {
+        armedId = null;
+        clearTimeout(armedTimer);
+        var btns = els.list.querySelectorAll("button.del.armed");
+        for (var i = 0; i < btns.length; i++) { btns[i].classList.remove("armed"); btns[i].textContent = "Delete"; }
+      }
+      function renderList(c) {
+        els.list.innerHTML = "";
+        els.listEmpty.hidden = c.list.length > 0;
+        els.listCount.textContent = c.list.length ? "(" + c.list.length + ")" : "";
+        var econById = {};
+        c.measured.forEach(function (m) { econById[m.fillup.id] = m; });
+        var newestFirst = c.list.slice().reverse();
+        newestFirst.forEach(function (f, idx) {
+          var li = document.createElement("li");
+          li.className = "fillup";
+          var m = econById[f.id];
+          var econHtml, econClass = "";
+          if (m) {
+            if (m === c.best) econClass = " good";
+            if (m === c.worst && c.measured.length > 1) econClass = " bad";
+            econHtml = '<span class="econ' + econClass + '">' + econDisplay(m.lPer100) + "</span>";
+          } else {
+            econHtml = '<span class="econ none">First fill-up — no economy yet</span>';
+          }
+          var sub = m
+            ? fmtInt(fmtDist(m.distKm)) + " " + distLabel() + " since the previous fill-up"
+            : "Economy is measured from the next fill-up onward";
+          li.innerHTML =
+            '<div class="main"><div class="top"><span class="date">' + fmtDateNice(f.date) + "</span>" +
+            '<span class="nums">' + fmtInt(fmtDist(f.odoKm)) + " " + distLabel() + " · " +
+            fmtFuel(f.litres).toFixed(1) + " " + fuelLabel() + " · " + fmtMoney(f.litres * f.price) +
+            " · $" + fmtPricePer(f.price).toFixed(2) + "/" + fuelLabel() + "</span>" + econHtml +
+            '</div><div class="sub">' + sub + "</div></div>";
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "del";
+          btn.textContent = "Delete";
+          btn.setAttribute("aria-label", "Delete fill-up on " + fmtDateNice(f.date));
+          btn.addEventListener("click", function () {
+            if (armedId === f.id) {
+              disarm();
+              state.fillups = state.fillups.filter(function (x) { return x.id !== f.id; });
+              persist(); render();
+              showToast("Fill-up deleted.");
+            } else {
+              disarm();
+              armedId = f.id;
+              btn.classList.add("armed");
+              btn.textContent = "Sure?";
+              armedTimer = setTimeout(disarm, 3000);
+            }
+          });
+          li.appendChild(btn);
+          els.list.appendChild(li);
+        });
+      }
+
+      /* ================= Rendering: everything ================= */
+      function render() {
+        var c = compute();
+        $("unit-us").setAttribute("aria-pressed", String(isUS()));
+        $("unit-metric").setAttribute("aria-pressed", String(!isUS()));
+        if (document.activeElement !== els.car) els.car.value = state.vehicle;
+        $("f-odo-label").textContent = "Odometer (" + distLabel() + ")";
+        $("f-amount-label").textContent = "Amount filled (" + fuelLabel() + ")";
+        $("f-price-label").textContent = "Price (" + priceUnitLabel() + ")";
+        renderStats(c);
+        drawChart(c);
+        renderList(c);
+        updateLiveTotal();
+      }
+
+      /* ================= Form ================= */
+      function updateLiveTotal() {
+        var amt = parseFloat(els.amount.value), price = parseFloat(els.price.value);
+        var total = isFinite(amt) && isFinite(price) ? amt * price : 0;
+        els.liveTotal.textContent = fmtMoney(total);
+      }
+      els.amount.addEventListener("input", updateLiveTotal);
+      els.price.addEventListener("input", updateLiveTotal);
+
+      $("add-form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var dateStr = els.date.value;
+        var odoIn = parseFloat(els.odo.value);
+        var amtIn = parseFloat(els.amount.value);
+        var priceIn = parseFloat(els.price.value);
+        /* Validate in the units the user is looking at. */
+        if (!dateStr || !isValidDateStr(dateStr)) { showToast("Please pick a valid date.", true); return; }
+        if (dateStr > todayISO()) { showToast("The date can't be in the future.", true); return; }
+        if (!isFinite(odoIn) || odoIn < 0 || odoIn > 9999999) { showToast("Odometer must be between 0 and 9,999,999.", true); return; }
+        if (!isFinite(amtIn) || amtIn < 0.1 || amtIn > 500) { showToast("Amount must be between 0.1 and 500 " + fuelLabel() + ".", true); return; }
+        if (!isFinite(priceIn) || priceIn < 0.01 || priceIn > 50) { showToast("Price must be between $0.01 and $50.", true); return; }
+        /* Convert display units back to metric for storage. */
+        var entry = {
+          id: newId(),
+          date: dateStr,
+          odoKm: isUS() ? odoIn * KM_PER_MI : odoIn,
+          litres: isUS() ? amtIn * L_PER_GAL : amtIn,
+          price: isUS() ? priceIn / L_PER_GAL : priceIn
+        };
+        var candidate = state.fillups.concat([entry]);
+        var sorted = sortedFillups(candidate);
+        for (var i = 1; i < sorted.length; i++) {
+          if (!(sorted[i].odoKm > sorted[i - 1].odoKm)) {
+            showToast("That odometer reading breaks the increasing sequence — check the reading or the date.", true);
+            return;
+          }
+        }
+        if (candidate.length > MAX_FILLUPS) { showToast("The log is full (" + MAX_FILLUPS + " fill-ups).", true); return; }
+        state.fillups = candidate;
+        persist(); render();
+        els.odo.value = ""; els.amount.value = ""; els.price.value = "";
+        els.date.value = todayISO();
+        updateLiveTotal();
+        showToast("Fill-up logged for " + state.vehicle + ".");
+      });
+
+      /* ================= Units toggle & car name ================= */
+      function setUnits(u) {
+        if (state.units === u) return;
+        state.units = u;
+        persist(); render();
+      }
+      $("unit-us").addEventListener("click", function () { setUnits("us"); });
+      $("unit-metric").addEventListener("click", function () { setUnits("metric"); });
+      els.car.addEventListener("change", function () {
+        var v = els.car.value.trim();
+        if (v.length < 1 || v.length > 60) {
+          els.car.value = state.vehicle;
+          showToast("Car name must be 1–60 characters.", true);
+          return;
+        }
+        state.vehicle = v;
+        persist(); render();
+      });
+
+      /* ================= Save / Open / Copy / Reset ================= */
+      function saveJSON() {
+        var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = "fuel-log.json";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        showToast("Saved fuel-log.json.");
+      }
+      function openJSON() { els.file.click(); }
+      els.file.addEventListener("change", function () {
+        var file = els.file.files[0];
+        els.file.value = "";
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          var parsed;
+          try { parsed = JSON.parse(String(reader.result)); }
+          catch (e) { showToast("That file isn't valid JSON — nothing was changed.", true); return; }
+          var err = validateState(parsed);
+          if (err) { showToast("Couldn't load: " + err + " Your current data is unchanged.", true); return; }
+          state = parsed;
+          persist(); render();
+          showToast("Loaded " + state.fillups.length + " fill-up(s) for " + state.vehicle + ".");
+        };
+        reader.onerror = function () { showToast("Couldn't read that file — nothing was changed.", true); };
+        reader.readAsText(file);
+      });
+      function summaryText() {
+        var c = compute();
+        if (!c.list.length) return "Fuel Log — " + state.vehicle + ": no fill-ups logged yet.";
+        var lines = [
+          "Fuel Log — " + state.vehicle,
+          c.list.length + " fill-ups · " + fmtInt(fmtDist(c.totalDistKm)) + " " + distLabel() + " driven",
+          "Total spent: " + fmtMoney(c.totalSpent)
+        ];
+        if (c.avg !== null) lines.push("Average economy: " + econDisplay(c.avg));
+        if (c.costPerKm !== null)
+          lines.push("Cost: $" + (isUS() ? c.costPerKm * KM_PER_MI : c.costPerKm).toFixed(3) + " per " + distLabel());
+        return lines.join("\n");
+      }
+      function copySummary() {
+        var text = summaryText();
+        function done() { showToast("Summary copied to the clipboard."); }
+        function fallback() {
+          var ta = document.createElement("textarea");
+          ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy"); done(); }
+          catch (e) { showToast("Copy failed — your browser blocked it.", true); }
+          ta.remove();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, fallback);
+        } else { fallback(); }
+      }
+      $("btn-save").addEventListener("click", saveJSON);
+      $("btn-open").addEventListener("click", openJSON);
+      $("btn-copy").addEventListener("click", copySummary);
+      $("btn-reset").addEventListener("click", function () {
+        state = makeSample();
+        persist(); render();
+        showToast("Reset to the sample data.");
+      });
+
+      /* Buttons blur after click so Space never re-triggers them. */
+      document.addEventListener("click", function (ev) {
+        var b = ev.target.closest ? ev.target.closest("button") : null;
+        if (b) b.blur();
+      });
+
+      /* ================= Keyboard: S = save, O = open ================= */
+      document.addEventListener("keydown", function (ev) {
+        if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+        var t = ev.target;
+        var tag = t && t.tagName ? t.tagName.toLowerCase() : "";
+        if (tag === "input" || tag === "textarea" || tag === "select" || (t && t.isContentEditable)) return;
+        var key = ev.key.toLowerCase();
+        if (key === "s") { ev.preventDefault(); saveJSON(); }
+        else if (key === "o") { ev.preventDefault(); openJSON(); }
+      });
+
+      /* ================= Init ================= */
+      els.date.value = todayISO();
+      var resizeTimer = null;
+      window.addEventListener("resize", function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () { drawChart(compute()); }, 120);
+      });
+      render();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Daily Build 2026-12-04 — Meridian</title>
+<style>
+  :root{
+    --bg:#0a0f18; --panel:#121a27; --ink:#e8eef7; --dim:#8a9bb3; --line:#243244;
+    --accent:#ffb347; --accent-ink:#1a1206; --pin:#ff5c5c; --focus:#6fb3ff;
+    --sa-t:env(safe-area-inset-top,0px); --sa-b:env(safe-area-inset-bottom,0px);
+    --sa-l:env(safe-area-inset-left,0px); --sa-r:env(safe-area-inset-right,0px);
+  }
+  html[data-theme="light"]{
+    --bg:#eef2f6; --panel:#ffffff; --ink:#15202e; --dim:#5a6a7e; --line:#d6dee8;
+    --accent:#d97a06; --accent-ink:#fff; --pin:#d63b3b; --focus:#1d6fd1;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    display:flex; flex-direction:column; overflow:hidden;
+    padding:var(--sa-t) var(--sa-r) 0 var(--sa-l);
+    -webkit-text-size-adjust:100%;
+  }
+  header{
+    display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+    padding:8px 12px; background:var(--panel); border-bottom:1px solid var(--line);
+  }
+  h1{font-size:20px; margin:0 6px 0 0; letter-spacing:.04em; font-weight:700}
+  h1 small{font-weight:400; color:var(--dim); font-size:12px; margin-left:6px; letter-spacing:0}
+  select,button{
+    font:inherit; font-size:16px; color:var(--ink); background:var(--bg);
+    border:1px solid var(--line); border-radius:10px; min-height:44px; padding:0 12px;
+    cursor:pointer; touch-action:manipulation; min-width:44px;
+  }
+  select{flex:1 1 200px; max-width:320px; min-width:0}
+  button:focus-visible,select:focus-visible{outline:2px solid var(--focus); outline-offset:2px}
+  button[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+  .group{display:flex; flex-wrap:wrap; gap:6px}
+  main{position:relative; flex:1 1 auto; min-height:0; overflow:hidden; background:var(--bg)}
+  canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
+  #vec{touch-action:none; cursor:grab}
+  #vec.dragging{cursor:grabbing}
+  .hud{position:absolute; right:10px; top:10px; display:flex; flex-direction:column; gap:6px}
+  .hud button{width:44px; min-width:44px; padding:0; font-size:20px; background:color-mix(in srgb,var(--panel) 85%,transparent)}
+  #status{
+    position:absolute; left:10px; right:64px; bottom:10px; pointer-events:none;
+    font-size:13px; color:var(--ink); background:color-mix(in srgb,var(--panel) 88%,transparent);
+    border:1px solid var(--line); border-radius:10px; padding:8px 10px; max-width:520px;
+  }
+  #status b{color:var(--accent)}
+  #sunbar{
+    position:absolute; left:10px; top:10px; right:64px; max-width:360px;
+    display:none; align-items:center; gap:8px; font-size:12px; color:var(--dim);
+    background:color-mix(in srgb,var(--panel) 88%,transparent); border:1px solid var(--line); border-radius:10px; padding:0 10px;
+  }
+  #sunbar.on{display:flex}
+  #sunbar input{flex:1; min-height:44px; accent-color:var(--accent); margin:0}
+  #sunbar output{min-width:84px; text-align:right; color:var(--ink); font-variant-numeric:tabular-nums}
+  #readout{position:absolute; left:10px; bottom:60px; font-size:12px; color:var(--dim); pointer-events:none; display:none}
+  @media (hover:hover){#readout{display:block}}
+  .overlay{
+    position:fixed; inset:0; background:rgba(5,8,14,.72); display:none; align-items:center; justify-content:center;
+    padding:16px; z-index:10;
+  }
+  .overlay.open{display:flex}
+  .card{
+    background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:14px;
+    padding:18px 20px; max-width:620px; width:100%; max-height:calc(100% - var(--sa-b)); overflow:auto; font-size:15px;
+  }
+  .card h2{margin:0 0 8px; font-size:18px}
+  .card h3{margin:14px 0 4px; font-size:14px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em}
+  .card p,.card li{margin:4px 0}
+  .card ul{padding-left:18px; margin:0}
+  kbd{font:12px ui-monospace,Menlo,Consolas,monospace; background:var(--bg); border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:1px 5px}
+  .card .close{margin-top:12px; width:100%}
+  @media (max-width:520px){
+    header{padding:6px 8px}
+    h1 small{display:none}
+    select{flex-basis:100%; max-width:none}
+    #status{right:10px; max-width:none; font-size:12px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Meridian<small>the world, any way you fold it</small></h1>
+  <select id="proj" aria-label="Projection"></select>
+  <div class="group" role="toolbar" aria-label="Layers">
+    <button id="bGrid" aria-pressed="true">Grid</button>
+    <button id="bBorders" aria-pressed="true">Borders</button>
+    <button id="bLabels" aria-pressed="true">Labels</button>
+    <button id="bNight" aria-pressed="true">Night</button>
+    <button id="bTissot" aria-pressed="false">Tissot</button>
+    <button id="bClear">Clear pins</button>
+  </div>
+  <div class="group">
+    <button id="bSave">Save</button>
+    <button id="bOpen">Open</button>
+    <button id="bTheme">Theme</button>
+    <button id="bHelp" aria-label="Help">?</button>
+  </div>
+</header>
+<main id="main">
+  <canvas id="map"></canvas>
+  <canvas id="vec"></canvas>
+  <div class="hud">
+    <button id="bIn" aria-label="Zoom in">+</button>
+    <button id="bOut" aria-label="Zoom out">−</button>
+    <button id="bReset" aria-label="Reset view">⟲</button>
+  </div>
+  <div id="sunbar"><span>☀</span><input id="hours" type="range" min="-12" max="12" step="0.25" value="0" aria-label="Hours from now"><output id="clock"></output></div>
+  <div id="readout"></div>
+  <div id="status"></div>
+</main>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<div class="overlay" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="card">
+    <h2 id="helpTitle">Meridian</h2>
+    <p>A map-projection engine with nothing to download. Every pixel is inverse-projected back onto the sphere, so any projection can be tilted to any angle — drag an oblique Mercator, spin the globe, watch the day/night line move.</p>
+    <h3>Use</h3>
+    <ul>
+      <li><b>Drag</b> to rotate the world under the projection. Flick the globe to spin it.</li>
+      <li><b>Tap</b> to drop pin A, tap again for pin B: the great-circle route, distance and bearing appear. Taps near a city snap to it.</li>
+      <li><b>Pinch</b> or scroll to zoom; <kbd>+</kbd> <kbd>−</kbd> <kbd>⟲</kbd> on the right.</li>
+      <li><b>Night</b> shades the half of Earth in darkness right now; slide the sun up to ±12 h.</li>
+      <li><b>Tissot</b> draws 400 km circles everywhere — how a projection stretches and squashes.</li>
+      <li><b>Save</b> writes your view, pins and settings to a JSON file; <b>Open</b> restores it. Downloads work when this file is opened directly (the artifact viewer blocks them).</li>
+    </ul>
+    <h3>Keyboard</h3>
+    <ul>
+      <li><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> rotate · <kbd>+</kbd> <kbd>−</kbd> zoom · <kbd>0</kbd> reset view</li>
+      <li><kbd>[</kbd> <kbd>]</kbd> previous / next projection</li>
+      <li><kbd>G</kbd> grid · <kbd>B</kbd> borders · <kbd>L</kbd> labels · <kbd>N</kbd> night · <kbd>T</kbd> Tissot · <kbd>C</kbd> clear pins</li>
+      <li><kbd>Ctrl/⌘ S</kbd> save · <kbd>Ctrl/⌘ O</kbd> open · <kbd>Ctrl/⌘ ⇧ D</kbd> theme · <kbd>Ctrl/⌘ /</kbd> this help · <kbd>Esc</kbd> close</li>
+    </ul>
+    <p style="color:var(--dim);font-size:13px">Coastlines, lakes and borders: GSHHG / Natural Earth crude set, embedded as 42 KB of delta-encoded text.</p>
+    <button class="close" id="bClose">Close</button>
+  </div>
+</div>
+
+<script>const LAND=["_db@enL?lW|Ax@lZLmEBRp@_Hy@sCpBBs@uGrI|AvAvKs@jU~CrQfGn@bBrEgC~Lf@pCvB@cC|GhCdA_AhDR|IrK}Gp@~BlAgCdF|FRIjGnLvBMrEdIPWlCtJ|G|E_ZuAkHkD_FeHc@sUgNqJoAgAaHgFg@jCi@lG^MjDzD?rLvEm@yA`CRB}@}BoCfVvAhNhIRrAiDGi@~@`WbAn@w@sFU`QkBbBhBbNm@zA~@fAy@dSl@lYjPvQlHeBbAyEOHpD_EoBtA|C}F}AMy@yEAoIhEj@x@pB]wDfE|E|GH|IfM`PpQbPbLdD~FeCjB|ClBYEjAzDjBFxDxLxEXhBcEfBuEdI]nE`B`EbB_@`@xAjCo@OpAv@{@b@xARcAnC`Bn@}@cAEjA_BaCmEnA@CkBPt@|@iAmAy@gAv@bAeEpDu@TZjBEw@_@xBG}@{A_CK|Am@uA}C`Ku@pNrF_DgChCBmEwEnAuBtDj@hKdI~FPDnCeFb@eAtEuHiCgKrAb@dBlBWlFlALbBrBMa@l@zE~DB~@{ElAqBnIsEnDpJm@qCV_FtD`JrC_FYoDvAlCrAqBWDhAlBJ}@j@jAl@w@vApE`@w@j@rCvFrBa@y@fAp@DkAFxA|@[lC~@q@HvApAOWhAtAEQdAlDHeAp@jBjBn@m@TdAzC\\w@f@n@|@xDv@r@o@tAfAR{@pBz@Qv@xDiDc@vDt@c@`@z@d@wA@bClB]Bx@bCQFx@lF~@Lk@RhFdA@r@mC{@kBfAw@xAdAxBeBLfAjCFtAfBrCGg@hAr@QC~A~BnAx@bEiHxKoFlCyBrDiBdOt@Bb@|F~IbEdBe@Ex@bAEcAl@rAUs@jAvAiA_A|BbCwAgAxBvD|B`BI{@oFtFmCp@h@HeCtAz@`BeGhDiBxDJYiDnEd@M~ElDpJMxE}BGsBhLcF~@{HjHaA`DBtIcD`HbAy@tAlAzL{HpCcHvA_M`HoJjAd@}AiLh@fAPoCuAiEdAc@c@yDbBgFPrAbAgGHqIlAJ~AiEChCvA`A`A}@g@jAvB`@r@fB`AmA`@jA~@eAp@r@m@uAjA|@gA_IdBiJ\\fB|AiBmB?r@kBvCm@OyA~@lAdG_OvC?[xBh@\\PyBbA`Dx@uBVnBr@s@z@bAb@aA@~AlA_BlAfBl@cCj@fBpDfA_@zBjCxChGnBtDvEjJ|F@~AlEt@`ArBfCFh@vB{@dJtB`IWnGtBHlAxCy@h@vDr@f@`ChBz@dEeDfC{L`Ny]~CsVu@yD`AkBaAkAlABD_AoAy@rBGj@|E`GdBvJcIuFm@w@uAxFXxCeCiAiAhB~@OqAlDJd@kD|BKf@}Cj\\xBxZyC|B{GvJjCtEg@`G{DnEw@bGcMlBb@zBkAHhAvDKm@fB`Bb@oABuC|IeG~D^`CyC~Fk@}FuBLv@bIaDjA_By@kHNcN_Mn@pCeAdFoBlByHpAsEbG`GhJ`Ag@bAhA@vFnEp@xAdDvDRpAbDzNnBv@dDzP`E~BvB~QhCzBvBzHNjD_OSmHzJuQ~HmGJgGfCsGlEuBd@cDrK{P~BGsA_HvChJlIyLr@}FaK[}I_Sv@qEwAyF~C|@lCu@fCrBhFd@bIcDhBAn@bCnCLrFuCrEj@{DmAvEPmAw@`CsAs@_AlEy@e@qAs@hAaB[xAg@m@uDnDPOwAwBaB}LF@w@aEOhCOPsAyKViLyDmIMwGjDiK`AeJAuF{AkA{AbAsDf]iNyDe@sCoD_Aj@pDcCqDFeCwBzSvBxDrBg@yAnCxBcBnBaBN~BmDaChDkFMtObEvBe@b@kDnCHqFwAP_AhJWo@a@fB[{DPzAoAtFbAv@|AbA{@cA|@vC`BqA_AlAz@Tk@B`EzB`@Xu@v@dH|FzEqAE{FxGbHBjGzD}ByBlIgAxGr@eCtBdCg@k@rAjEkCbA`@wC~FpAa@WbAhB^uHjCHdBdBmAhB^iBxA~CY_B`FpBkA\\rAdA}BtAh@vBoEu@iAqHx@aAk@hLc@hA_BmAm@lAP~GeH{@uGdDgC|IgBqCb@hDqBzDStGgJbChBfAkEvGnAs@jFuFbCgFjHoGZd@xA_OfG`@dA`BaB`E]nAdCoCpCxBj@jBpDtASuBeDjBkFt[wMtDyH|G}AdOvG|KiBvCt@jAzAq@zDzLjDfF`GJxB_BlArCpAj@nCpCVfCvChM@lFnCzFaGhLt@[oGm@EvB?w@uBlBj@mCkGe@{LjCmCaIsC_C|@_a@HeBiLZY[}BlCa@rBkElKy@p@_B}ADzBs@sIiAmAjAiGYrB{EcKnAmIiDPiCuO_BbDc@sFc@~Bq@oCiEgBbCuBu@dBcBmB_AuHb@bAiAmDYmBdA_@gBgFfAzFyCwAe@nAmA`AX_AyM{K{BjBlEgDt@vGpCZnDoCdBeEMn@tAiL_ByHfD[uAcS_DiD`BwE{@dBrAoE{AfBFIw@}B_@eBaCpBxCsC@t@yHoCqEuDe@mE~CuCw@g@wEhDEn@oDwLyAyLv@e@mAaM_@xIoAGmA`c@xDg@oBpB^xEmAiAqDfCeGmZ{LvDcDdKMn@jA`Ck@?nBfB[mApD|D~B|NlEvAm@bBnMaDN{EhDhE`A}BZ|C~At@kAZnAfGZwC^hB?}@nEnDpGfFS`B|CtG?fAwDaBw@vF_Fi@_CbApA[eBbBPzAwH`AhDrDMbGjEhFXtGqBP_BoCd@gAi@vCEmC_B|Dz@tAu@_KaE|HxBk@cB`Ar@t@o@}BgAfBd@`Au@_CKpB_@eI]}A~@uBiAVs@r@`ArBs@l@j@`GRwAu@hCIoDGjDWe@{@kI@lIENy@qFXjA_@{BVYo@gBn@zD_ByJUhFu@uHx@`C_AcD`@d@oBiFk@]x@aF[uAcC`EjBvDOaH_Eu@z@_C[|Ao@{Cu@nDNmIuAvDR}BmCiBPfBo@iHq@dFZaE{BbB]kK]fF_@{H_AnE{@iEErB]oCi@gBxAn@oBcIE~GSuF_@{A_DwGr@xBqA{Ce@LnA_CqBjAlCiGsCoDt@nBsB}JbAiFiE}FVvC~CmHsD`@xBwBSqBeCqD^jCjB_FyA{K~AhD`AbISyDdBaDk@_E~@eDkAoEj@lECK`AkG@|AfBkBsA{IH}ZzEaIlEfMjEfl@oEoJpCpC^wJlAzB~AkBlDoOpC{BeBlHsA_AwAoH|@hAr@uAm@uKz@vC_EoEeBeHkB{JnBUmMzDoAmSlB[|@`JlA{EvBsHMu@iCwFC~A}@uUcCUt@sHcCkCC~Db@lAxBeIHeBoAcK@sI{AwC`Cc@kAyFQhEuCcC{@k`@zC`CKaPhEgEaDfFuB`GCNwHaI_BsEoG}LHyFh@tEtFgEtBt@~JyEhBvJnHjOx@wQpAoOkHRuE}Jg@eBpFqIx@`Gu@iCeBhB_CtIgArLPqB}GfGaDqK}Cd@_CcGlI{Mr@zNeEqKJfBkAeEc@wQdCiJ?xFfFgDoAtA|CoFxAI_KrP}CbAaFai@u@fGkEyEp@DiBsk@}C~FFuAk@{PCtAx@qRuAkEj@`EyAaMDk@}BoP}BwLdArLx@aT`@hEpAo[u@wPzDdAz@tF}@uF|B~g@zHnHpDgDyAi\\cBjGBaAcAuHGsCfAiB{@eC|CsLeB}Rb@|Az@_Ht@uQT_I}DoJjB{NJ}BlBhEX_F|@xFXaPrG{IyFoEjBwLk@oJhBs@}AoKZ`DeBqDcAvEDsLaApAy@id@dBjOT{OM~DzA~AmA\\jCaJyCyFAqInAtFn@cVlDeTu@wQf@uLxIwFeBg[h@{D{@eBjBoLzAkCu@jEqBmAgBuOdA{PUoWpD", "~cb@enLs\\hGeGnHfCuDgEMgKb@oK~CrDhBlDk@mAfAfKm@wDh@DvAxEx@aEfAtD^`@iA`Ax@dJwArE{CdKL?qDxDFS|CnCxA?mW", "ofEadEgAz@w@`GN?]~D_E`FuHzSaCvB|@Ce@bEuFpDsAdEh@[{@pMeFbDeFnQa@qAaAnBcE`AkLjLI`BhD|A}BQ{GtFuFaB}Bd@aEcBsK_@qGaCaB^t@xGoACfBXLpDzPz]fKxKhNvI`MtOjBEk@`A~C~AdEbKtApG{C`E`AdDm@Gd@~AwAzI{D`C|@|B}@~Gp@b@yAzJbE`IxQ~GjBfE|G`Ep@g@EtDqD`IHbKvQpJaA`AYi@pBlN~ErDzFpJvQdMpL~BfMm@zNhDtFuClAj@lBgH_By@XiDhSo`@xAsVzOo[JkL}CcNaFkFg@uFlD_KoAkC~EaMoAYbBw@vA_GdLwKvD{IuAFk@uE]|@aBWfCcAeAJG}BfAS_C{JvAqCy@?Ry@fB^jAaDv@t@|@yAGlAzDRr@{@LhAl@{@Q|@\\q@@t@pCDzBiD_AkA~@\\b@c@gAIzASy@q@|@h@|BuBlEIsAk@nNzAvSxGvKeBbLr@nG~BvFyAtNkK`GuBKmAdDaCyA[`ADX_DrAc@c@y@vDqAn@mDjA^Os@n@b@r@aA}A}@~A]qBg@jEr@Us@bBUcAq@xCKoBg@jBFGqDgAh@}Cu@zD^?gBjEkD}D_EkByKdBeIeAgDlC{Df@~@Y_E_GqLj@`@kEqDuAmHcD{AqCcGuGcAeGiEoBwCd@iGoBeFoNgHoD_J{AY{ClCuIm@]`AmDDkEaC{DUwEaCsPwA_Hx@wEyAgHp@qJeBgC~ByBkApB|DiCvDbFlEe@lAaL~DyEKkJfBiBbEeL|AcFbCuEsBGiGaIwCwGz@i@`BkIb@k@xAcJN_LzBiK{CqDL", "vyNav@iFmBEFh@z@{@B]IQTvDlC_BlCxAv@xAD`@kCzAf@n@cB~DW`@z@`BmCSdAx@IHwB~EyDjB{@sAvAp@v@nBeAAoDx@Uw@a@rKqJmAARcBfG^q@RvP}CxQuL~L`Bd[cInDiCvHeApKwIb@kAyAa@x@e@eAiCzC{GtKaJFsAnGyB}@yB|GgECsBxBMrEmEzD_MnJeCkAtJwIxH]hC{FtFwCnLiDz@iAjDlB|@~@eCpJyFJ}FxDuDzAt@vGkEuEN~@o@m@qBhI_GzI{TxE{CdLiB?sB`J{KLyB}AdAp@wBvCLlCyDfCoHeAgEdBwGmBeTuBAbCEw@kCfAFnBaHiKl@nA~CmBuBWtArAzAmC{Ax@wFdCu@@eC~Cb@wAe@~@{ArArAjBu@}AcBrCd@s@yBz@bB~ACYu@n@z@tBi@wCiAfCz@hA]oASjGKmDe@`FFqCe@nCDiBgAtAj@j@gAsDiDnD|AZ_AlAl@sByAfF_DmDH`CKOyA|B|B|CsBmBu@xD[Gy@{AdAxAeA{CaAdBQo@oDh@zBpCnB_@eE~@cAfFdBkCaC~K{DeBc@vBeAyCh@jCu@yAQvDg@eA_BvAbA|Be@pByEs@vFdD[t@iCH~@`D_AiEhC`C`@xRiGeAyAi@tAqAq@zBq@~ChAzEyAvPV|BwAtE@ReAxBVyB[hCQsAk@tEr@Xw@fA~@_@yAdE`ByCdA`B`BfEa@RpAd@o@B|@nK~AaD}BzDD{A_EkE_A{Gl@|EeAyDcA|GZfUlKDfAwD^~DnCvGbA|W|Lj@{@zGdBbAu@jAdBhCe@SbArAMlAj@wHyEsHXLgBiQoFZuDkC_ClGtAdAiBdAtC`HiCfJxA{B}AfCsE`K~@fAmCuEc@tIe@eAk@zCHpBoAsIwI_Fh@gEkBiFFqAiA`DmBuC{@~DYnEhBbAaAFp@~Qc@tCsBuDQzKwAeVqD_CfBuOIrGgDqDdBqGC~FM^aBxKQ|AgBvOmC{BkBgMUsKcGgJ_Ay@z@c@aBoJMiGgBwDl@tApAwDkAqDfAaKMbAx@wGf@sp@l@yp@fHlCqBkHcBy@zAmFU}SsDpF|DmTeDtBwAcO|FyDqD_@jDqN_Ba]zDaL@yE|AnGh@]lAeSXmJcA_LpCrBj@iGlClByBiCZE_AdE_CiMcDjJtAxFSkOgCmF~CcIAgFbBySEaAsAyFtBSuAjDDxB_BsGUyDd@z@|@}Cy@pBdDeFz@`@qDqKgBfAuA~Cr@gAqBwDKxP_BwAkDhDSgLiFsQhJjDKfBlByNl@vERkFhFwDqE{E~@qChJeEk@qDyGuD@dDaFuQ^lC^cKbAnC~@_Dn@vGf@aHdEnLzEnBqB|F@qGxCnQoAuDjAfHfDnNeCzEJaX|CnFdEtJAdClCvRwCZx@wI`@l@l@sC_@yEfBvCjAhEKmBt@dJzBkAj@jHpFh@bHmC`CKkAkEHuCtGjAvAqKqA}a@~K_QP?xL_JvFJtAmDZyAiByA`Bd@uB_C}AzBcKpC{AiLaC{E{E|AgI~HcCwGoG|@_DnCJuCuClCoCwCaAcQ|AgDiA{GtDoCIL|AwIdAoAu@VfExFBeFNF`CgB?|@dBz@q@pAv@}J?`AzCeCsBcAnBaGeDqArBVmByCm@tAk@sCUhBiAiC{B_BV`Al@kGbDhCb@uDEy@dAvCpAqEe@~CdBuDg@l@n@}Cz@~BZiFlA|@~AlD[qDj@pBL_Cd@xAHmC@tAr@eF\\Lr@eAm@jA|CwDeAh@l@qBIfBrAsCcBf@t@iAc@K~@mESp@b@kD`@bMjBqFe@|MbEeOeEqEz@n@dBqDgAgCzAlAbBsAn@xCAuD^zBAoBfA|FdCxI^rFfE|g@AvD|DhOrEO`B~F~DyQmJqKqByHRw@hCvDpAvHBaEN_@|@kDi@xBrC{B?QvC}GvBqGa@}DnBdAXtMzAAz@bC[fF~EjCeAKkCaIgDoAbAoCgAvHDwBmBfLbDpCa@o@pA|E`Bb@s@rBv@@gAjArCrB_@AdA~AB~ClGqCbCu@aAUlAvFf@j@iALzAdL~@jChBe@rCvCdDfC}CaBfGrD`G}@kDrCmDcBiCtCv@}@rFvD{BR|@{EzAVv@pBiA}BrAf@|@|@w@oAvArB]eE~@{AbFrA{D_@`CpAm@hBhAgCKEbAc@_AWbArAz@hD]iBj@dBr@aCThN~EnJlHh@o@_@v@xDhEyHnZjBrJCk@jBHKwAjCeAt@uEfAL`AoBy@_BxANk@gEpEqEhBk@dF~Aj@aCzDO_ASdE\\_@u@fElAq@]j@qAZ|AdMRiF~@|A`AmCjApAr@fAoBtAQQtA`Ai@rAr@`EsC`Bz@nH_@B{@C|@xD~@{@g@fB]X~BzErBq@a@hCKs@v@|Ct@h@fDjAHgABw@bGlAzDWoAnA^JrCB~JWhB}J|SeC?yCbC}K{B}Cn@gDwDwAqIkLsBmGx@|DlI_ANrAvGh@eCdA~A}@BXvGnCtE}Ch@qR}@eIrCe@vDfC~QgIhMyAJRq@aDjA", "niMfjI}AcB`Dz@FwCsCFAv@k@mA\\dBwAiCbCu@i@gAbB|@eDz@vCi@e@~Al@qAApAjBqAu@gBrBe@sDm@l@{@|AzAO}ArCa@gDPzAcCeCNlAiBhAh@gAcCdA[oBe@`DoA{Fv@x@iAyARbBmAfENaDg@tBKuBo@x@{A~BJBiA`Cv@k@l@~@k@yCgAy@_AhBa@gAM{@n@eAo@p@~@cAB|AHuBKm@nAcBqDtAXO_AoCItCi@aEeCrCgAmB_AfAmAu@{DaARbA_AeAh@[aAhBu@wBgBz@f@hAWbDv@w@c@|AoByCyHbBeLiBi@sHyTR}QwAiCn@gEuEcUb@uJqB{KJ}Gd@yHhFeFzUwJzCwC~AsCg@eBbHeLfGgRfEcHhFyC{@_ApAuG{FqDy@{C`@kAhAfB`CqA@_G}BkAj@w@mBoBZyBgFw@RsBcBYDeC}Ck@_CcEUw@dBy@o@uM|EoGcAcBfALdCiCxAPhAsAy@q@aCJ{EvA{EpF`@aCgGqDNkCwAcCsA{@oBT[cAmDH_IiFoBpAhD`BkAjDlBpDsAvC_Cs@GqAnBwEaHyCeAZ@u@vAJk@oBoApCsFv@u@jC{J_@iFtB{GuAzBc@}MOjEjAmBlBkCO{CzABhDaCImFfCoB|Bh@|DeAeBoFpEqQGwJxD}BpDUiAq@b@iBlLgDlAh@bBo@@xG~FlAtDx@nAnCh@eBPkG{CcAjEwFg@pA|Dg@{@gDeEg@~@kA_@rAQwA_DgC`@Om@{DdB]k@IpA_@q@y@jAw@[Rj@e@e@QhBqAwAeA~BdBnA}BUlAv@LrCwGmEgFhB_MCuHjDgG|FqHZgAhA}AlI\\pFpR|YnAbAj@uA^p@x@j]nBfCTtFzFzJQbBbEhBH|AnECD{@~AnAhD[fEnD`ENlFzC~B|ChBSmAf@zArCcAfDx@tGzDvCxEnJbGjEoHsIpCyAg@fAhFxG`A~FtH`IpKt@rI{ApBoB@iDXlGqGnDb@dCaCfAKnBnDpF~DvAfOzAtFm@aAxBz@OL`IxGr@rFyAFjGsBjAkCgAe@jBdBr@z@gAtBXeC`AjEfCd@|F|GbAfCzCgD|DqEf@DnCfJ~EdA`ErAVlAiAiApAtEvD_B~A~BF{BB{BlClD[jIjBnAfFnFcB{Ba@TdA{ByAf@oBrGAHfBjAO", "}p[zpFIz@tD{AW{@dDL{A_@d@}@pGjErQeDfDiDXkEUXf@aA|BuA|CR}A_D~AiC`AbEtD`@a@mAuA@?yCiBuBl@yEEjBpJpHE~AhDsAqAB`D}G`Cu@WsA|QmEl_@dDxIpCjCvDtUAdKnFhGMhHiCXgDkCm@c@kGdDaHb@wGvIoQiCvA`AwEi@hC]s@gAjAdD}JuB{NcA`C_AgCmLgGsBr@uIcDsKsA{F{Gf@kDuCmDaCvF?uBgAl@GwA|Aa@KaBgDnAsBe@tBGgAiBp@d@ZaA_AsAqB`ArAsAgC@hAsA}AgB}@xAQwCk@`A}@_AM~@s@cBoBd@_DxCj@~CW_Ao@|@`@uAgA{@iBXGjA_@sA_AdAmAcB|BiAyAgDcBYEkCkAJ\\_AkAr@\\s@_BgAa@n@cG[FiB|Dy@g@g@sHtCqA[m@tAwBk@}AdAiCeAr@r@mA]BvAkB{BsA|AfBtA?|AlBF_@jAbCzF}FfEwMbEoB|BiELsEaOh@mFgB{FlAEaBqBImEoAu@kElLk@vHuCm@eDzCIfHoB|A{@fKuNrGkDrMc@g@q@v@BiBwBhBE}@WfFcEdB{G|J`@nG{BlGpBbNlC`Fc@p@jGtEvBnGo@f@hC|B`@hJnMbAh@l@gBe@zI`D", "jvG}uJm@mBlCpAmBsBrB~@@iAxCf@uBwAfDr@mE{AhNnAr@gBhFKcD]fE?cCSrBMeAw@bCb@cCu@lDTuA{@nEm@{BoBbCv@}@yArEU}DIvEIqCk@nEC_Cq@jCUmHSjIGuHu@fCa@wFt@lGoDeA`BlGjB`@aBsD}@zDd@o@eBxB?gLgAzC[xFtAlCiA_H_AvIFqRaDxBY~OjDwBk@fBe@kF?tEY{Fe@hI_AeNc@vMMeUwApKHcCc@~KbB_BmBcFNzFo@wQt@|Eu@_C}@tOd@sFcA}HZvA}BqCn@oAw@jFEuDgDfL?bMwBqIWyMvAxGkCmE@`GQmCe@jEXiF}@fIJeG_AzHDx@aCbAvDfKq@gHmBjD|@oBwAzDOoGG|GqBjAsFrFb@eF{Av\\_IpNk@rKfApIm@_CbAzKc@vEaAqIs@nTkAg^IfPa@oQDBeArRXjVmCcXkD}QOoLmEvRRzA{@eTyCaEjAfA{AoIf@F}C}KM{NhBbQiCy]}@kApCsEkAgTjArGuDcg@tC|@cBuMDnSmBmb@rAz@gAp\\i@gIeAi[jBoD}CkjAd@fq@`@vKzAmaA{AhCnAk^Z`WzA|j@CdHjAuq@c@hItBm]eCnJrHeVsEuO^eIcBkWb@~JjDpg@~@i_@Hf[pAi@dAmPo@hYrJ\\zA{EcAwIx@`Kd@{Oh@WdBzZVsD`ByKH~Kd@wNp@p@tBbQsAaKfAvJBkJVtAnAaL`@fCn@jNgAjAjBcCrASsA_Hf@VjAlKl@pIuAsJL|Jg@bAt@~FqAuExAdGr@hGs@cEr@pGVkOHxMl@eD~@sGw@eC~@zIPuEAp@v@qD{@_LbBxBx@uFUbCv@cDErBvAgDhBvDJLqApDpAzFqDhVaCkEx@|E^}Qt@pGbAbFk@dGjCaPA~KfAoF^gL}A{R~@xY|G|QxApBi@Px@tHJ~DoBkBjCjFr@vHnGzEW{@~@xGt@r@q@KfAxBYaCwAlCU~@`DzIHx@rBtD_@{C~CrFPcEZOtAfEc@wCv@hDR{Ad@|Ca@{BpA~Cg@aAtArGLiEhAhDYqDdBvCn@_CJhDTgCRhD^yBn@dEEyDJdDp@cCr@lG?wE~A`Ew@tBfA", "oh\\`~@oDZfC|AzAeApKo@fIqKtF_ATiAh@x@`@s@[jAlDmAy@nBjBK{@z@fHImFrBvCrBrAs@xE\\xEsFvEp@c@gC|AiAqBMjCe@kAWfBaBDeC~@JMeAfQwDrBcA}@g@~DIdAmAe@qBfA~DlBj@J}CpDiByCFcBoAyA~@u@_CdIf@dAaDlEIy@wBoFaBwHjAe@dIy@fBa@mA_BpDcCq@{BsD{CUJ}@{CcAmh@tMaGnEH|BuJ|Bm@jBtDNm@pC}DvB}AjEaCO@bByCXz@d@y@t@", "wmU`XpA^JcDpDTD}@tBi@~E|Bf@yC~G`@z@sJhBb@i@{@nAaAeAN~Ak@a@iBhA}@?gDqCwDq@jA_GbAs@mGaI{AyD}GyG}@m@_An@c@aBa@qDaHK~AcA{AuBtBb@fByA_@LlAqA_@uD|AbF~AuAhBlFd@qAdBvCHwE`GfAVU`AgFnD~Bb@|A_A]`ArBjC]lDlC`Bf@e@hBnCuAnAx@vCh@Sc@t@~FnD", "gxGh~C`EaB~CuOu@kEcEgGlBqNeBeG{IaB_Az@DaBaB}@LpA_A[^y@qAeBErAu@gDw@B\\gCiAl@mBwAP{DmBaBNfAsCpCkB`N|@lBr@oBv@Rk@bGnAhA@|DpMti@bLbB", "n{KebKfb@kF~A}@wD]~Gs@~BaDz@dAlEuB]fBhUIaCoE{Hn@qMk@dEoCuGmBkEH|DUiDaBlHuGpBZvFeBjFbAsEmBxBuAdEDg@eA~Bn@nG_ExBbAaD~AjQs@_DtAbLuB}FvAjX[nBgBfHx@xDs@rCuBi[Um@t@y@mCvHkAaDq@wEr@tHqD}I\\|Hw@oJBbGcAqTiAgGbEpCjDiF{B{KtCdF_BwJPtH{@aE_AeNt@xF|BuLg@fFjAuCBtA~AaHwBr@pCeGyBwGlAzG`CiKwApG~B_DYhAfBkIiDrCrAiFaAgFr@xJbBkHc@jGtBsJkCsDdAIp@xPb@uPLiBz@rMe@_EZxDn@aDa@sAfAdIEcPhApFb@kDKu@nAwAe@JdAuAs@PtAm@iA{AjA{BmAdBbAkCa@sB|AfDEeDRvCr@sFm@|@bAiCuAhChBaEa@U|@kCmAsCjAtDJcCx@nGA}D`AfE]u@rBhDgA@pEfKkDcF{BlHrAmAyAdBv@tCaBnFEaDxBvFIY~BwDo@uB|DI_AiAtA{Bo@aCrA|BXsE~@QrC~CqBsAjFzQcFm@nA`GmAsQhJ", "_iSh`@bNiLzFuMjF{EbAgHpEmBnDyGhGaE|@wDeM~@}CdDXdA}HrDkFpGWaBoGhHcBPg@r@tAl@aC_AoAt@xAdEyE|@U`EoAP`@fB[_AyCT}AfDhAtOvAyAVfA|By@ItArB{B", "_qYuqEp@t@hCwAw@iDdFAdIdC^}@r@lBvFODkA{LgGsQIiCsIuB_@`BvA}A~@cLuGeCqHD_AhAL_@gC_BaC}ClAz@mB}BAyBvJjB~FxBLKpFrAlC{@tB`E|Co@eCdASRhBdBU`A`CRiBdBhBpFBeAg@lAc@Pn@b@aAh@nAoAhArDpB", "tdUgnLlQqAjD}B_d@{@zMkAbWP`CqAqSaB|RZaBw@rGS{BqCcXoDF~CyIqA_Ir@hDxAmE?aAy@yDZbEiBeDCkLrG`ByHiHYgH|A}CfJ}TfDEfB~Au@dFnAzD_@cAvBqDsAgBdB|STdHwBbNxCbYt@fAkB", "?m|HvTR^|A~K^iHaFiF@mC{BpErA~J_BsGiCViAlCXqBsAoH[tAg@}@iCdAb@`ByAuB}AhJT?n@x@k@u@yEyAF~@}@pBfA`BlBaDyGtFCgDkArAsCsCDMaDkKAzGdFkOWnCnEfDd@{CTxF\\uIf@yDjGaFzAOfAzCJoBHk@T@bCGC}FE}AxAfDpDfCVkFNFn@tGfA", "x`NqfOQ?oaAd@|L~@k^i@kN|AzFfApTjAtTQuOd@fTvA}`@_Ar]lEdGe@iChA`ME{JXfEhAlPa@qEhAh]`@qU~@rZEwY|AxKLeId@vJVkEp@nMAlBbCdSiA_@dBuVb@jAhBvO`AlIiC}AtA`FiAg@dA~Eq@xDjAnGgANz@fDy@Nx@`DuA`@hAtEa@_RyB`IeCoVlBqL{CpNnBe@wEhDbBhAy@jIt@}B{BaJc@aPdAtDu@cJk@dSFoGEtRyF_PH{RhCdOyCci@kBvNAiLqBpX~CtLTuGw@fHCxP|@mBu@_SkAj_@nB`Ky@{\\kAr^v@qN_B|RXsDu@|MEoW{AuTn@vM_AmIw@y\\vAbK_C}_@yA", "wiVf^E_HrB@b@}CyBoDDqCoAiB]j@t@iDm@Pg@cDo@u@_Al@}@wB_RfBsFiDjD`G~WCp@pE{BzCqABkB}BmJEdJjFjAUmFhGv@tAiC`DzCNRpA|AYMmClCaBe@iDbASnBdAw@rOlEEGwB", "oe`@b`HdErAnGeB`EFYsDgA^f@aAwGaFiDGqHmDsGaMiD_A`AXkBdCaFaApAv@qAKFfBjHtGXdBuAj@jDFlBkAkBjApDTpBrJtClA", "ogUtt@pSmApJuBjEX~GgASqA`Gk@uBs@o@{BcMhA}BvBgHT{BiBoHrAyBtD_GF]~DtB_@", "kda@f_GWsEdGcCgD{AkAkEtAsCmA?vAAbAwB{@f@KmAvBq@[lApGiKiACe@xB_@o@kCpBm@a@@bCmBhBh@dBwDfAPqCmBhF}EhAeDeBqB\\lB|G~DNvExKnCfAzB_A_Ay@", "~wIwdH|CHaGoC|Gh@cAcBtEtAbHs@hDl@n@cAcFyBfEFkDcCgB`@dAuAiBM{@wFmHyDqAr@tB@eAt@bFtHmC{BHl@sCGdCjBcEUn@bBwDiBB|@gECjCrDoFa@~D~@eAb@`Ad@kAbA_CaCfAzBaBs@a@x@jBpD|AAOsB`CnAqA{Bz@wA|EnD", "vsMo{BbPN{BgBV}@rDQxBoDbRiBdAm@eBQh@e@rDC~F|CtDFeCYq@oCaQaBmGz@cQ`ImFb@BvA{HtAjD`A", "_fWapAfCG|C}DM~ChDaDzAhAdCi@cAeDpAc@NpAlAkA`AiFYwAkBl@g@{MsI`@b@vB_ApDxEtHy@zDqBbBCeAgBMcA~B[oA{AZs@j@vA\\m@dBuAAThBNuA", "fiBumKxInAnMmBhIZkGuBxOcBaM[~C_@wDu@xPGwCE`Aw@gDXh@gBoEhAlCwBkJrAm@hDeCyDiEhA{B_BsClBj@iBqIRmA{A}CjAmDk@`Ct@qIlErCFmBX~FdCvKxA", "glWsc@zDgBg@eEpBwAv@xAzCsA~AlDp@g@_AiDgFyC{Az@`@~AmCaCgARKcBsCFRmDyCfBXjC}@Ti@pFvAjAE~B`BmE`ApB_AvC|@pATiBt@l@", "~p@ccIbJrA_Ay@jCVwBu@fDF_C_AvBOkIqAvFPsEaCbGg@}BmAnBwA}HDoAwAhCIcDiBgAt@o@sA}AZnAl@kFk@mCtC`E|AQ`JpIjA", "k~ZoeG|HaCdCdAfBy@d@bAsDxApFn@^qEkCkAb@eAwEBaBwLkJxGqEb@oBqATfEuBIlJzApCxD", "ovZi~Gq@e_@zBqF[qEkEaAjBuB{AYcBdQsH~PlC{BpEVzAnGyExGh@dADiBlDa@dBtC", "t{LooBv@nAzB}BlJh@vBqAs@o@uJZ|AeBWsAvCm@_Cs@{Pt@k@nAuBC~Aj@cG|A~@nArKk@~AtA", "`oV_aMB?v@dBlNpAdJoDzEA_McJbEwBoSi@oMnBkHq@mMlCh^rH", "stNod@nBwLWl@m@eIeAT`Bu@{@McFjGiBdHnBdDrEd@", "oo[xmGrCmCPsAmA^bD{DJuCaKtBeHaBw@|G\\q@f@~F`DcB`AtDlD}@", "`_QusMvDqGlMXvGuCmRJ[hBcOs@bBf@eMh@bNC}Gf@hEn@}Fe@gErBa@q@yL~@}]yAuKdA~CvAkEX`NrA|IuANfAxXNdDyA|GjAtL{A", "~_LvvIv_@kAcF{@M|@}BK`DyAgFzA}@o@UhAmAm@|EqAsC{BzEMAwBkIk@eE|FsO`D`IfA", "ckJomMvCe@kArA`GUiEp@rFU}@`BjOScJ{@nL[kGiAoG\\zFk@mJwA|DeB__@}EyUG}V}Bf@tChk@rDpLpDxDWGjB", "fyNokKhHk@dBgBxLtE|AwBhHXeEeBuBkJgCjCoAu@wOxD^pBuE[{CbAjDbA", "fqUusMbLs@qOyAxLVgN_AdKAcLs@|FWgEm@_VfEqMFpHoDeG}A}EnEgFZu@sAeFj@rB~CnPCfU`C|Kw@eTsB~Pl@TsApH~A", "vkQwlNeWo@b]EcDcBjMUHu@iM`@|LiAyPa@xIy@qKqBe_@bGqCaAa@nD{IQcDdA`P|BlBgAjChDzE{A_BzAbOIxDw@iGQzNuA", "o_Bg`NpHgBuLJnGe@aMw@~Qh@dAcAwViAdDy@dFr@LmAtM`CrMmGuRaAbHz@qI~@iCiBgJnDr@eFwGjCyBs@iSlDrN`AvKjJtHoA", "j|HzCwAgCeKb@xAhF`EdAvCGj@cC}@Kz@s@", "uoXw`EYkCh@jB~Aq@mBsFf@eCbA`@m@zAxBRJiBaAp@xA_ByGgB_FvDrCxHfCfA", "krVohCdDwESmB_HmIuAx@bFxQ", "ao\\nd@~Gx@`GoCuHIk@gB?fBaDE}C{Bf@cCgCOm@h@xAdCa@lAtEvB", "frOo|LjKJzQm@iDyIeOgCyIV`HnEc@nC{EjC", "ghTwqBhAuD}B}BmIWUjA|BbEfDbBpBg@", "f}Qm_MjFRFq@G~AlELvTkG{AoA{Kz@mAsAnJy@mFPtAuAkWPpHrCiKp@~AhE", "opIcyL@?`B_D|HNbBiAaMaDbGMyFc@pAs@aIUuIT~GpBUfCcNlFpUE", "lpWgqH|GeFbDFcBcB|B`@jAeAsQxAsLxJlJu@u@kBfDr@", "_fWf_AlBNk@qCaHcEsLq@rSvJ", "w|AkdFrMmD`@yAwRq@`CxH", "vpQ{`MB?t@qK{^L|JjFtLEgD`AtHzA", "ys@wrFt@cKqE_AwBpCf@tFjFz@", "m}YyrMfEqCeJ{BeJvBaDsBeXhCpKxAfEiCmFfD~a@F", "g~XcmEhAj@h@kCnATwD}Ce@l@yC}AiCZ_@pApBtBzB}@nBpB", "__Xz@wAxBzCiCr@{FmBmFMvDlAlAyEcCBdBdBv@qCtBfEs@OvC", "__XdRoEw@cGb@eBpDzDiBbHVt@mAt@dBQcB", "wr_@rjCzKcEzD_GwQbM", "bpRusMF?nCiAeFaAdSJcKc@bE_CmKrBvE}BaKTqBy@uF~FlCjAxKD", "fzU_cNiIXvIfExCgB~J|DxEaAxIt@aTqGyLY", "gzUzw@p@wAiAy@eFx@rBsAo@_@}FhBvL`B", "}vQslNpRsBc]yBB~@_Fk@iGt@TpD`XM", "wgDsrNzSvCfUu@aIeAnQPhEsAmJAIiAoOjBiBiBw@nA_Jq@qLpA", "w_Wbs@lGpBpJa@{BeByElAwDMwA_BYt@", "xiRwmLqEcEoPlErGrAlN}A", "caWo}@QjCz@r@|B_D}Am@cAyDkAf@dA~C", "ilWseAEyAvCeDkDAiAlAq@jFtCw@", "o}Yls@jA?mBkD{DH\\|A~DbA", "yySvQrCe@d@eC|BIi@wAkCIq@bDmB\\\\tA", "o`Vov@dDjBaLmLF}Aq@l@EiCk@tD`ErBtCpE", "oyVg`AVcHeE~Aw@c@BtA`FpC", "viR{eNpVcBlIXcF{ApIMzAkBy^dBoGxD", "_rRmfNoL{G@vB{GgA{HfCd_@bB", "xsNggMfCuCgTf@oGhCpSV|Cs@", "f`NonBrCAxBeBaHIoC`BbDN", "_mVx}@rEiBgEq@qDvCjAx@xAu@", "`uJo~G?@~GvAr@aBcFgE?tCtCrBiACcByBwAbA", "q{a@noBtCv@`C_AyDaC}AhC", "tl]wuBJ}FoEtCbEfB", "wqVgpArAeBsFlA`@dDv@FdAuC", "ltM}gL@@r@|B`IR_AgEwHr@", "jb]gcJ`Cy@u@y@qD|@j@wBeAn@g@iAcE`@@nAzBQ{@j@fGnBm@oAnAZ", "gmEawEnCkBmMuBfCvAc@|@xEjA", "~wXoiI_EnCrHwDdB{EuD^|@zAgD{BfC|DiCVfAl@", "uhQ_sN`Ms@iYkEwN|BpDtAlUj@", "nmMbnGxAUq@gE[}AeB?KlGdBl@", "gw@ebGzAsDqDaCWrDlB`C", "n{KkoBnFHLuAiIEjApA", "wg]xe@x@_DwFnGtALfB}B", "~cIuqLpJx@cB_AbHC@{BmH@eGbC", "orWpS}Cm@{AhBpBp@fCmB", "uyCwyEfFm@AoAyLfBcBi@`@~@tG?", "nbKwqHvN_DkJj@mDdA`@l@", "w}a@syLgEsB?zAfEV", "~cb@kzL?{A}@c@gMbAdOz@", "oiAwvIIvAzEmFuDm@{@`Am@_BiAjBvCtB", "kfYnd@Ty@sAy@YdDnBhCW{D", "zzQwsMgL{BkEzDrR_A", "g{\\rX??VtCjBoFtHyEyLrH", "ohWwcAPqBeC`@y@vEz@KKjA|BgE", "tzXwvI`Dy@{@cA|ABh@uCgHpDvBTsCRBpBpA}@", "gnLvuH@?FsEUzAqB[j@z@_Fc@NbAfDK{B~@zDm@x@p@", "voJjdIfAz@jAm@wCaAAoBkCrAiAw@e@z@vFTiAj@rAH", "|rMnwH}@gCbBvBpA{BwBP]oCaAjF~A\\", "uv[wsMdCuBe[zAdKlAxJs@", "`hKo~GjH{BmAwAGtBmKBvDxA", "wqX~eAkBRrB~AtByC{AjAa@e@", "_db@|cBfBnByAo@?z@|GHkHeC", "~cb@|cB??????", "veOygKaFKpJxCl@_A}DmA", "wmU`r@mCl@vBxArBmC}AD", "vjYufJfDk@@jAdBeDyGb@Vt@dDm@sDxA", "_g^|y@eDtAvFcASu@}@b@", "~vQweNdJ]fA}CoStA`FdB", "w|ZohM`Sg@gMeBaHxAfBr@", "nnT_fN@?lDdBnMUEqAyR@", "_uCcdNfGjAf@iA~H`@HeCuK[cF|B", "eqHqlLvCgAiEsAwEpAhGhA", "fgMjkIaAyAaFBvExA[v@fB{@", "tb`@uhKtLiA?sA_R~AhD|@", "f|Ji~@xDN}Aq@h@qAqCYJlC", "bxPfExASwAy@hBwBo@c@sBxDv@n@", "_tUtu@u@cByAR\\lBpB]", "}aThSnAEMcCyBf@v@`B", "xuJ~cIvELmD_A|AO}BJ~BmAeHJzCvB", "poSegMB?bK_ByAo@{KVlBvB", "k~Vf^{@}B\\~C{@TrBtAYmC", "y_Uvj@oGCzBv@rCs@", "scWo}@~@rBwCuJFtDnAjA", "gwYb`FpAu@sHH`Fj@", "ndYyeJzBlAbAuG{Cp@c@tC", "ntLlwIsHc@zBZ{ExBvDe@Cs@zB@St@vBoA", "fj_@_vJlBp@|F{AeGm@eBvA", "xjYwaJtA_DyCvGbAwB", "~__@mtI|DPaFcBgCfAjDH", "u_RgE`AqAy@YoBdBHtA|AoA", "ep_@v|ACgA_CpD`BX`@cC", "`bIjEgAaBc@Rt@jB`B|@k@{A", "gm^zx@vAyDeDbGlAiA", "vlDowL_LyBuAvAtN`@", "kiRfE{@|C~BqBcAk@", "fgM`qIaAm@vAb@nBeA}B}@qDpAhDz@", "w`^lq@rBmBiHpEtDcB", "_fW_{@j@g@gAeAqATC|@pBX", "mwColFrHmD}Aa@gDlAm@`C", "wQwtF`Cu@kDiAu@n@~AnA", "opIalAhCi@uFCjBl@", "~_FnuIrK}CwGT{BfC", "nfN_wCzAw@o@yB{AfBn@hA", "~tC{cMhBkAsG@gEfCpJ}@", "_vJwrLbGw@MuAoI`BxAj@", "os^nbApCwBaF~BnAG", "qrX~p@sBkDrBjD", "_fWwhA|AsAhA|@MiCyC~C", "wu[}tGuD_EcEQxJpE", "~rNy`KoAiCy@nAhCx@", "wqXbA|CYyEGz@`@", "nmMk}FaJ{AnAfApGR", "gt]nl@nBgC_FzCnBS", "wpBgcJPkBsDkA`DvD", "o}@czI{BOYlBxCKCqA", "v_OgjIwDg@uAdBlG}@", "huX_|IqBzA|ARUiARp@hAIs@mA", "}}Vf^TvA~@IQaCiASDfA", "mhWnK[iA}C^xDh@", "jdYgcJ}DNVzAdBB~@oB", "jaUghNmM_BiHv@vVf@", "vr_@gmIjD`@uE_Al@aAuCCpCbB", "udHatNeW{C[nA`XjA", "ohCciJ@A\\mBcHDbGhB", "feXkhIFyBkBnDt@qAl@Z", "iqW~p@_@eAoDPnEr@", "_qYfF~BgBkEzAjAJ", "__XjH]d@xCMq@y@iA`@", "mxIfbCoAQ[rAjBaA", "diLvvIcF\\bF]", "vnCygMfPSeFo@aIbA", "w_WnHPaAaCPnBn@", "qsYnvA_AeAk@bC|BKQq@", "}pYjJrBk@iHd@tDD", "njQ}dNwA|@hP_@qM]", "u`XoK{@_C?hBz@T", "u|A{iL}BaCWjAkDu@`IjB", "veOeeC@?A}A}@J_@|@|AR", "fa_@gzJdDx@lAa@sCy@_B`@", "vj@giJuCoBj@rBbBh@Dm@", "nwHJnAw@uCYdApA", "glWfs@bCJc@{@qBDPh@", "itU~Wm@}Cl@|C", "fgMdwGzAe@_Bw@B|A", "{uJouNB?x@mAyMMzKzA", "imXpKrBY_Ci@JbA", "wv]~p@oA~BtB_Ae@_A", "au_@~bBmAlBdAAv@yAo@Q", "hgB_nDj@gA{Ck@nBrB", "_n]{yHzC`AeDoCHlA", "g_`@yqLhDqAaGVvAx@", "ndYaaJZ`CX{Du@x@", "wzL}gMlERKmAwFEt@~@", "w|^ilJo@mBiEGxFtB", "ss@_TcBmAn@jBr@]", "wu[vL`BGyD[vAb@", "~m]k`CrATr@mAgCv@", "}zTwoMmHE~B|@lDw@", "lz\\oiJ@qAsDJpDdA", "o}YyuIvCPmAwAiAdA", "sfJ~{Bo@x@jAl@[gB", "ozW~A?Aw@]cA~AtAFd@gA", "~rNk|IuCqCItBs@eAbAjBGi@vC^", "osWaoE??}Ca@|C`@", "f_`@kiIqFcCpFbC", "buCufMsHS{Bx@nLe@", "uhKiwNqK_BpK~A", "_wQmPcBrA`DoA}@C", "hlM_hLkAn@nGo@cE?", "dw`@nsA_C\\~B]", "qkXrhA_A{A}@vA|BB", "_y_@neHjB^aAwBi@vA", "gdQaqN|I@v@kAsPZ|Cl@", "nd@_eJBr@zBuB_C`A", "g{\\~}Cu@sCd@nEN{@", "nvAioDbB\\yBiCTjB", "icDwrFtAs@eBWq@fA`AB", "gdT_X??f@fAf@iAs@m@[n@", "wqX`GfA_AmAIDhA", "caSgEy@|@zBa@Mw@s@Z", "ooBaqLrFlAkCkBgB\\", "nz]edC@?t@u@{@YaAnAdA?", "cuFnd@Y~A`A_AUuAQt@", "n`VgxMxGT}IgBbApA", "dhMgbClBCgC_AXbA", "`_B_nDzAP]s@}@`@", "|yLnpIqAuAs@dCdCo@", "nhCcoMsDc@gEp@zJM", "a{RoKx@\\Lg@gAH", "im[_rG_BeByAHnE~CUcA", "ibQwmAo@}@FvBf@y@", "nkXenIh@w@mCjCbBsA", "|mHocOI?iOT_@zArPqB", "~_K_cBf@_AcAg@y@t@tAp@", "_}IafDpC^iEmAv@l@", "pe^ohC}A]|A\\", "oh\\k}GxBn@kFaCpBpA", "omD_`Fl@_@iB{@z@zA", "nqPscNC?hAbArDiAyFD", "}gBgcJaAgAnChFmAaD", "nfNmiKjB_AqD@dA|@", "nmM~jInCiAeI|BtDs@", "_|[tyFJmAoA`BbAS", "ck\\ry@??gBx@fBy@", "foSybNC?q@x@tFaC_EfA", "gbCwgNfDw@qHYhCpA", "ybQ_jAHhBByCMn@", "pcN_uCVf@t@cAs@_@\\x@w@@", "vzLjrIdCMKy@yBfA", "aaWht@mCw@lCv@", "ltBwsMsCuAgCnAzGD", "oyVci@aAVhAh@GaA", "~`MzqISkARjA", "w_WzbAkAuAjAtA", "oh\\tNyAZzA[A?", "{n_@wvIw@z@zDuBcCx@", "orWdJeABjEHeCM", "b~TgtDi@i@ExAn@o@", "ykSgEl@QiA[ArA\\e@", "__XudDbAtAwB_Dr@hA", "vbNoaDu@kBzAkAqBfA^jCj@[", "v}O_hL??e@{@OrBt@w@", "~hSatMD?d@mAk@lA", "cu_@fbCbAu@cAt@", "~p`@nvAr@YcC\\nAC", "f|J}yAh@}@i@|@", "g~RgELsAw@b@h@n@", "`iSmzMoGm@nGl@", "pnNgnLiEkAhEjA", "vsMbxH`AbAJoAmAJ", "yc[~xFb@sAc@rA", "xda@edIgEaAfE`A", "diSe~ME?aBfAfBgA", "vsMrnHw@wAq@dBhBM", "bf\\zlB_Bx@~Ay@", "fuKw~JzAo@uCCx@r@", "qkCwoJsB^rBZxAm@yAM", "cmGjhA_@iAYhBx@_@", "udZ~fBoBWnBV", "~kO_zKvAkA}FtAdDI", "hsCw|ABcA}@dAx@A", "|tP|BkAKjAJ", "wtAerIdBO}Ak@Gz@", "doKwcA??q@?|BDkAE", "unV_jAlAaAmA`A", "ecJwuNmMVdHl@fDeA", "gjQwj@Zn@ZsAw@b@", "zaRomMB@lINqIQ", "nfNafDzCh@{Ci@", "|dUkwDyAbBxAcB", "svI{xNwPb@vPc@", "~rN{qLbDWoGUjBl@", "viRiqNzCsA{CrA", "~gL{wJl@y@m@x@", "oyVoqAZiA[hA", "gpZkmMjCs@kCr@", "boa@~qG\\q@wBCxAt@", "qv`@gjIkC`@jCa@", "ao\\n}@a@d@|A_B{@x@", "hyX_}I~@cA_AbA", "nd@s`JaAd@`CV_A}@", "}y_@vmBwAEvAD", "nmMtyGc@q@b@p@", "oyVf_@HbAIcA", "g_`@buBQu@m@`A~@K", "w|AskL|BU}CaA^vA", "urRvQCdAt@mBq@f@", "goSz@pBKKo@eBz@", "_|[va@?t@p@aAq@J", "brMv}HWy@q@hAhAO", "g{\\dx@hBUiBT", "m_ZolFi@aAh@`A", "kg@o@{@Kn@v@Jk@", "oaDmmFAyA@xA", "mhCexLmHi@lHh@", "bx[_vJhBl@aDyBv@jA", "jtG`OeAKdAJ", "v}HRmA@lAA", "ulNggMA?kBx@lBy@", "vsNvQRs@_A?j@r@", "fsAgtDlAZoAkA@n@", "i|\\`fAwBp@vBq@", "f`NikKfAu@gAt@", "c~BumFk@y@s@hA~AO", "pqOo{Ka@zA`@{A", "f}CgiBeAUdAT", "opWo}@F}AG|A", "__XpUcAObAN", "k`QkbA_@t@^u@", "ojS`BgACfAB", "vsMxkH@bAAcA??", "ngUwdNB?`AgAeAfA", "r`DskFoCPnCQ", "h_Ka`Bi@x@h@y@", "_fW`s@_A[b@dAZi@", "pna@_dIpAnAqAoA", "afXsoDoBu@|@rAp@]", "flFcyKqCUpCT", "noB{rDa@`A`@aA", "xqMpzHkBfAjBgA", "ai\\dy@q@h@p@i@", "eaZbs@iA@hAA", "ft]wbC|@CwBKx@N", "fgMauBe@d@bBk@}@D", "f`N{pLA?Uz@V{@", "_y_@ddB}@V|@W", "t[_lImBElBD", "oyVyjAUmBTlB", "gt]rq@Uq@Tp@", "f~XuuIPgAqAfB~@_@", "wzLq_L@?eBg@bBf@", "}yBotL`ENaEO", "kmJs}By@uAx@tA", "_y_@jfCf@w@g@v@", "vzLxvIuCPtCQ", "goSuu@m@@dBZw@]", "_yFo`B??Hy@}A`ArAG", "yoVpd@Go@@pCDaB", "oyVuzA^iA_@hA", "z{P~@?Au@Zt@Y", "cq]zn@i@x@h@y@", "fvRceNhHMiHL", "nmMnvGpAQqAP", "y|ImsNmEw@lEv@", "b|BcrMnA{@oAz@", "v}HuqLl@kAm@jA", "xsMglLA?c@dAd@eA", "gw@wlKvC\\wC]", "fnC_cBi@i@h@h@", "ucAyiN~AiAmIhClF_A", "~cIi_OF@xJaAaK~@", "~nG_vJ?@vBa@wB^", "_mVw_@q@GtAl@c@e@", "obUnaDn@eBo@dB", "reNohC^}@_@|@", "xg@a{I?AqAo@pAp@", "_mRlLcAp@bAq@", "vxHuBPp@Qq@", "gjX~p@h@c@i@b@", "f|J}tA@?OgALfA", "wd]`_@S`ARaA", "`tLvvI}CI|CH", "ujYiwEA?t@rAs@sA", "w|AwvIl@{@m@z@", "`RwoJYt@Xu@", "rqP}|MHAMgABhA", "wnCsvLoBw@nBv@", "m|Vo`Ao@m@n@l@", "~\\{pIwAgAvAfA", "hrB_zMbCqCcCpC", "|vPr@??_AJ~@K", "k{HmaD^o@_@n@", "orWdMKj@\\gBQz@", "_iSy}@?oA?nA", "zwM~mHiAVhAW", "doPtDmAg@lAf@", "o``@pxBm@f@l@g@", "~vMt{H}A_@|A^", "wjCkvJ??{Bo@zBn@", "g}Xnd@}@oC|@nC", "unW_Vs@x@r@y@", "{f[_sAcA_@l@fATg@", "~wXe~IlA{@mAz@", "rpMx|GUy@Tx@", "b~X_bJ??wAj@vAk@", "pgUs_NdDZeD[", "_iSsGfAFgAG", "roXopIuAHtAI", "lwMjuHyAn@xAo@", "u|AijLzCf@{Cg@", "~vMfqHgADfAE", "oyVnAdA`@eAa@", "dxWovHy@p@x@q@", "oz]jt@Cl@Bm@", "~nK~tItCTuCU", "ol_@z|Hm@cAl@bA", "keR}p@Cl@Bm@", "l~FstKiC~AhC_B", "ol_@lbAz@@{@A", "w_Wps@?AcAYbAZ", "nwa@gbIf@e@uBJlAX", "gcJs{N~Gb@_Hc@", "v}Ngn@Yl@Xm@", "fjIc}LeAj@dAk@", "wcAqrEr@Xs@Y", "kz_@~bBFkBGjB", "{mXy|D?Ay@?x@@", "~`MsyL}Bg@|Bf@", "v~Ow~Bu@_@t@^", "s_BgnLeC_AdC~@", "ejI}sN@?eAo@bAn@", "_qYgvM@?^{Aa@zA", "io^ly@k@vAj@wA", "n|RsyMrGb@sGc@", "_~C_yFlA`@mAa@", "wgDujFtACuAB", "ocb@hiB@AQUNV", "~cb@rhB_@i@^h@", "f~Xu_JcA\\bA]", "hsMwnCrAgCsAfC", "yyVozDy@Cx@B", "pv]oKg@z@lAa@e@Y", "xsMpqHA?Up@Vq@", "vsMhdI]sA\\rA", "nmMgkCx@t@sAoBXx@", "vsRgnLu@z@t@{@", "js[gxJkBGjBF", "iyWtAi@]h@\\", "|zMg{CtBoB}BtADfB@mA", "ufXwuEm@eAl@dA", "nfNurLA?hDp@gDq@", "ggQ}tBq@d@p@e@", "geRhB_@w@^v@", "c|VwlA?As@Tr@S", "n~`@sdIqE?pE?", "lqDqoFgBNfBO", "wqX}}DXf@e@aBJx@", "sy_@hgBiA\\hA]", "}mXzDiB]hB\\", "xdGqkK{Cr@zCs@", "mwa@lvBcBUbBT", "ll^wxIeAd@dAe@", "soUvj@u@Mt@L", "feX}fIv@gAw@fA", "mvFtp@_A}@~@|@", "flMh|Go@e@n@d@", "fnLkkA\\c@sAdAt@a@", "poYgcJAcA@bA", "qzU{k@?Ak@_@j@`@", "maDqzLnCYoCX", "prJ{pAd@m@e@l@", "ovAsiLdBf@eBg@", "ztKkeK{BEzBD", "ie]osH}@q@|@p@", "vbSuyM|D?}D?", "gsG`kAu@SK|@`Ai@", "v`@qzI?A_A`@~@_@", "{uJcyNmIWlIV", "tnHnlDa@kA`@jA", "s`WgpAo@z@xAsAi@V", "orWc|@Kw@Jv@", "yeRshA_@r@^s@", "qeSfAaAC`AB", "_y_@p~A|@b@}@c@", "h`IxA?Ay@y@x@z@", "whSgEa@c@`@b@", "y{X~a@_@dA^eA", "wu[f`@k@Pj@Q", "xaXshI_@j@^k@", "{_CskFiA^hA_@", "npIm{LgAg@fAf@", "ayAgxGQnAPoA", "~vQawMxD\\yD]", "bjDaqF?CcAHbAE", "uzL__LfCKgCJ", "mu]pt@e@_@E|@j@]", "oo[h[Ll@Mm@", "qeBwmGaB@`BA", "l{OotLrDSsDR", "c}Rj`@y@\\x@]", "_mVkiAJn@Ko@", "meGigBn@i@o@h@", "kwY_~L?AaE@`E?", "gcXwyERz@S{@", "foSckL?AyBFxBE", "t~W_dI^h@_@i@", "o{UcU??sAJrAK", "enMggM_DE~CD", "qwV`aA}@W|@V", "g{CakF|@e@}@d@", "whMfjI??yBVxBW", "|Hs{HgBEfBD", "co]}{H}@_@|@^", "vsM``Ix@v@w@w@A?", "`r@s{LlD|@mD}@", "mgYom@_@y@^x@", "gwYgvIg@e@f@d@", "oxGnnA]t@\\u@", "iv[jnGu@gAt@fA", "wmRcg@?Aw@Pv@O", "tua@cbIcCi@bCh@", "nxMeyC{AhBzAiB", "tpMdbIoAv@nAw@", "__Xrr@n@]o@\\", "yg^fw@w@Zv@[", "rkZhv@?Aq@Np@M", "cqC_yFiANhAO", "a`R_fBUp@Tq@", "zjN{kCuATtAU", "twC}fBqAJpAK", "e{]ij@??k@Pj@Q", "vlNiyMIm@Fn@@A", "pjNc_Jx@n@y@o@", "{wPciCOgANfA", "me\\zGo@Rn@S", "cfR?[nAZoA", "gu_@pxAg@[f@Z", "xlMvuG?A_AV~@U", "b{GhtCm@Ul@T", "evQg`N_Ce@~Bd@", "wbXyjEi@e@h@d@", "{}Zts@{At@zAu@", "e}Ufs@k@e@j@d@", "_mVaaAr@Fs@G", "kcW}mAi@x@h@y@", "s{XvcAAfA@gA", "w}HmrNxFKyFJ", "gzUyo@Mu@Lt@", "qbWmx@q@Fp@G", "o_O{tM@?UaAR`A", "~rNe~I{AeAzAdA", "baK_jAa@m@`@l@", "m}@{uI`Ai@aAh@", "hx`@_yJ}C`@|Ca@", "wfRY?AaAJ`AI", "dn@_gJaBG`BF", "nmM`eIw@p@v@q@", "pzQwqLC?yAh@|Ai@", "pyJieAv@Rw@S", "ahDo}Ec@m@b@l@", "w}a@{`IjA[iDt@|AY", "cnI_vCeACdAB", "|g^wvIu@y@t@x@", "k_C_pFc@y@b@x@", "~}PaxD{@Fz@G", "sfa@faFm@\\l@]", "~iW}uHgBr@fBs@", "utWekF_@d@^e@", "vj@sdK}@v@|@w@", "wgDudFeAYdAX", "rtKsxJcBXbBY", "w|AiuGk@l@`BqAu@b@", "ccAwvIh@v@i@w@", "{iFjdHaAG`AF", "n{[kwJk@y@j@x@", "hmQmxMD?Do@Kn@", "cqRea@Uh@Ti@", "fgMckCu@Nt@O", "{cW{vCw@Iv@H", "oaD}yFbADcAE", "alHzqAe@\\d@]", "uta@_dI??dAVeAW", "koY~iAa@o@`@n@", "`rKolKwA`AvAaA", "wn\\bt@Yz@X{@", "wnC}`FHo@In@", "rjLskAe@l@d@m@", "vlMn~G[j@Zk@", "u}\\dlDM_AL~@", "~fa@zbCaAH`AI", "}zAopIrAZsA[", "}t_@{uI_C`A~BaA", "vzLfvIzAI{AH", "}fEosNcI[bIZ", "bv`@isKuBMtBL", "oaDmiFiAc@hAb@", "vvImcMfCh@gCi@", "v}Hz@Zp@[q@", "phN}jCs@Tr@U", "odRofAYgAXfA", "ljVmsEbAMcAL", "~pM`uGeACdAB", "cs[wpGcAGbAF", "~mDspF~@S_AR", "fwXcyIYp@Xq@", "ifXctEc@g@b@f@", "wnCevLdCKeCJ", "oxAy_Fo@\\n@]", "hqMxkHUl@Tm@", "ubQqjAYi@Xh@", "noBmdNo@q@n@p@", "jjIukLoDWnDV", "soUjaC_@e@^d@", "~zTixCy@l@x@m@", "rtMfqH@?Xi@[h@", "toMumCeATdAU", "c~@ijG?AcAMbAN", "nmMufK|BG}BF", "xsR{xLkAl@jAm@", "plXwvIp@l@q@m@", "mfWswCu@c@t@b@", "g^kwJBo@Cn@", "mz`@ofIsAUrAT", "v}HrB_@i@^h@", "odQ_|BYh@Xi@", "gvXtk@u@Lt@M", "tzG{vJq@i@p@h@", "vnCahBUj@Tk@", "fEkzJ\\j@]k@", "rtKomBcAObAN", "}sYpfAy@uAx@tA", "}}Q{Lm@b@l@c@", "gx\\laAgAHfAI", "e_S_jAb@]c@\\", "qjVtu@g@Yf@X", "soGvkAq@Tp@U", "juGvQGu@Ft@", "z{NaxB?AcAJbAI", "}mDwkNsIMrIL", "hdVgpE}@`@|@a@", "u~Zjs@}@H|@I", "inXfBo@Mn@L", "dvI{tHiAQhAP", "mmVquAk@^j@_@", "zbH{zJeB_@dB^", "e|UirCk@_@j@^", "_dR_cA?Ag@f@f@e@", "ng^ohC\\h@]i@", "oyVswAe@`@d@a@", "h|QknDyAcAxAbA", "ntLwbNrFIsFH", "ncW{pHWl@Vm@", "dvMjiHgAHfAI", "sr@}lK_CS~BR", "jtGzoC?Ay@?x@@", "zdM_|BdAKeAJ", "nbKmfHyBgAxBfA", "h`Ka`JeBHdBI", "jtN|Se@[d@Z", "~yMqrCcA`@bAa@", "tGo~G_@f@^g@", "~yPivDm@Tl@U", "q{WxF?Ao@Bn@A", "a}`@|~Fe@s@d@r@", "o}\\bhDM|@L}@", "wvHfiBY{@Xz@", "kgXknEk@m@j@l@", "|gKqkBo@\\n@]", "`{OmeBp@Vq@W", "`dIqhL{CCzCB", "t_RaiDaA}B`A|B", "r`GseOJApFe@}Ff@", "flMxiI}A@|AA", "ayI~[a@^`@_@", "~pNuuIeCSdCR", "j}H?k@Cj@B", "vvW}zH_BC~AB", "~dP}nB[y@Zx@", "ufQw{BWl@Vm@", "c`YrX}@h@|@i@", "yiXpFq@Ep@D", "_db@jeN?bkA~cb@??q~Bw@hBuBm@{RlAkIw@sIh@qEcAaZf@uKyBuCjAoLe@gGdAsDw@g\\|Baw@sIsTlEeEoA|CtAyHdAkEuFag@kFa@iAsKz@aDk@vDaAkDi@qInA|AoD_TcBoJb@cIfB|@bBqLnAo`Az@{C~DyMKqHjCpBpAgD@_TkCqDcDoNqAyAiBoPcA|Ay@oKiA_UlBcNeAwM\\uF_BFuDiDy@}HvCcM@kCgA_IdBkAwCwEpARtAq]bEeK}Ag@uAiMy@yFjCsRlBeRQqGmAiBv@}I{@mBh@uG_BuN~C_IwDwYY}o@nEoEe@kFlAmHoB|DfDiNdDaS?eBz@gNgAsHdCgZlBcG`Dgb@z@uTtEOmAkClBpFjArBtFbOZ`A`B`H?yBnBpGAfHvBiSn@vSDj@bHkL~EcNe@^qCerAbC", "?|qL?p~B~cb@??ckA{DHcOtAsqAz@{[qCuA_Dwf@~@sTgIwPkAk\\^}`@aEel@q@sEmEkRrBkIe@qk@tAiEo@_VjAkLjEsJiBw\\fAwBkA|Fg@{E_A~HwBcIHhKaBRsDg\\iBqNX{KdCuTl@iD{@{n@tGkIqDkJxAkGUA{@dKGiAcCci@hDtAmDnPsAgLoBCyA|Rl@aOmBxJwBeEg@iGrB}BmDaFh@v@iCuHa@sKbGnAgCwI[cBkElDoFmEz@NkCkDHFmBaKkBFqBsCZcLaFaVeDiBnAjHXjB`DbCo@|FvAaGbB`Jq@bE~@mI~BaBjDdHbOqJfRnKvMwv@nKwM\\mIzCenA|AqMyDck@qFhEaBcN}AtAqEeJo@gJrAiQ_I}e@cCeCkC{T{Cg`@OmTkD", "vjJjnKoE`@\\|@vD?E_B", "zgKnrK~G\\{D}AcB~@", "`~IxiK}E\\rGVu@u@", "dvJteKl@p@zDa@iFO"],LAKES=["msHwtF[eDmDk@dDy@dJiKFwFx@hAjCeFeCyEyGQeBuCyJiBwI\\{@|@~AzEiBj@pJIzAfB{BdAxF]Px@yBb@uAnEeHvA`AzByAlEQuDmCa@}EzEjErAdD{Al@`DeAhBXu@eCF]zA|A]R~AoAc@sAvAIbLnLn@rOeEjAaGeB}AA@", "|yOwkGlAxEzCt@dB}HsBuHbCJiEoFgA~@yEcBeIXnAyAnCMK{@|Mv@|AmAbCZ`@}AfJbCbBEQiAxFf@qQuImATu@_BNrAgAc@JmAmJj@qB|CiEFaAdHeVhBaFtEpApAfDWxCeCuA~B~A|FdC`AhAgEfFx@{ByBJ{D~HaBjBfEDyAjCfBEpI?@", "qdExKqAoK}BcAaAf@kAoAY|@cBQy@bC{A{@Sj@zCp@R~DrCfB{Bd@pA`AdB[UzAt@XMcBxBs@tArBb@{C", "a_KsvGnCnCy@lAzFn@r@qAhFH\\{EaBcEcDBJcB{Ah@eA{BiDn@{Bu@`D~BE|AmEvBdBz@", "qtD|Ys@_E_ClNn@vAkDlCyBbJlCo@~@sF~DqFIuKd@r@", "ikTg{I}AHnApHlE|BwA^nOhEpAxBfFt@jEg@gHs@oG_DeIoF_GgJ", "xbWgvKmG{B`Ce@wHUbJa@bJbAd@oAi_@sCkDb@jH`ByJH_EcAh@|DvJMk@|AtIdByC{CdI`C`Hk@", "zmUq{JrOqAwIXqAsByDUpGwDuO|CgOyDkJVpN`@v@t@{F_AqC@xEXwDCpFb@vOpG`GXAA", "asEr{@Uk@{A`B{AnHt@zDmBjKfC{@nBsJaAwBpAeKA?", "h}NohGuHKdAOwHuAp@~AbOtEzIk@sCaE_Az@tBVMv@}FaB", "ffRqjIzCw@}@mBmEb@XmCw@~@eH~PnA`DJqFjBb@l@kCjBd@lDuDkA]OI", "xxMcuGlBjAa@jBtC`AtPGgCkBgKEw@s@nC@_JmA", "k`Ey`KsKvEtHtC`IgGcFeB", "unMeaHoDqAgSjA{Dg@bDjAlQmAxFhCRjElCgDyC}B", "y}AopAhFlBzCqGqAYm@bCgAa@CbAyDV", "}lDe}JnBgB_Dd@_DcA`I_CwAwA~CiC}KnFjEiABbBuGTF{AeC`@j@zB|GzAqBZjENBA", "owE{gKoFrA{BzFtB`AnE_@kDYpGgCdAoCwCfBt@qBwBlBiBg@|D{B", "Sge@DeA|CiAgCh@a@_CXo@p@Aq@IdCDuBk@fCaAd@mBvC@iCKVsAqFjGa@mFZvP", "`wOujAeEnE~Dw@DwC", "nvT{mJaJsDyT`AlSXtHdCvAm@", "nqLf_B{DfDv@fA`@cBp@d@rCwA[kBeANA@", "aaFa\\yA`MzCuFaAkE", "pdSy~Ie@uB@pAoB}@jAeCgFkCd@hFhGhC", "ofN}iG_AZbDpA`Gk@eJaA", "}vAuqJp@tBjHdAUuBcDHN{AsDH?@", "_qHutIrA~@eAfAyD_@rCpBkDZxEb@kAYlDaDyD}Dl@aAk@l@Y}@{Ah@{Gi@c@{@Cr@eBW`Q|C\\r@", "tqKkuIaClCmCNlE\\rBu@`CfAgA~@xAEUwAhFkCAjAb@gDaGxEkBQvAwBkAbBoCAt@yB", "trRekIyCp@RhGx@uF~DMHu@}BA", "y}DiEDcBaEqDb@jCvChC", "gxEcnHcBYEnFxFB`AnBtEf@yDg@gAmCuE?c@gCfV}HsShG", "_pDnz@CuAyCaBlAhDnAL", "tjRqbI_EvHbCqEfCo@kAw@?@", "jgPiyHkA`AtAvBfCoAqCiB", "kmFkoJyDvA~B`BjGgCeE`@jBeC{DClCXiAZ", "maSopM~Ct@xGk@cAtBx@sAlH]aHe@jBmBkGhBqPa@CcA}Hz@vQdA", "|mQiwHgBnCzCO_D^zFv@cCqCpB@}BgA", "{gDhoB}CcFmFk@nDn@zE~E", "xpRarICxAiBg@fCjAiDpBnHmA_C]_@cC", "}qRigFkA|BtEgAiCu@", "wzG_nFgBjDxAt@~AoEoAQA?", "imOiiHpFcBkFwDbDaB_CS`An@_D~@lDdBgAv@xAXqE`AdAf@", "`iLqbIpBxEzB_FmFD", "aaDkiKOjC}@aByAp@~@_AqCZrHhDVfCgDYt@`BzDiB{CkD?qBtB]uBK", "_~Ri~IaDCi@hBs@xHp@s@Fd@mBpBpAhBFwBdBOuA@|@gMdEDYdEbAkAo@]~CwAsEi@", "yyXkuGz@kCaDJdB~B", "rmI|pENkB_EoDLdClAEpA|C@A", "d}R}hK}GiBvAjDdEaA??", "mkDskJkB`BjF_EyCYXvB", "mgGqoFmGyAfB|BdDc@", "olE}tCc@vEjEl@hEhF}BcFoD_@cAkF", "wcQw{H_BnA`Dx@fAwAiCq@", "ghFugA|@kB}A[^fC", "zvLqrK~GSOwCoGjD", "eoGmtH_BbAn@bBjCbEvD^G_BsBXYcCuANmBgBbAgB@A", "x_UkcGyCpCn@[TjArAaE", "xeM{_I~G`Gu@yDiFiA?@", "s{Na_H_B}@w@`CvCcA", "srR}`I_AvAnBzBo@sE", "z`]stJnKtAoKuA", "gsDlNm@oD{@vAhBvA", "rfTabJkCnAvBpDnBoBqBp@kAaAbBaCA?", "ouGgnH{F{JDwDwFkBhE~A\\`CiBjBrCZzEtH", "mlVmbEaAu@gAzAtA^r@eA??"],BORDERS=["wlNarEJfAI{DfCy@z@oDnJ{@|@iDbH}A}Cu@`AsEnE[`@eDqFwEiH`@gBcCqFEwLkETwBaCcBz@yHbCa@mJyAmDj@n@wAoCgIwIjAwCm@o@iGgD]u@qBaEK[vBaLfCiDzDD|IoOn@wJbCaExH{ZHaYzEkNqDoJFaFeAoHuDjBiCoBmCkIbAuD_CeFMwI_FuNYpGaGlFdAbJu@kEqKjMeArFfC|MzAlLg@pByB", "jqLllBgB~GkB~A~@bEoDbNoD`@bAjEtFtCq@dM`BNfD~FjArDg@pDpC~EuChQvChEg@~CbD|CiAxInDhEDvNnAb@u@`LuC`@`El@{CfB~AfAUlEhC|Cf@hGjErCqApFoDS\\tDiBvA", "ssD~s@hBzCaAtGbAnDeChD{Ck@@`GzCIhJmJ~AxApCW~Bs@DyAjEh@|@iB~IjAMoDfB_E@iL~Lw@`@fE|IRdCqDhAeGfTG", "a`Km|Cq@oEgGoA_@aBrB]CgElDw@nEeGcEgFZgAlDWr@yHgAyApAWBaBqAe@iAeG}GjAoAyBmGoA_AkDeEyA_M`CmDsAoAn@kIqG_CpBQrFeI{C_Ij@", "qjAoyHgRkCoFjAu@hBq@aAgDVyFvDaBi@yBtAqHs@}DfA", "wtAyaHiDZwI_ByHzEsMkAeGfEThAgGb@q@zCiNf@aIiBuHnA", "_nCgcA}CpE\\fFoC@JjAuE|AFdAmFhDGpBwChAuB|EyB~@qFkAgGdFf@rEqB`AjG`GfAzLeFmAmS?kUnKAbB}HhF", "clPefC\\{HtAwAc@uBjCwAaEyBrDmB{@}C_E|B}@m@a@zDmOdAfGpFyA|CcA}CcADkA~M|@a@^`A", "gpFmoBjF|DrAEjDfZvAFvBfDn@xEt@]z@bA`@hKvD\\\\~BeCXcEbEyBdGiBHU~CyEZwExC_Hf@sFoDsEbAqJ{D{FA_RkRfEAdUyGzCqFuBiD", "oyEovD}E`@eCeCwC[cBcBdEiEiMqCdBcFdKtEnFkA", "ewRyeCYlAcBFPiGoBJm@gAqBbAy@iA}Bz@oGoDkB|A}DTZdD}Ez@", "pkN_H_HrEuEOgH|BwJbMoF{@gIbBzBdFyCvAqB_RfCkECuCeDE", "mn@khH_CsGtJcBbB{HQ{C{EsAfA}@cByCzCy@", "sa@yuAoDv@eBxBqDeAkJlBwEuB_J`AeFcCkBhGcBh@HdCfD~AbMrZnA`@fBiC~C`AxD~DdAfF", "e|CydEvAhHy@tD?xx@fE??bB~p@_X`JpDhCoBtHeAtA{CdG{@jDyH_BcAQkGbCeMuDyBO_E_GuCFqC", "_dPirHk[sI{Jz@gAlB{Ox@}DoBzAmC{EcFqS`DUvCeEhAwKw@kOjB", "qoFjfAjB[`BxAbI_ApF`@r@|Bg@`FmGtHT`FdChB]tBlEwFs@iGfDFfEeEiAkEcBo@z@eHyAaAtCgFsG`A}BnJ", "bfLxaAuE{CwFk@?zHoArCmC`BqF\\wFpDoGt@R`GqAfFmJBL`E{D|DjChK", "aqMmfFjQpBvApA}AhDdC`CS`BjFBsAlCbDz@b@zEhOnCzAnGjLzAhS}A", "s}Bg_HwDc@gDsFcFuB_JnAcJmBsG~F@tG}HjA", "vtLdZpCg@fLbEr@dGjD|EqE|Gp@tAsDVW|AqD?{CqBTzHaKVgEwA", "chRu_AwDgHjByKzDsFuCaGn@RjGeMsAAw@wFkDJkB_C_CF", "klNyoEuBfCnBjApBg@iAvF_AYcKtF`CzA~@vD}OhGqGCwEvCyIl@", "p_Q}yAgBoHcGEE_AnEcD{AC?oBoJ?N`K}@?", "an@upG[mA|Cg@r@qCoB}@hAqAqEQqBkBsB~By@gCgDt@eAmChEWQ_B", "mnQivDwCx@gCuA{@b@j@fAgA[U|@fAdA{Eh@|AtBu@`B`E]pE`CdEfP`Dk@ZjJvBv@", "~zUkjE_Nc@Pj@oVhFwP??yAiJDkHjFyA`EuErBuEmDuDV{JvLqAhFeKtA", "{eAqL}JSPlE{ESi@dBzBlEeCpAB~ClAxEdAqAv@dAbBM`AmB`@dBtD?gAdGtAYfApA", "_wGyvFxCt@yAlEr@xAaF|JgEb@|DlJmChEgGpBuAvB`@~CeA?@dBmC~B", "piBw`CSsBuW?TuH}EoB?}NyS??}Oo^cMb@qC_EmAkIAnBqOzAcA", "tvJu_@FlC}BrB|A~Eo@|D{DfCiH}CiDFzH}KYcD}Be@G}A", "_uC{xB?vVtE\\zEdP_Cb@qArIfFv@~FjH`Hb@[x@jB|BnDH", "miCqmHqCwBf@oBaHaE~D{IsCqDvDsFdTQ", "icSkpBk@w@cCPcDvDFnDqDlDfAfHcDr@RyAaAM", "tu@geGiKGwBpAtClBNlGjB@qB|BtArJ", "y{@chHwAt@{@_A_Dd@eEcA}Cn@x@{BuEaChFcCpBqD", "m_RkoDi@aA{At@{@rCkAGO|CLxDdEzCb@bFmGk@@`EiCp@pAzCaDT", "pfOu|AlGhAtAe@bDbEx@o@rC~@MxAhAz@", "qjDk^|JgAp@dArDQ~DhBjBm@nBhCzIw@fFqCpD~COjD", "{pBcNdBnQlHfIz@|IvFbEp@_CfExB~BaBrCzB", "ilT}KCzAqDvC}F]aCqBkFdAsDi@eGiQuKb@", "m~OydDwE^SyHcBc@_B`GwQSxAkEfIiAzEfE", "kgVmwHoIgLtCcCeDeB_Nu@wP|CiH|N", "k}R_kCkBrC{@O^~AeApAgBd@sA_AkB~@t@j@wBvAbAlAvBO", "eqModEShBlPlRrEp@|A}@|ChDLrAeCh@PnBsBx@wA|FvJ\\", "tjWcnHkHj@JoCmnD?QkAyBdC}XxB", "ucB}cHoA[JiCsC_AeHr@iPcDcH|B", "cbCk~FmSmCyIp@q@uAqAlAtBzB", "{_Ban@xEhHeCfLkEjEKjFzHaB~FH", "pcO}hGfBbBsChAoTcFd@aC_Ba@{J@iJoGuXq@}BoD", "xOgz@bBwAhHp@fDuC_AgEf@qAiE_BuAmFgBj@", "gbSwgArB_KgDyCuKC", "x|LaiAfFpCpD`KyBNwAfEZzBuBbB_J@iCjDkKM", "_k@a~GbAgBpC|@kEoG{H}@gFt@", "yfGghFpQ`CbO_@EtBxC|@", "goXchGhCuBh@pBfIvASzBdHgAfCfDfI`D", "ciYulHdItRxFm@tDdBgA`Hd@~AlCd@w@rA", "q{B_xFaA`@}CgEnDmJfBYv@zC", "giSazB^nA{FtBaH|K", "xqLlcAqDtHrCnRwBnC~ChDj@zDnBj@", "u_CsnL`CnCnJa@j@nBdFHzFbI`E\\fDtHaBpAfHh@pChCc@rHsChA`CfAw@rDdCp@f@|DjDA", "noIxhD`KrEtJfKnBbM", "{tEwbEgClJ", "hoX}tI_CqBVgDxI_BjTkRzERbFhC|H_H`KF?ky@", "_~Jq}EVoEdDAdEoDxJoAn@cA`Jd@vC`CzCP", "nuMTdA?qAjDbApBzElEnIhDjCzHzEoC", "anD}tLrKfAvEdFtN]vE{BrCt@iR~E}AdN", "ytBotH|JrD", "|_JcKqBHL_CkEQeDdBkAs@}Cd@}FsJ", "quDzSi@|EaA@{EgHtAW]{AzBQh@`BfCg@]pC", "``J`iCsC|@eAvHgFPxAzMxEfE", "zbLrmC}DmEgIrAu@bCkAmDaF?gJhJqHjB", "m|WwxHm@xBkI`@mFlBaAjFkVsB", "~rKkYwBzIgCJDt@hLjHLcAnCn@nB}A", "s~Ju`GvF]NcD`HwB|A`@iA`A~Ag@pEzBMzBpEM", "{|CfnBcJ^}CgEyDqAa@sBgHcAf@aCyQaE", "wf@ctHpDI~BcCfCd@`I}E", "sdCpoBjNe@|AuA|ZFxB{A~Hv@", "ssR_}BPzB}CChAhK_AJ", "kxS}gA~BHkAhDzEe@`CjB", "keN{|EzDfDjQ@DrBmAPv@|CiGpD", "|sPskHmEVeEaAoYbJa@zA{GlCqA`Jx@pB", "rlI|qEZyBuAqAbCeClJqFtAl@|CaE`DL", "wtA_|GbAkCcAm@~F_@p@oAvIj@", "qbGobGcGKgD`C@bDeF~A", "_tDqnLr@jDiGbB~D`DsHjPzBfA}HdD", "jjA_{AhM_K`KVr@zA", "_U__BgCmEIgPvD`@RgDfGqAxJ}H", "g{CohCef@?e@m@@l@yI?", "eyS}fBmDlBx@x@iBfB\\nB", "njAutAkCnCAtB`Ww@jHfA", "inCkaGLiCbBy@aCoD`C{B_AqA", "_}Nc|HsJs@gJxGyDVuB_AqBjC", "}~Cb_DtDh@lIiB|DhGpGt@", "u{A}|HvBcR", "qbCo}IkEcAuPEuIxC", "qbCo}IkEcAuPEuIxC", "pzJq_@]r@pAtA~I`BX|A~IcC", "evJ_dImEcAJ_C_FCzD}@oAg@dCUSaAoMm@", "sz@}{D~AuJlCuAjDoGwCwCLuJyAsA", "}vGyvFsG`DiJoDkAbAbAjBkDlA", "~u@ajAwA~B~@pAmAIeAxCf@rC{@Ne@nE", "wqCdmBfHcH?yRsK@DkL", "qpCnoBjM~@?~UdE??hPgChCA~G", "}vDxZWpJsFxJtJx@", "quRofCu@\\tEjFaBd@", "muAyoHmDd@aAwAmHh@iBdC", "|s@gn@e@nB`A`BmFbCRjH", "gpZhOApg@", "kAe_A^`DaAHYrP", "mzE}eEj@xAuBWBjAbBxH", "vsJpvCaLlFpEpJ", "ovCflB_DTaFbKuHbE", "hl@ewItD|ByJbA", "~bOyz@hARE~G", "qd@g|H`EqClIV", "chBcn@r@aArEbAz@_EvFeFm@cAiHA", "s~SguAQ`HvE~A", "wPmlAyCjCq@|EvChH|@FTfF", "nfB}sAiHo@}FrAlB`@xCgAdIjB", "pbNgu@k@rCrApAb@e@Z`B", "nfK~iCsDeO}IeAoJhBcAbF`@~E", "uwRqlBkDgCsBpAsAcA", "_|BrpDlDjB|DIzCg@bAgCpBlB", "ja@{_B~Vg@Lr@dG?b@`AxBkBlBvD", "obDsvIlAdDdMf@", "obDsvIlAdDdMf@", "{~KqhFS}BfYuK", "{~KqhFS}BfYuK", "s_F{[tH@lDjDhGn@hEy@~@|@", "i|HqbIrL~Ei@lCnGwA", "brAow@gDiDyFU_CzDXzC", "_dD|xCqC{EaMkG", "{aH_rF?gCzDsAoAq@bEuE", "ebMg_GbBoBt@vAtFqAwEcCz@K", "tvJu_@zBDbCsCs@yCgDeAtA}AkA_A", "slRcg@cC?Qy@kBh@oAlDgCUu@aB", "uvLu{FoGv@cHeC`Ee@", "u{Eo}H_AvBmJOoBjB", "osEkY{DvIKdD|AnB", "ja@{_Ba@eDt@c@bEat@aJ?bWiM", "ftIqMwB_F`BaHiBkD", "etAwtA^sCsKgNeBqT~CeFf@kH", "{rBgRJoBhJRzAfG", "xvOcdAiJdAu@k@", "w}EikEPz@|AON~A", "wgG}fFuAu@iGJg@dA}Ac@", "qzLagGi@wAiC]iItAK}B{Bm@", "_xMqjG}T@oEvB", "szLozFvIjAMbAkG@", "bcPkuAxCEnDsB", "ikD~|DiBr@w@cB}Cq@y@qBvCqC", "xn@ks@tBMy@tAr@~AzA_@vAdBd@m@", "_xI{lCu@}FmBUh@_DoBS", "ehJo~H|@r@bEk@`DlBnEeBXdB", "{hLq_GVn@yBf@uAyC}JmD", "_aBm}@lBkBHaHfBiD", "pdLue@tAhIuBbFnBxB", "i|@uMqHb@AhFhJB", "{{PolDsDUeCwCwGkC", "kyNw{DwE[mWjNa@w@iKz@", "{yD}aHjEcH", "seEudIwKs@oBhB", "sbEbkCoCvK?lFZdAtCQ|@rDmCbB{A@CeBoDF", "|`LsFlBwD`BlAv@u@Iz@rI@", "ajDsfJ~KkBbEh@", "by@km@zAeFzDz@", "i`EozIfPmB", "i`EozIfPmB", "iaH{dG`GaDnF\\pBcA", "iaH{dG`GaDnF\\pBcA", "iaH{dG`GaDnF\\pBcA", "wDwcAZzBsBjAs@~Dc@fP", "o`Kk_It@|ApGMbBjAnFgC", "smHmqDpC@l@{ArT{A", "ajEldCAuCiBqB`AyE{@kB", "m@w|Am@xEeDnBz@z@uBrAoBKs@|C", "a}Dt`BAjA_OjCK~B", "seHqlHAvAwGlA_B~BlBTsC~@", "uxL}uFaDUyCtA{Gu@", "_}IiaGjBF`GqExIvB", "qwSgyA_CVsBmA", "}jDuaIoJp@", "?}iG`JiC", "ftIx~CsCTChH", "adLqtFsCx@u@~CvBhE", "slF{vHeLz@", "enGckG|OaCdC\\", "enGckG|OaCdC\\", "i_Edr@qLrF", "kxGcaGkHp@LiD", "mdEehKrVvM", "aoD}}I~CuG", "fmJriDqPX", "tPwcAq@zL", "qpCnoBaA`BiIiC", "anDkeG|DUjCjA", "{nLkzF}@sB_A^kCqAiA~@", "dlPe}AlA~C", "elDd_C}@rEwFbB", "qmDauLoFnARbCmJwC", "jcPqpBpC_AdCdC", "{nN}aIsCtDyBmBuDpB", "iaH{dGgGjCcD_C", "oM_hAtDl@z@tAxEQ", "mqFsoEyLoEy@cKwEkC", "qvDtiCaKl@mFuE", "stFohEgZrJLzCqAZ", "x|AocA_AmBcEi@r@wA", "l_MezBDlI", "c{LuqIaFHZq@sA~AaG_@~@|B", "kkGwcAdFBDiBkCkEcCc@", "adLqtFcAcAeDNyAwB", "_bEksIt@cF", "qoFjfAeK{D", "pmL}eHsBa@gBx@@pGiAT", "ph@saA`AdBdB}@~Ax@", "krDxqD|Dz@rCpC", "u~CocIdKlA", "bgLmPeCnA_AhF", "d_Aat@rFvH", "wkSc`AdAp@p@m@KhA", "xsNvYdA\\aAmBj@eB", "ahUu[mBpBkAoD", "iHgiGfHU", "ie@ixH~@tB", "e|KqtIcL_AgBoA", "u~CocIgKx@", "ccE_kIoAhE", "{vGewFmE\\iAnC", "``J~hChH@", "sgIs`Il@_AdC`AtD_A", "aSehG`HO", "bO{u@QrBvC|HaBjE", "_sFejHqCF]kB", "nT_rAaEiE{ARGeA{FmBkCP", "qgH{yH|DfK_C`@", "skE_mInG~@", "mxUmvHgF~@uF_B", "vjJxiEJvI", "nnP}wArB~A", "_sFejHjCt@R`B", "ieD}zIi@lAbCz@", "ieD}zIi@lAbCz@", "}vFunHqAuB", "paAkiA_A_AeEE", "geKeyFlBwEbBY", "ypA|[|BrAMdC`AJ", "`vLg_HkEmGcAv@", "axMeqIuFiAnA`B_G~B", "zkL~gIB`M", "uoLuvC~AIxBdC", "sfUkkCiB]U|AzB?B_A", "n`M~cIyTjA", "_kD{mH{DlA", "ujHqzDzCAzBvD", "e_T}zANzC", "dlPe}A{DaC", "ytEk_I{Ez@", "om@iaCm[uO", "a~D~M_A_ApAkE", "mvDc`IoFX", "`fAqlAIjAmAe@w@`A", "?mdAtPT", "_Pwf@FsH", "wsIyzHfFcE", "`]g{Ca]xR", "nsLuI?`CqBBKrA", "yoRyhCo@zB", "nkAg{A_@pE", "quRqfCdCr@", "skE_mIbEgA", "{uEw[{DsAkAnA", "sbKynGeQq@qDjD{@WHrB", "sbKynGeQq@qDjD{@WHrB", "kxGcaGpHd@", "kxGcaGpHd@", "_|BxyC?zU", "_}IiaG?}U", "o_EscIp@hC", "glCewIhGc@", "_kD{mHpDf@", "uuDpIh@pE", "ze@c_A?{ArAH", "wrK}rImHq@", "wrK}rImHq@", "}mUc]_AdBf@uB", "wbRqz@kDcD", "mM_hAMoB{A_@", "_vM{hExCjC", "_JuhGz@Ky@J", "wnMmmGgHzA", "omEnkBFpE", "kmCyrIb@kC", "_mDwpJ`@dF", "mwLsxIaDxBh@bB", "chBen@qDwA", "seEudIbE`@", "s}EqoC~HnGdDk@", "yvE}EhBnD", "{uE_cIN|A", "aU__B~ThA", "oUahAkBeJyGqA", "ajDsfJ{@}A", "efEopIdC{A", "ovCflB|PjB", "}zL_zFg@t@f@u@", "osEo@NvF", "dy@cmAeB`B", "qYuvBwH{@gIwG", "ydUwiC??", "_}IgxGaOqBqDrA", "bxJap@kBuAd@s@", "_dIwuBwQgEeCoK|AkC~R{@p@mDvDoD", "na@e`AjC`@", "olLayI}IL", "}iD}{IrC\\", "}iD}{IrC\\", "fP}a@`@`B", "aoD}}IpBfA", "aoD}}IpBfA", "{{JsaIvDkA", "wxW{mFgEQ", "kqArc@~Cd@", "_jM_mIeEG{F}B", "{rBeR~@~B", "s`TmfCcAj@", "{uDiaFcAb@", "hqA}kDc[?", "siSeGbBD", "_zJyuGsG~E", "kAe_AjAaA", "}{KchGFrAcB?kBjD", "geNmlIsHnI", "jdL}{Gi@pA", "bcPkuAVpA", "oFce@dBaB", "o}I}aDe@tA", "o}I}aDe@tA", "euEcbEk@kA", "osDakHrAK", "yyAxlCg@lBt@Q", "olI}`IzCH", "ebLc`GkDI", "qs@iwIcI~@", "yfGghF_@r@", "knKwqIkCe@", "{gDfxDgAfC", "}vFunHq@j@", "_xDrGhA|@", "}gDokFJd@", "}~Cb_Dw@oD", "bbOykGl@zA", "wnDacFiAB", "wwLixF??", "{{JsaIoBd@", "{yF_uHJrA", "__XmnFgA}@", "myLo}FvAx@", "e_GsPA`VoB~C", "rtAykAt@Z", "o{@mkGl@m@", "}yAeoA~Aq@", "jy@qkAEq@", "idF}zG^x@", "swBexFgAK", "{yD}aHm@X", "uiDydFWh@", "ptAykABmA", "qlAoqG?@", "ahDkiFYp@", "_{@ceHLi@", "mxSeiA@h@", "yjKsqIqBC", "{wE`jA??", "?iaA?}@", "}dG}WvDfF", "ygEvfD^oD", "{bDonFOh@", "gbDeuF_AA", "{nLkzFzAF", "uhDsfFg@X", "r`PepAm@A", "yfW}wFo@u@", "}~CgyFQl@", "ilD_dFc@@", "ucD{pFFj@", "efEopITf@", "ijBakHTY", "q`Do{Fl@\\", "_dD|xChBT", "skJw~HbAN", "_mDwpJeAe@", "mKkhG??", "{hLq_Gh@[", "exLg_G@?", "qwWolFe@k@", "u~SavA@X", "yvWmkFtBX", "yeDgsFRf@", "jRy^k@C", "m|@qhGFa@", "gkD~|Db@O", "yvWmkFWa@", "w{Ge}F?@", "o`Km_Ib@_@", "okDu{Ip@G", "okDu{Ip@G", "kuEa`IPT", "gJgf@^J", "{uDzhCUX", "cnDwrJa@X", "ujHqzDiAT", "@kdAZG", "?ocA?[", "oiJg~Hh@G", "ow@kaGgAM", "em@ipGIE", "m~HoxCSK", "qyGi_G?@", "dQm{EFK", "gu@aiH??", "enL}yFX@", "ajWulFc@t@", "l`@__FHO", "k{EyeE??", "sjWolFQn@", "qyE{wDAD", "wlDmyJz@x@", "waDkqGEE", "gpWkjFY?", "?icA?E", "n`@}`FB?", "ajWulFQD", "krB}hGaBcEqBM|@oAqAGhBeAw@aBnU}@_BhEyLdI", "yjCqgGzIlA", "ewBaoGaFvBt@hA", "wtB}}GuBjC|AfA", "yfBoaHdEx@v@pC|IE", "yjI}fBxEyM~PjAzDxAfErFtAaAtSq@~BdF", "kzEymEoH}E^wA~AC", "s}EynECnB", "g}EmiENpD", "_hG{lAfMaLlIXjB}AjAlCj@u@vCd@", "i{DcaHbFKzClE", "svCgu@aDaIuCYcDxDgL\\eF}DyGhBeF}Fz@oDmB??}@uBBJhHkCjB_@fC"];</script>
+<script>
+'use strict';
+/* ---------- geometry constants ---------- */
+const PI=Math.PI, TAU=2*PI, D2R=PI/180, R2D=180/PI, KM=6371;
+const SQ2=Math.SQRT2, M=Math.sqrt(3)/2, A1=1.340264, A2=-0.081106, A3=0.000893, A4=0.003796;
+let VX=1, VY=0, VZ=0;             // output of every inverse projection: a unit vector in the centred frame
+let rowY=NaN, rowA=0, rowB=0;       // per-row cache (pseudocylindricals: theta; cylindricals: cos/sin of latitude)
+
+/* Azimuthal projections share one inverse: c is the angular distance from the centre. */
+function azInv(x,y,rho,c){ if(rho<1e-9){VX=1;VY=0;VZ=0;return true} const k=Math.sin(c)/rho; VX=Math.cos(c); VY=x*k; VZ=y*k; return true }
+function azFwd(l,p,k,minCos){ const cf=Math.cos(p), cc=cf*Math.cos(l); if(cc<minCos) return null; const K=k(cc); return [K*cf*Math.sin(l), K*Math.sin(p)] }
+function cylInv(l,p){ if(p!==rowY){ rowY=p; rowA=Math.cos(p); rowB=Math.sin(p) } VX=rowA*Math.cos(l); VY=rowA*Math.sin(l); VZ=rowB; return true }
+function eeDeriv(t){ const t2=t*t, t6=t2*t2*t2; return A1+3*A2*t2+t6*(7*A3+9*A4*t2) }
+
+const PROJ=[
+ {id:'ortho', name:'Orthographic (globe)', box:[1,1], note:'Earth seen from far away: one hemisphere, honest shapes near the centre.',
+  inv(x,y){ const r2=x*x+y*y; if(r2>1) return false; VX=Math.sqrt(1-r2); VY=x; VZ=y; return true },
+  fwd(l,p){ return azFwd(l,p,()=>1,0) }},
+ {id:'stereo', name:'Stereographic', box:[2,2], note:'Conformal: circles stay circles. The polar map of choice since Hipparchus.',
+  inv(x,y){ const r=Math.hypot(x,y); if(r>3.4) return false; return azInv(x,y,r,2*Math.atan(r/2)) },
+  fwd(l,p){ return azFwd(l,p,c=>2/(1+c),-0.5) }},
+ {id:'gnomonic', name:'Gnomonic', box:[2.75,2.75], note:'Every great circle is a straight line \u2014 the navigator\u2019s ruler map.',
+  inv(x,y){ const r=Math.hypot(x,y); if(r>4.5) return false; return azInv(x,y,r,Math.atan(r)) },
+  fwd(l,p){ return azFwd(l,p,c=>1/c,0.2) }},
+ {id:'aeqd', name:'Azimuthal equidistant', box:[PI,PI], note:'Distance and direction from the centre are true \u2014 the UN emblem.',
+  inv(x,y){ const r=Math.hypot(x,y); if(r>PI) return false; return azInv(x,y,r,r) },
+  fwd(l,p){ return azFwd(l,p,c=>{const a=Math.acos(c); return a<1e-6?1:a/Math.sin(a)},-0.999) }},
+ {id:'laea', name:'Lambert azimuthal equal-area', box:[2,2], note:'Areas are exact everywhere; the whole Earth fits in one disc.',
+  inv(x,y){ const r=Math.hypot(x,y); if(r>2) return false; return azInv(x,y,r,2*Math.asin(r/2)) },
+  fwd(l,p){ return azFwd(l,p,c=>Math.sqrt(2/(1+c)),-0.98) }},
+ {id:'equirect', name:'Equirectangular', box:[PI,PI/2], note:'Longitude and latitude as x and y. Nothing else is preserved.',
+  inv(x,y){ if(Math.abs(x)>PI||Math.abs(y)>PI/2) return false; return cylInv(x,y) },
+  fwd(l,p){ return [l,p] }},
+ {id:'mercator', name:'Mercator', box:[PI,PI], note:'Conformal: compass bearings are straight lines, Greenland is a lie.',
+  inv(x,y){ if(Math.abs(x)>PI||Math.abs(y)>PI) return false; return cylInv(x,Math.atan(Math.sinh(y))) },
+  fwd(l,p){ return Math.abs(p)>1.484?null:[l,Math.log(Math.tan(PI/4+p/2))] }},
+ {id:'miller', name:'Miller cylindrical', box:[PI,2.3034], note:'Mercator with the poles pulled back in \u2014 the wall-map compromise.',
+  inv(x,y){ if(Math.abs(x)>PI||Math.abs(y)>2.3034) return false; return cylInv(x,2.5*Math.atan(Math.exp(0.8*y))-0.625*PI) },
+  fwd(l,p){ return [l,1.25*Math.log(Math.tan(PI/4+0.4*p))] }},
+ {id:'sinusoidal', name:'Sinusoidal', box:[PI,PI/2], note:'Equal-area and dead simple: x shrinks with cos(latitude).',
+  inv(x,y){ if(Math.abs(y)>PI/2) return false; const l=x/Math.cos(y); if(Math.abs(l)>PI) return false; return cylInv(l,y) },
+  fwd(l,p){ return [l*Math.cos(p),p] }},
+ {id:'mollweide', name:'Mollweide', box:[2*SQ2,SQ2], note:'Equal-area ellipse, the map of sky surveys and climate charts.',
+  inv(x,y){ if(Math.abs(y)>SQ2) return false; const t=Math.asin(y/SQ2), ct=Math.cos(t); if(ct<1e-6) return false; const l=PI*x/(2*SQ2*ct); if(Math.abs(l)>PI) return false;
+    return cylInv(l,Math.asin(Math.max(-1,Math.min(1,(2*t+Math.sin(2*t))/PI)))) },
+  fwd(l,p){ let t=p; if(Math.abs(p)<1.5707) for(let i=0;i<8;i++){ t-=(2*t+Math.sin(2*t)-PI*Math.sin(p))/(2+2*Math.cos(2*t)) } return [2*SQ2*l*Math.cos(t)/PI, SQ2*Math.sin(t)] }},
+ {id:'hammer', name:'Hammer', box:[2*SQ2,SQ2], note:'Mollweide\u2019s cousin with gently curved parallels \u2014 less squashing at the edges.',
+  inv(x,y){ const z2=1-x*x/16-y*y/4; if(z2<=0.5) return false; const z=Math.sqrt(z2); return cylInv(2*Math.atan2(z*x,2*(2*z2-1)),Math.asin(Math.max(-1,Math.min(1,z*y)))) },
+  fwd(l,p){ const cf=Math.cos(p), d=Math.sqrt(1+cf*Math.cos(l/2)); return [2*SQ2*cf*Math.sin(l/2)/d, SQ2*Math.sin(p)/d] }},
+ {id:'equalearth', name:'Equal Earth (2018)', box:[2.7068,1.3174], note:'The newest serious world map: equal-area, and continents still look like themselves.',
+  inv(x,y){ if(Math.abs(y)>1.3175) return false; let t=y; for(let i=0;i<7;i++){ const t2=t*t,t6=t2*t2*t2; t-=(t*(A1+A2*t2+t6*(A3+A4*t2))-y)/eeDeriv(t) }
+    const ct=Math.cos(t); if(ct<1e-6) return false; const l=x*M*eeDeriv(t)/ct; if(Math.abs(l)>PI) return false; return cylInv(l,Math.asin(Math.max(-1,Math.min(1,Math.sin(t)/M)))) },
+  fwd(l,p){ const t=Math.asin(M*Math.sin(p)), t2=t*t, t6=t2*t2*t2; return [l*Math.cos(t)/(M*eeDeriv(t)), t*(A1+A2*t2+t6*(A3+A4*t2))] }},
+];
+
+const CITIES=[['Los Angeles',-118.24,34.05],['New York',-74.01,40.71],['Mexico City',-99.13,19.43],['Toronto',-79.38,43.65],['Honolulu',-157.86,21.31],['Anchorage',-149.9,61.22],['Lima',-77.04,-12.05],['Santiago',-70.67,-33.45],['São Paulo',-46.63,-23.55],['Buenos Aires',-58.38,-34.6],['Reykjavík',-21.94,64.15],['London',-0.13,51.51],['Paris',2.35,48.86],['Madrid',-3.7,40.42],['Rome',12.5,41.9],['Berlin',13.41,52.52],['Istanbul',28.98,41.01],['Moscow',37.62,55.76],['Cairo',31.24,30.04],['Lagos',3.38,6.52],['Nairobi',36.82,-1.29],['Johannesburg',28.05,-26.2],['Dubai',55.27,25.2],['Tehran',51.39,35.69],['Mumbai',72.88,19.08],['Delhi',77.21,28.61],['Bangkok',100.5,13.76],['Singapore',103.82,1.35],['Jakarta',106.85,-6.21],['Beijing',116.4,39.9],['Shanghai',121.47,31.23],['Seoul',126.98,37.57],['Tokyo',139.69,35.68],['Sydney',151.21,-33.87],['Auckland',174.76,-36.85]];
+
+/* ---------- state ---------- */
+const S={ proj:'ortho', lon0:-160, lat0:28, zoom:1, grid:true, borders:true, labels:true, night:true, tissot:false, hours:0,
+  pins:[{name:'Los Angeles',lon:-118.24,lat:34.05},{name:'Tokyo',lon:139.69,lat:35.68}] };
+const $=id=>document.getElementById(id);
+const map=$('map'), vec=$('vec'), mctx=map.getContext('2d'), vctx=vec.getContext('2d');
+const DPR=Math.min(window.devicePixelRatio||1,3);
+let cssW=1, cssH=1, img=null, buf=null, proj=PROJ[0];
+let cl=1,sl=0,cp=1,sp=0,SC=1,CX=0,CY=0;   // view: rotation sines/cosines, scale, centre (CSS px)
+
+/* ---------- decoding the embedded world ---------- */
+function decode(s){ const out=[]; let i=0,x=0,y=0; while(i<s.length){ for(let k=0;k<2;k++){ let r=0,sh=0,b; do{ b=s.charCodeAt(i++)-63; r|=(b&31)<<sh; sh+=5 }while(b>=32); const v=(r&1)?~(r>>1):r>>1; if(k) y+=v; else x+=v } out.push(x/100,y/100) } return out }
+const land=LAND.map(decode), lakes=LAKES.map(decode), borders=BORDERS.map(decode);
+
+/* ---------- the equirectangular texture every projection samples ---------- */
+const TW=2880, TH=1440, tex=document.createElement('canvas'); tex.width=TW; tex.height=TH;
+let tex32=null;
+function palette(){ return document.documentElement.dataset.theme==='light'
+  ? {ocean:'#c9dff0', land:'#f3ecd8', coast:'#5f7f9c', border:'#b8aa8e', grid:'rgba(20,40,70,.16)', axis:'rgba(20,40,70,.32)'}
+  : {ocean:'#0b1526', land:'#364c63', coast:'#8fb6e0', border:'#5d7894', grid:'rgba(255,255,255,.11)', axis:'rgba(255,255,255,.24)'} }
+function buildTexture(){
+  const c=tex.getContext('2d',{willReadFrequently:true}), T=palette(), X=lon=>(lon+180)/360*TW, Y=lat=>(90-lat)/180*TH;
+  const trace=(poly,close)=>{ c.beginPath(); for(let i=0;i<poly.length;i+=2) i?c.lineTo(X(poly[i]),Y(poly[i+1])):c.moveTo(X(poly[i]),Y(poly[i+1])); if(close) c.closePath() };
+  c.fillStyle=T.ocean; c.fillRect(0,0,TW,TH); c.lineJoin='round'; c.lineCap='round';
+  c.fillStyle=T.land; c.strokeStyle=T.coast; c.lineWidth=1.6;
+  for(const p of land){ trace(p,true); c.fill(); c.stroke() }
+  c.fillStyle=T.ocean; for(const p of lakes){ trace(p,true); c.fill(); c.stroke() }
+  if(S.borders){ c.strokeStyle=T.border; c.lineWidth=1.1; c.setLineDash([6,4]); for(const p of borders){ trace(p,false); c.stroke() } c.setLineDash([]) }
+  if(S.grid){ c.lineWidth=1.2; for(let lon=-180;lon<180;lon+=15){ c.strokeStyle=lon?T.grid:T.axis; c.beginPath(); c.moveTo(X(lon),0); c.lineTo(X(lon),TH); c.stroke() }
+    for(let lat=-75;lat<=75;lat+=15){ c.strokeStyle=lat?T.grid:T.axis; c.beginPath(); c.moveTo(0,Y(lat)); c.lineTo(TW,Y(lat)); c.stroke() } }
+  tex32=new Uint32Array(c.getImageData(0,0,TW,TH).data.buffer);
+}
+
+/* ---------- sun position (subsolar point) ---------- */
+function sunVec(){
+  const t=new Date(Date.now()+S.hours*36e5), N=(t-Date.UTC(t.getUTCFullYear(),0,0))/864e5;
+  const dec=-Math.asin(0.39779*Math.cos(D2R*(0.98565*(N+10)+1.914*Math.sin(D2R*0.98565*(N-2)))));
+  const B=TAU*(N-81)/365, eot=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B);
+  const utc=t.getUTCHours()+t.getUTCMinutes()/60+eot/60, lon=-15*(utc-12)*D2R;
+  return [Math.cos(dec)*Math.cos(lon), Math.cos(dec)*Math.sin(lon), Math.sin(dec), t];
+}
+
+/* ---------- view maths ---------- */
+function setView(){
+  proj=PROJ.find(p=>p.id===S.proj)||PROJ[0];
+  cl=Math.cos(S.lon0*D2R); sl=Math.sin(S.lon0*D2R); cp=Math.cos(S.lat0*D2R); sp=Math.sin(S.lat0*D2R);
+  SC=Math.min((cssW-24)/(2*proj.box[0]),(cssH-24)/(2*proj.box[1]))*S.zoom; CX=cssW/2; CY=cssH/2;
+}
+/* lon/lat (degrees) → CSS pixel, or null when the point is off the map */
+function project(lon,lat){
+  const l=lon*D2R, p=lat*D2R, cf=Math.cos(p), x=cf*Math.cos(l), y=cf*Math.sin(l), z=Math.sin(p);
+  const wx=cl*x+sl*y, wy=-sl*x+cl*y, vx=cp*wx+sp*z, vz=-sp*wx+cp*z;
+  const q=proj.fwd(Math.atan2(wy,vx),Math.asin(Math.max(-1,Math.min(1,vz)))); return q?[CX+SC*q[0],CY-SC*q[1]]:null;
+}
+/* CSS pixel → [lon,lat] degrees, or null */
+function unproject(px,py){
+  rowY=NaN; if(!proj.inv((px-CX)/SC,(CY-py)/SC)) return null;
+  const wx=cp*VX-sp*VZ, wz=sp*VX+cp*VZ;
+  return [Math.atan2(sl*wx+cl*VY,cl*wx-sl*VY)*R2D, Math.asin(Math.max(-1,Math.min(1,wz)))*R2D];
+}
+
+/* ---------- raster pass: every pixel goes back to the sphere ---------- */
+function raster(r){
+  const W=Math.max(1,Math.round(cssW*r)), H=Math.max(1,Math.round(cssH*r));
+  if(!img||img.width!==W||img.height!==H){ img=mctx.createImageData(W,H); buf=new Uint32Array(img.data.buffer) }
+  map.width=W; map.height=H;
+  const S_=SC*r, cx=CX*r, cy=CY*r, inv=proj.inv, sun=S.night?sunVec():null, sx=sun?sun[0]:0, sy=sun?sun[1]:0, sz=sun?sun[2]:0;
+  const kx=TW/TAU, ky=TH/PI; let i=0; rowY=NaN;
+  for(let py=0;py<H;py++){ const Y=(cy-py-0.5)/S_;
+    for(let px=0;px<W;px++,i++){
+      if(!inv((px+0.5-cx)/S_,Y)){ buf[i]=0; continue }
+      const wx=cp*VX-sp*VZ, vz=sp*VX+cp*VZ, vx=cl*wx-sl*VY, vy=sl*wx+cl*VY;
+      let tx=((Math.atan2(vy,vx)+PI)*kx)|0, ty=((PI/2-Math.asin(vz>1?1:vz<-1?-1:vz))*ky)|0;
+      if(tx>=TW) tx=TW-1; else if(tx<0) tx=0; if(ty>=TH) ty=TH-1; else if(ty<0) ty=0;
+      let c=tex32[ty*TW+tx];
+      if(sun){ const d=vx*sx+vy*sy+vz*sz; if(d<0.1){ const f=d<-0.1?0.42:0.42+0.58*(d+0.1)/0.2;
+        c=0xff000000|(((c>>>16&255)*f)|0)<<16|(((c>>>8&255)*f)|0)<<8|(((c&255)*f)|0) } }
+      buf[i]=c;
+    } }
+  mctx.putImageData(img,0,0);
+}
+
+/* ---------- vector pass: routes, pins, labels, Tissot ---------- */
+function path(pts,close){ // pts: flat [lon,lat,...]; returns false if the path jumps across a seam
+  const lim=0.35*Math.max(cssW,cssH); let prev=null, drawn=false, broken=false; vctx.beginPath();
+  for(let i=0;i<pts.length;i+=2){ const q=project(pts[i],pts[i+1]);
+    if(!q){ prev=null; broken=true; continue }
+    if(prev&&Math.hypot(q[0]-prev[0],q[1]-prev[1])>lim){ prev=null; broken=true }
+    prev?vctx.lineTo(q[0],q[1]):vctx.moveTo(q[0],q[1]); prev=q; drawn=true }
+  if(close&&!broken) vctx.closePath(); return drawn&&!broken;
+}
+function circle(lon,lat,rKm,n){ const r=rKm/KM, p=lat*D2R, l=lon*D2R, out=[];
+  for(let i=0;i<=n;i++){ const b=TAU*i/n, lat2=Math.asin(Math.sin(p)*Math.cos(r)+Math.cos(p)*Math.sin(r)*Math.cos(b));
+    out.push((l+Math.atan2(Math.sin(b)*Math.sin(r)*Math.cos(p),Math.cos(r)-Math.sin(p)*Math.sin(lat2)))*R2D, lat2*R2D) } return out }
+function greatCircle(a,b,n){ const toV=p=>{const cf=Math.cos(p.lat*D2R); return [cf*Math.cos(p.lon*D2R),cf*Math.sin(p.lon*D2R),Math.sin(p.lat*D2R)]};
+  const u=toV(a), v=toV(b), cx=u[1]*v[2]-u[2]*v[1], cy=u[2]*v[0]-u[0]*v[2], cz=u[0]*v[1]-u[1]*v[0];
+  const w=Math.atan2(Math.hypot(cx,cy,cz),u[0]*v[0]+u[1]*v[1]+u[2]*v[2]), sw=Math.sin(w)||1, out=[];
+  for(let i=0;i<=n;i++){ const t=i/n, A=w?Math.sin((1-t)*w)/sw:1-t, B=w?Math.sin(t*w)/sw:t, x=A*u[0]+B*v[0], y=A*u[1]+B*v[1], z=A*u[2]+B*v[2];
+    out.push(Math.atan2(y,x)*R2D, Math.asin(Math.max(-1,Math.min(1,z)))*R2D) } return {pts:out, dist:w*KM} }
+function bearing(a,b){ const p1=a.lat*D2R,p2=b.lat*D2R,dl=(b.lon-a.lon)*D2R;
+  return ((Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))*R2D)+360)%360 }
+function overlay(){
+  vec.width=Math.round(cssW*DPR); vec.height=Math.round(cssH*DPR); vctx.setTransform(DPR,0,0,DPR,0,0);
+  vctx.clearRect(0,0,cssW,cssH); vctx.lineJoin='round'; vctx.lineCap='round';
+  const dark=document.documentElement.dataset.theme!=='light', ink=dark?'#f2f6fb':'#15202e', halo=dark?'rgba(10,15,24,.85)':'rgba(255,255,255,.85)';
+  if(S.tissot){ vctx.fillStyle='rgba(230,70,70,.30)'; vctx.strokeStyle='rgba(230,70,70,.85)'; vctx.lineWidth=1;
+    for(let lat=-60;lat<=60;lat+=30) for(let lon=-180;lon<180;lon+=30){ if(path(circle(lon,lat,400,36),true)){ vctx.fill(); vctx.stroke() } } }
+  if(S.labels){ vctx.font='12px system-ui,sans-serif'; vctx.textBaseline='middle'; vctx.lineWidth=3; vctx.strokeStyle=halo; vctx.fillStyle=ink;
+    const used=[]; // label boxes already drawn; later labels that would overlap are skipped
+    for(const [n,lon,lat] of CITIES){ const q=project(lon,lat); if(!q) continue; vctx.beginPath(); vctx.arc(q[0],q[1],2.5,0,TAU); vctx.fill();
+      const w=vctx.measureText(n).width, left=q[0]+8+w>cssW-4, x=left?q[0]-6-w:q[0]+6, box=[x-2,q[1]-8,x+w+2,q[1]+8];
+      if(used.some(b=>box[0]<b[2]&&box[2]>b[0]&&box[1]<b[3]&&box[3]>b[1])) continue; used.push(box);
+      vctx.strokeText(n,x,q[1]); vctx.fillText(n,x,q[1]) } }
+  const [a,b]=S.pins;
+  if(a&&b){ const gc=greatCircle(a,b,128); vctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--accent'); vctx.lineWidth=2.5; path(gc.pts,false); vctx.stroke() }
+  S.pins.forEach((p,i)=>{ const q=project(p.lon,p.lat); if(!q) return; vctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--pin'); vctx.strokeStyle='#fff'; vctx.lineWidth=2;
+    vctx.beginPath(); vctx.arc(q[0],q[1],9,0,TAU); vctx.fill(); vctx.stroke(); vctx.fillStyle='#fff'; vctx.font='bold 11px system-ui,sans-serif'; vctx.textAlign='center'; vctx.fillText('AB'[i],q[0],q[1]+0.5); vctx.textAlign='left' });
+  status();
+}
+function status(){
+  const [a,b]=S.pins; let s=`<b>${proj.name}</b> — ${proj.note}<br>`;
+  if(a&&b){ const gc=greatCircle(a,b,2); s+=`<b>${a.name}</b> → <b>${b.name}</b>: ${Math.round(gc.dist).toLocaleString()} km (${Math.round(gc.dist*0.621371).toLocaleString()} mi), initial bearing ${Math.round(bearing(a,b))}°` }
+  else if(a) s+=`Pin A at <b>${a.name}</b>. Tap again for pin B.`; else s+='Tap the map to drop pin A, tap again for pin B.';
+  $('status').innerHTML=s;
+  if(S.night){ const t=sunVec()[3]; $('clock').textContent=(S.hours?(S.hours>0?'+':'')+S.hours+' h · ':'')+t.toISOString().slice(11,16)+' UTC' }
+}
+
+/* ---------- render scheduling: coarse while moving, full when still ---------- */
+let pending=null, hiTimer=0;
+function render(quality){ pending=pending==='hi'?'hi':quality; requestAnimationFrame(()=>{ if(!pending) return; const q=pending; pending=null; setView();
+  const r=q==='hi'?Math.min(DPR,2,Math.sqrt(9e5/(cssW*cssH))):Math.min(DPR,320/Math.max(cssW,1)); raster(r); overlay() }) }
+function moving(){ render('lo'); clearTimeout(hiTimer); hiTimer=setTimeout(()=>render('hi'),90) }
+function resize(){ const b=$('main').getBoundingClientRect(); cssW=Math.max(1,b.width); cssH=Math.max(1,b.height); render('hi') }
+new ResizeObserver(resize).observe($('main'));
+
+/* ---------- interaction ---------- */
+const ptrs=new Map(); let drag=null, spin=null, lastMove=0, vel=[0,0], pinch0=0, pinchZ=1;
+vec.addEventListener('pointerdown',e=>{ vec.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,[e.clientX,e.clientY]); spin=null;
+  if(ptrs.size===1){ drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false}; vel=[0,0]; lastMove=performance.now(); vec.classList.add('dragging') }
+  else drag=null });
+vec.addEventListener('pointermove',e=>{
+  if(ptrs.has(e.pointerId)) ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptrs.size===2){ const [p,q]=[...ptrs.values()]; const d=Math.hypot(p[0]-q[0],p[1]-q[1]); if(pinch0){ S.zoom=Math.max(0.5,Math.min(12,pinchZ*d/pinch0)); moving() } else { pinch0=d; pinchZ=S.zoom } return }
+  if(drag){ const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY;
+    if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6) drag.moved=true;
+    const now=performance.now(), dt=Math.max(1,now-lastMove); lastMove=now; vel=[dx/dt,dy/dt];
+    rotate(dx,dy); moving(); return }
+  if(e.pointerType==='mouse'){ const b=vec.getBoundingClientRect(), g=unproject(e.clientX-b.left,e.clientY-b.top); $('readout').textContent=g?fmt(g[0],g[1]):'' }
+});
+function endPointer(e){ ptrs.delete(e.pointerId); if(ptrs.size<2) pinch0=0;
+  if(drag&&e.type==='pointerup'){ if(!drag.moved){ const b=vec.getBoundingClientRect(); tap(e.clientX-b.left,e.clientY-b.top) }
+    else if(performance.now()-lastMove<80&&Math.hypot(...vel)>0.15) startSpin() }
+  if(ptrs.size===0){ drag=null; vec.classList.remove('dragging') } }
+vec.addEventListener('pointerup',endPointer); vec.addEventListener('pointercancel',endPointer);
+function rotate(dx,dy){ S.lon0=((S.lon0-dx/SC*R2D+540)%360)-180; S.lat0=Math.max(-90,Math.min(90,S.lat0+dy/SC*R2D)) }
+function startSpin(){ let v=[vel[0]*16,vel[1]*16]; spin=()=>{ if(!spin) return; rotate(v[0],v[1]); v=[v[0]*0.94,v[1]*0.94]; moving(); if(Math.hypot(...v)>0.3) requestAnimationFrame(spin); else { spin=null } }; requestAnimationFrame(spin) }
+function fmt(lon,lat){ return `${Math.abs(lat).toFixed(2)}°${lat<0?'S':'N'} ${Math.abs(lon).toFixed(2)}°${lon<0?'W':'E'}` }
+function tap(x,y){ const g=unproject(x,y); if(!g) return; let pin={name:fmt(g[0],g[1]),lon:+g[0].toFixed(2),lat:+g[1].toFixed(2)};
+  for(const [n,lon,lat] of CITIES){ const q=project(lon,lat); if(q&&Math.hypot(q[0]-x,q[1]-y)<22){ pin={name:n,lon,lat}; break } }
+  if(S.pins.length>=2) S.pins=[pin]; else S.pins.push(pin); overlay() }
+vec.addEventListener('wheel',e=>{ e.preventDefault(); S.zoom=Math.max(0.5,Math.min(12,S.zoom*Math.exp(-e.deltaY*0.0015))); moving() },{passive:false});
+vec.addEventListener('dblclick',e=>{ S.zoom=Math.min(12,S.zoom*1.6); moving() });
+
+/* ---------- controls ---------- */
+const sel=$('proj'); for(const p of PROJ){ const o=document.createElement('option'); o.value=p.id; o.textContent=p.name; sel.appendChild(o) }
+sel.addEventListener('change',()=>{ S.proj=sel.value; sel.blur(); render('hi') });
+function setProj(i){ S.proj=PROJ[(i+PROJ.length)%PROJ.length].id; sync(); render('hi') }
+const toggles={bGrid:'grid',bBorders:'borders',bLabels:'labels',bNight:'night',bTissot:'tissot'};
+for(const id in toggles) $(id).addEventListener('click',()=>toggle(toggles[id]));
+function toggle(k){ S[k]=!S[k]; sync(); if(k==='grid'||k==='borders') buildTexture(); if(k==='tissot'||k==='labels') overlay(); else render('hi') }
+function sync(){ for(const id in toggles) $(id).setAttribute('aria-pressed',String(S[toggles[id]])); sel.value=S.proj; $('sunbar').classList.toggle('on',S.night); $('hours').value=S.hours }
+$('hours').addEventListener('input',()=>{ S.hours=+$('hours').value; moving() });
+$('bClear').addEventListener('click',()=>{ S.pins=[]; overlay() });
+$('bIn').addEventListener('click',()=>{ S.zoom=Math.min(12,S.zoom*1.4); render('hi') });
+$('bOut').addEventListener('click',()=>{ S.zoom=Math.max(0.5,S.zoom/1.4); render('hi') });
+$('bReset').addEventListener('click',()=>{ S.zoom=1; S.lon0=0; S.lat0=0; render('hi') });
+$('bTheme').addEventListener('click',setTheme);
+function setTheme(){ const h=document.documentElement; h.dataset.theme=h.dataset.theme==='light'?'dark':'light'; buildTexture(); render('hi') }
+$('bHelp').addEventListener('click',()=>$('help').classList.add('open'));
+$('bClose').addEventListener('click',()=>$('help').classList.remove('open'));
+$('help').addEventListener('click',e=>{ if(e.target===$('help')) $('help').classList.remove('open') });
+
+/* ---------- save / open ---------- */
+function save(){ const data={app:'Meridian',version:1,saved:new Date().toISOString(),theme:document.documentElement.dataset.theme||'dark',state:S};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}), a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='meridian-'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000) }
+function open_(file){ const rd=new FileReader(); rd.onload=()=>{ try{ const d=JSON.parse(rd.result);
+    if(!d||d.app!=='Meridian'||d.version!==1||!d.state) throw new Error('not a Meridian file');
+    const st=d.state; if(!PROJ.some(p=>p.id===st.proj)) throw new Error('unknown projection');
+    Object.assign(S,{proj:st.proj,lon0:+st.lon0||0,lat0:+st.lat0||0,zoom:Math.max(0.5,Math.min(12,+st.zoom||1)),grid:!!st.grid,borders:!!st.borders,labels:!!st.labels,night:!!st.night,tissot:!!st.tissot,hours:+st.hours||0,
+      pins:(Array.isArray(st.pins)?st.pins:[]).slice(0,2).map(p=>({name:String(p.name||''),lon:+p.lon,lat:+p.lat})).filter(p=>isFinite(p.lon)&&isFinite(p.lat))});
+    document.documentElement.dataset.theme=d.theme==='light'?'light':'dark'; sync(); buildTexture(); render('hi'); $('status').dataset.opened='1';
+  }catch(err){ $('status').innerHTML=`<b>Could not open:</b> ${err.message}. Choose a JSON file saved by Meridian.`; $('status').dataset.opened='0' } }; rd.readAsText(file) }
+$('bSave').addEventListener('click',save);
+$('bOpen').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',()=>{ if($('file').files[0]) open_($('file').files[0]); $('file').value='' });
+
+/* ---------- keyboard map (single keys never fire while typing) ---------- */
+document.addEventListener('keydown',e=>{
+  const mod=e.ctrlKey||e.metaKey, typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable;
+  if(mod&&e.key==='/'){ e.preventDefault(); $('help').classList.toggle('open'); return }
+  if(e.key==='Escape'){ $('help').classList.remove('open'); return }
+  if(mod&&!e.altKey){ const k=e.key.toLowerCase(); if(k==='s'){e.preventDefault();save()} else if(k==='o'){e.preventDefault();$('file').click()} else if(k==='d'&&e.shiftKey){e.preventDefault();setTheme()} return }
+  if(typing||e.altKey) return;
+  const step=10/S.zoom, keys={ArrowLeft:()=>S.lon0-=step,ArrowRight:()=>S.lon0+=step,ArrowUp:()=>S.lat0=Math.min(90,S.lat0+step),ArrowDown:()=>S.lat0=Math.max(-90,S.lat0-step),
+    '+':()=>S.zoom=Math.min(12,S.zoom*1.4),'=':()=>S.zoom=Math.min(12,S.zoom*1.4),'-':()=>S.zoom=Math.max(0.5,S.zoom/1.4),'0':()=>{S.zoom=1;S.lon0=0;S.lat0=0}};
+  if(keys[e.key]){ e.preventDefault(); keys[e.key](); render('hi'); return }
+  const i=PROJ.findIndex(p=>p.id===S.proj), k=e.key.toLowerCase();
+  if(e.key==='[') setProj(i-1); else if(e.key===']') setProj(i+1);
+  else if(k==='g') toggle('grid'); else if(k==='b') toggle('borders'); else if(k==='l') toggle('labels'); else if(k==='n') toggle('night'); else if(k==='t') toggle('tissot');
+  else if(k==='c'){ S.pins=[]; overlay() }
+});
+
+/* ---------- go ---------- */
+sync(); buildTexture(); resize();
+if(S.night) setInterval(()=>{ if(S.night&&!drag&&!spin) render('hi') },60000);
+</script>
+</body>
+</html>

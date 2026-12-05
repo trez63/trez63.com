@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<!-- Caption Anchor | 2026-12-04 | America/Los_Angeles
+Purpose: Repair an offset or gradual timing drift in a local SRT subtitle track.
+Main interaction: Pick one or two cue starts, enter their desired times, and compare the original and corrected tracks.
+Visual approach: A dark editing bay, two bright timing strips, amber anchor marks, and a light cue sheet.
+Distinct from Cuewell's script rehearsal and Linework's text transformations: this app fits a time map to caption cues while preserving their contents.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#222739">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Daily Build 2026-12-04 — Caption Anchor</title>
+<style>
+:root{font:16px/1.52 system-ui,sans-serif;color:#202738;background:#edf0f3;--ink:#202738;--muted:#536273;--line:#aab7c4;--paper:#fdfdf8;--dark:#222739;--gold:#ffcf68;--blue:#8be4e3}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,figure{margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,input[type=text]{min-height:46px;border:1px solid var(--line);border-radius:5px;background:var(--paper);padding:9px 13px}
+button,select{cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.53;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid #aa580a;outline-offset:3px}
+[hidden]{display:none!important}
+.frame{max-width:1320px;margin:auto;padding-inline:max(28px,env(safe-area-inset-left)) max(28px,env(safe-area-inset-right))}
+.top{background:var(--dark);color:#f9f5eb;padding-top:max(18px,env(safe-area-inset-top));padding-bottom:22px}
+.mast{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;border-bottom:1px solid #69738c;padding-bottom:17px}
+.brand{display:flex;gap:10px;align-items:center;font-weight:790}
+.mark{display:flex;align-items:center;gap:3px;width:35px;height:28px;border:1px solid #a9d0d3;border-radius:5px;padding:5px}
+.mark i{height:4px;background:var(--blue);flex:1}.mark i:nth-child(2){background:var(--gold);height:12px}
+.actions{display:flex;flex-wrap:wrap;gap:7px}
+.mast button{color:#fff;background:#292f41;border-color:#7d8aa2}
+.mast button.primary{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.top button:focus-visible{outline-color:var(--gold)}
+.hero{display:grid;grid-template-columns:1.45fr minmax(220px,.6fr);align-items:end;gap:22px;padding:23px 0 17px}
+h1{font:800 clamp(2.4rem,5.7vw,4.85rem)/.98 system-ui,sans-serif;letter-spacing:-.065em;text-wrap:balance}
+.hero p{max-width:39ch;color:#d4deeb}
+#fileStatus{color:#ffe2a1;font-size:.85rem;overflow-wrap:anywhere}
+#fileStatus:not(:empty){padding-top:7px}
+.scope{border:1px solid #65708b;border-radius:7px;padding:12px 14px;background:#191e2a}
+.scope-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
+.scope h2{font-size:1.03rem}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.8rem;color:#d4deeb}
+.legend span{display:inline-flex;gap:5px;align-items:center}
+.legend i{width:13px;height:7px;border-radius:2px;background:var(--blue)}.legend span:last-child i{background:var(--gold)}
+#plot{height:84px}
+#plot svg{display:block;width:100%;height:100%;overflow:visible}
+.scale{display:flex;justify-content:space-between;gap:8px;margin-top:4px;color:#d4deeb;font:12px/1.4 ui-monospace,Consolas,monospace}
+main{padding-block:19px max(32px,env(safe-area-inset-bottom))}
+.workspace{display:grid;grid-template-columns:minmax(320px,.81fr) minmax(0,1.19fr);gap:15px;align-items:start}
+.sheet{background:var(--paper);border:1px solid #bac6d2;border-radius:8px;padding:16px;min-width:0}
+h2{font-size:1.17rem;letter-spacing:-.029em}
+.help{font-size:.84rem;color:var(--muted);overflow-wrap:anywhere}
+.source-actions{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 13px}
+form .mode{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0 12px}
+.mode button[aria-pressed=true]{background:#e0e9ef;border-color:#577689;box-shadow:inset 0 -3px #577689;font-weight:760}
+.anchor-fields{display:grid;grid-template-columns:minmax(110px,1fr) minmax(102px,.55fr);gap:8px;margin-bottom:12px}
+.anchor-fields label{display:grid;gap:3px;font-size:.8rem;font-weight:700;min-width:0}
+.anchor-fields select,.anchor-fields input{width:100%;min-width:0;font-size:16px}
+.anchor-fields select{appearance:none;-webkit-appearance:none;padding-right:30px;background-color:#fdfdf8;background-image:linear-gradient(45deg,transparent 50%,#24334b 50%),linear-gradient(135deg,#24334b 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.trim{min-height:44px;display:flex;align-items:center;gap:7px;font-size:.84rem;cursor:pointer}
+.trim input{width:19px;height:19px;accent-color:#315b69;margin:0;flex:none}
+.primary{background:#2c4961;color:white;border-color:#2c4961}
+#alignStatus,#sourceError{color:#932c20;font-size:.85rem;overflow-wrap:anywhere}
+#alignStatus:not(:empty){padding-top:7px}
+.summary{background:#e7eef3;border-radius:5px;margin-top:12px;padding:9px 11px;color:#364b5e;font-size:.82rem}
+.cue-head{display:flex;justify-content:space-between;align-items:start;gap:8px 12px;flex-wrap:wrap;margin-bottom:7px}
+#cueList{list-style:none;margin:0;padding:0}
+.cue{display:grid;grid-template-columns:37px minmax(0,1fr);gap:4px 10px;align-items:start;padding:8px 0;border-bottom:1px solid #dde3e8}
+.cue b{font-variant-numeric:tabular-nums;color:#28526b;font-size:.86rem}
+.cue p{overflow-wrap:anywhere;font-size:.9rem;white-space:pre-line}
+.cue small{display:block;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,Consolas,monospace;color:#4b5a69}
+.cue .anchor{color:#81410b;font-family:system-ui,sans-serif;font-weight:730}
+.cue .warning{color:#932c20}
+.paging{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
+.paging button{padding-inline:9px}
+footer{font-size:.79rem;color:var(--muted);margin-top:17px;border-top:1px solid #b6c2ce;padding-top:10px}
+dialog{width:min(540px,calc(100% - 28px));max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:22px;box-shadow:0 15px 65px #111c3c60}
+dialog::backdrop{background:#11182c99}
+dialog p,dialog ol{margin-top:8px;overflow-wrap:anywhere}
+dialog li+li{margin-top:6px}
+dialog .actions{margin-top:12px}
+summary{min-height:44px;padding-block:10px;cursor:pointer;text-decoration:underline}
+textarea{width:100%;min-height:120px;font:16px/1.4 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:5px;padding:8px;background:#fff;resize:vertical}
+#sourceText{min-height:170px;margin-top:5px}
+@media(hover:hover){button:enabled:hover{filter:brightness(.91)}.mast button:enabled:hover{filter:brightness(1.12)}}
+@media(max-width:790px){.frame{padding-inline:max(15px,env(safe-area-inset-left)) max(15px,env(safe-area-inset-right))}.hero{grid-template-columns:1fr;gap:9px;padding-block:17px}.hero p{max-width:none}.workspace{grid-template-columns:1fr;gap:12px}.sheet{padding:13px}.top{padding-bottom:14px}.scope{padding:10px}.cue p{font-size:.87rem}}
+@media(max-width:375px){.mast .actions{width:100%}.mast .actions button:last-child{margin-left:auto}.legend{gap:7px}.anchor-fields{grid-template-columns:minmax(105px,1fr) minmax(91px,.58fr)}.anchor-fields select,.anchor-fields input{padding-left:8px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="frame">
+<div class="mast"><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Caption Anchor</div>
+<nav class="actions" aria-label="Project files"><button id="open" type="button">Open</button><button id="save" class="primary" type="button">Save</button><button id="help" type="button">Guide</button></nav>
+<input id="file" type="file" accept=".json,application/json" hidden></div>
+<p id="fileStatus" role="status"></p>
+<div class="hero"><h1>Bring captions into sync.</h1><p>Match a cue to where it should start. Use a second match when the track drifts over time.</p></div>
+<figure class="scope" aria-labelledby="trackTitle"><div class="scope-head"><h2 id="trackTitle">Subtitle timing</h2><div class="legend"><span><i></i>Original</span><span><i></i>Corrected</span></div></div><div id="plot"></div><figcaption class="scale"><span id="axisStart"></span><span id="axisEnd"></span></figcaption></figure>
+</div></header>
+<main class="frame">
+<div class="workspace">
+<section class="sheet" aria-labelledby="alignTitle">
+<h2 id="alignTitle">Set your anchors</h2><p class="help">Pick a cue and enter the time when its first word should appear.</p>
+<div class="source-actions"><button id="source" type="button">Load SRT</button><button id="export" type="button">Export SRT</button></div>
+<form id="alignForm" novalidate>
+<div id="modes" class="mode" role="group" aria-label="Timing mode"><button data-mode="shift" type="button">Shift only</button><button data-mode="drift" type="button">Fix drift</button></div>
+<p id="modeHelp" class="help" hidden>Fix drift requires two cues with different start times.</p>
+<div class="anchor-fields"><label>Anchor A<select id="a"></select></label><label>New start (s)<input id="timeA" aria-label="Anchor A new start in seconds" type="text" inputmode="decimal" autocomplete="off" maxlength="10"></label></div>
+<div id="secondAnchor" class="anchor-fields" hidden><label>Anchor B<select id="b"></select></label><label>New start (s)<input id="timeB" aria-label="Anchor B new start in seconds" type="text" inputmode="decimal" autocomplete="off" maxlength="10"></label></div>
+<label class="trim"><input id="trim" type="checkbox">Trim captions before 0 seconds</label>
+<div class="actions"><button id="apply" class="primary" type="submit">Apply timing</button><button id="reset" type="button">Reset timing</button></div>
+<p id="alignStatus" role="status"></p>
+</form>
+<p class="summary" id="summary"></p>
+</section>
+<section class="sheet" aria-labelledby="cueTitle">
+<div class="cue-head"><div><h2 id="cueTitle">Cue sheet</h2><p class="help">Compare original and corrected times. Caption text is kept as-is.</p></div></div>
+<ol id="cueList" aria-label="Caption timings"></ol>
+<div class="paging"><button id="previous" type="button">Previous</button><span id="pageLabel" class="help"></span><button id="next" type="button">Next</button></div>
+</section>
+</div>
+<footer>SRT subtitles only. Enter anchor times in seconds, such as 83.250 for 1 minute, 23.250 seconds. Compare the exported captions in your own player.</footer>
+<noscript>Enable JavaScript to retime captions.</noscript>
+</main>
+<dialog id="sourceDialog" aria-labelledby="sourceTitle"><h2 id="sourceTitle">Load a subtitle track</h2><p>Choose an SRT file or paste its text. Using these subtitles replaces the current track and resets its timing anchors.</p><div class="actions"><button id="pickSrt" type="button">Choose .srt file</button></div><input id="srtFile" type="file" accept=".srt,text/plain,application/x-subrip" hidden><p id="sourceError" role="status"></p><label for="sourceText">SRT text</label><textarea id="sourceText" spellcheck="false"></textarea><div class="actions"><button id="useSource" type="button" class="primary">Use subtitles</button><button data-close type="button">Cancel</button></div></dialog>
+<dialog id="guideDialog" aria-labelledby="guideTitle"><h2 id="guideTitle">Line up a track</h2><ol><li>Load an SRT file or start with the example. Find a cue you can match to the video.</li><li>Choose it as Anchor A. Enter its correct start in seconds and apply. Shift only moves every cue by the same amount.</li><li>For gradual drift, choose Fix drift, choose a later cue as Anchor B, and enter its corrected start. Apply to shift and stretch the whole track together.</li></ol><p>Export SRT downloads the corrected track. Save keeps the original track and your editable settings in JSON. Open restores that project. These files stay on your device.</p><p>Use Tab, Enter, Space and standard editing keys. There are no custom keyboard shortcuts.</p><div class="actions"><button data-close type="button" class="primary">Back to the edit</button></div></dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Replace this project?</h2><p>The current track or timing has changes. Keep the project to save a copy first.</p><div class="actions"><button id="keep" class="primary" type="button" autofocus>Keep current project</button><button id="replace" type="button">Replace</button></div></dialog>
+<dialog id="fileDialog" aria-labelledby="fileTitle"><h2 id="fileTitle" tabindex="-1" autofocus></h2><p id="fileInfo" role="status"></p><div class="actions"><button id="share" type="button">Share or save to Files</button><button id="again" type="button">Download again</button></div><details><summary>Complete file text</summary><label for="fileText">Copy the full text if downloading is unavailable</label><textarea id="fileText" readonly spellcheck="false"></textarea><button id="selectText" type="button">Select text</button></details><div class="actions"><button data-close type="button" class="primary">Done</button></div></dialog>
+<script>
+(() => {
+'use strict';
+
+const MAX_FILE_BYTES = 524288;
+const MAX_SOURCE_BYTES = 196608;
+const MAX_CUES = 500;
+const MAX_CAPTION_TIME = 359999999;
+const encoder = new TextEncoder();
+
+function hasExactKeys(value, keys) {
+return value !== null && typeof value === 'object' && !Array.isArray(value) &&
+Object.keys(value).length === keys.length &&
+keys.every(key => Object.prototype.hasOwnProperty.call(value, key));
+}
+
+function inRange(value, min, max) {
+return Number.isSafeInteger(value) && value >= min && value <= max;
+}
+
+const stampPattern = '(\\d{2}):([0-5]\\d):([0-5]\\d)[,.](\\d{3})';
+const timingLine = new RegExp('^[ \\t]*' + stampPattern + '[ \\t]*-->[ \\t]*' + stampPattern + '[ \\t]*$');
+
+function readStamp(parts, index) {
+const hours = Number(parts[index]);
+const minutes = Number(parts[index + 1]);
+const seconds = Number(parts[index + 2]);
+return ((hours * 60 + minutes) * 60 + seconds) * 1000 + Number(parts[index + 3]);
+}
+
+function parseSrt(raw) {
+if (typeof raw !== 'string' || raw.length > MAX_SOURCE_BYTES ||
+encoder.encode(raw).byteLength > MAX_SOURCE_BYTES) {
+throw new Error('Choose an SRT file of 192 KB or less.');
+}
+const source = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(source)) {
+throw new Error('The subtitle file contains unsupported control characters. Save it as UTF-8 text.');
+}
+const blocks = [];
+let block = [];
+for (const line of source.split('\n')) {
+if (/^[ \t]*$/.test(line)) {
+if (!block.length) continue;
+blocks.push(block);
+block = [];
+} else {
+block.push(line);
+}
+if (blocks.length > MAX_CUES) throw new Error('Use an SRT file with 500 captions or fewer.');
+}
+if (block.length) blocks.push(block);
+if (!blocks.length) throw new Error('The file contains no SRT captions.');
+if (blocks.length > MAX_CUES) throw new Error('Use an SRT file with 500 captions or fewer.');
+
+const cues = blocks.map((lines, index) => {
+const reference = 'Caption ' + (index + 1);
+if (!/^[ \t]*\d+[ \t]*$/.test(lines[0])) {
+throw new Error(reference + ' must start with a numeric SRT cue number.');
+}
+const match = timingLine.exec(lines[1] || '');
+if (!match) {
+throw new Error(reference + ' needs times in HH:MM:SS,mmm --> HH:MM:SS,mmm format.');
+}
+const start = readStamp(match, 1);
+const end = readStamp(match, 5);
+if (end <= start) throw new Error(reference + ' must end after it starts.');
+if (lines.length < 3) throw new Error(reference + ' is missing its text.');
+return {start, end, text: lines.slice(2).join('\n')};
+});
+return {source, cues};
+}
+
+function formatSrtTime(ms) {
+const time = Math.abs(ms);
+const pad = (number, length) => String(number).padStart(length, '0');
+return (ms < 0 ? '-' : '') + pad(Math.floor(time / 3600000), 2) + ':' +
+pad(Math.floor(time / 60000) % 60, 2) + ':' + pad(Math.floor(time / 1000) % 60, 2) +
+',' + pad(time % 1000, 3);
+}
+
+function parseSeconds(value) {
+const parts = typeof value === 'string' && /^(\d{1,6})(?:[.,](\d{1,3}))?$/.exec(value.trim());
+if (!parts) throw new Error('Enter seconds with up to three decimal places.');
+const time = Number(parts[1]) * 1000 + Number((parts[2] || '').padEnd(3, '0'));
+if (time > MAX_CAPTION_TIME) throw new Error('Enter a time no later than 359999.999 seconds.');
+return time;
+}
+
+function makeDefault() {
+return {
+source: [
+'1\n00:00:01,100 --> 00:00:03,300\n[Wind across the ridge]',
+'2\n00:00:04,450 --> 00:00:07,900\nField station to Lin. Do you read?',
+'3\n00:00:10,250 --> 00:00:12,500\nLin here. I found the cairn.',
+'4\n00:00:16,000 --> 00:00:19,350\nThere is a nest under the lower stone.',
+'5\n00:00:23,600 --> 00:00:26,500\nStay there. Let the valley settle.',
+'6\n00:00:33,100 --> 00:00:35,850\n[Two soft whistles]',
+'7\n00:00:45,250 --> 00:00:48,100\nThey are calling to each other.',
+'8\n00:00:58,400 --> 00:01:01,300\nRoger. We will wait for the light.'
+].join('\n\n') + '\n',
+mode: 'drift',
+a: 1,
+b: 6,
+timeA: 5200,
+timeB: 47632,
+trim: false
+};
+}
+
+function validateControls(value, cues) {
+if (!hasExactKeys(value, ['source', 'mode', 'a', 'b', 'timeA', 'timeB', 'trim'])) {
+throw new Error('The file does not contain a complete Caption Anchor workspace.');
+}
+if (value.mode !== 'shift' && value.mode !== 'drift') {
+throw new Error('Choose a shift or drift correction.');
+}
+if (!inRange(value.a, 0, cues.length - 1) || !inRange(value.b, 0, cues.length - 1)) {
+throw new Error('Choose an existing caption for each anchor.');
+}
+if (!inRange(value.timeA, 0, MAX_CAPTION_TIME) || !inRange(value.timeB, 0, MAX_CAPTION_TIME)) {
+throw new Error('Corrected anchor times must fit between zero and 99:59:59,999.');
+}
+if (typeof value.trim !== 'boolean') throw new Error('The trim option must be true or false.');
+
+if (value.mode === 'drift') {
+const before = cues[value.b].start - cues[value.a].start;
+const after = value.timeB - value.timeA;
+if (before <= 0 || after <= 0) {
+throw new Error('For drift correction, anchor B must come after anchor A in both timelines.');
+}
+if (after * 4 < before || after > before * 4) {
+throw new Error('Anchor times imply a stretch outside 25% to 400%. Check the times.');
+}
+}
+}
+
+function validateState(value) {
+if (!hasExactKeys(value, ['source', 'mode', 'a', 'b', 'timeA', 'timeB', 'trim'])) {
+throw new Error('The file does not contain a complete Caption Anchor workspace.');
+}
+const {source, cues} = parseSrt(value.source);
+validateControls(value, cues);
+const {mode, a, b, timeA, timeB, trim} = value;
+return {source, mode, a, b, timeA, timeB, trim};
+}
+
+function roundRational(numerator, denominator) {
+const quotient = numerator / denominator;
+const twiceRemainder = 2n * (numerator % denominator);
+if (twiceRemainder >= denominator) return quotient + 1n;
+if (twiceRemainder < -denominator) return quotient - 1n;
+return quotient;
+}
+
+function retime(state, original = parseSrt(state.source).cues) {
+validateControls(state, original);
+const startA = original[state.a].start;
+let scale = 1;
+let map = time => time + state.timeA - startA;
+if (state.mode === 'drift') {
+const before = original[state.b].start - startA;
+const after = state.timeB - state.timeA;
+const denominator = BigInt(before);
+const increment = BigInt(after);
+scale = after / before;
+map = time => state.timeA + Number(roundRational(BigInt(time - startA) * increment, denominator));
+}
+const offset = state.timeA - startA * scale;
+let early = 0;
+let omitted = 0;
+let clipped = 0;
+let overflow = 0;
+
+const cues = original.map(cue => {
+const rawStart = map(cue.start);
+const end = Math.max(rawStart + 1, map(cue.end));
+const drop = state.trim && end <= 0;
+const clip = state.trim && !drop && rawStart < 0;
+const start = clip ? 0 : rawStart;
+if (rawStart < 0) early++;
+if (drop) omitted++;
+if (clip) clipped++;
+if (!drop && (start > MAX_CAPTION_TIME || end > MAX_CAPTION_TIME)) overflow++;
+return {start, end, text: cue.text, omitted: drop, clipped: clip};
+});
+const exportable = cues.length > omitted && overflow === 0 && (early === 0 || state.trim);
+return {cues, scale, offset, early, omitted, clipped, overflow, exportable};
+}
+
+function exportSrt(state, result = retime(state)) {
+if (!result.exportable) {
+if (result.overflow) throw new Error('The corrected captions exceed the SRT limit of 99:59:59,999.');
+if (result.cues.length === result.omitted) throw new Error('No captions remain after trimming.');
+throw new Error('Some captions begin before zero. Adjust the anchors or enable trimming.');
+}
+return result.cues.filter(cue => !cue.omitted).map((cue, index) =>
+(index + 1) + '\n' + formatSrtTime(cue.start) + ' --> ' + formatSrtTime(cue.end) + '\n' + cue.text
+).join('\n\n') + '\n';
+}
+
+function serializeSession(state) {
+return JSON.stringify({app: 'caption-anchor', version: 1, workspace: validateState(state)}, null, 2);
+}
+
+function readSession(text) {
+if (typeof text !== 'string' || text.length > MAX_FILE_BYTES ||
+encoder.encode(text).byteLength > MAX_FILE_BYTES) {
+throw new Error('Choose a Caption Anchor workspace of 512 KB or less.');
+}
+let data;
+try { data = JSON.parse(text.replace(/^\uFEFF/, '')); }
+catch { throw new Error('This is not valid JSON. Use Load SRT for a subtitle file.'); }
+if (!hasExactKeys(data, ['app', 'version', 'workspace']) || data.app !== 'caption-anchor') {
+throw new Error('This file is not a Caption Anchor workspace.');
+}
+if (data.version !== 1) throw new Error('This workspace version is not supported.');
+return validateState(data.workspace);
+}
+
+
+
+const get = id => document.getElementById(id);
+const origins = new Map();
+const modeButtons = [...get('modes').querySelectorAll('[data-mode]')];
+const pageSize = 8;
+let state = makeDefault();
+let original = parseSrt(state.source).cues;
+let result = retime(state, original);
+let draftMode = state.mode;
+let page = 0;
+
+function show(id, origin) {
+const dialog = get(id);
+origins.set(id, origin);
+dialog.showModal();
+}
+
+function say(message) {
+get('alignStatus').textContent = message;
+}
+
+function seconds(ms) {
+return String(ms / 1000);
+}
+
+function draftChanged() {
+return draftMode !== state.mode || get('a').value !== String(state.a) ||
+get('timeA').value !== seconds(state.timeA) || get('trim').checked !== state.trim ||
+(draftMode === 'drift' && (get('b').value !== String(state.b) ||
+get('timeB').value !== seconds(state.timeB)));
+}
+
+function paintMode() {
+for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.mode === draftMode));
+get('secondAnchor').hidden = draftMode === 'shift';
+}
+
+function showControls(newTrack = false) {
+if (newTrack) {
+const canFixDrift = original.some(cue => cue.start !== original[0].start);
+modeButtons[1].disabled = !canFixDrift;
+get('modeHelp').hidden = canFixDrift;
+for (const select of [get('a'), get('b')]) {
+select.replaceChildren(...original.map((cue, index) => {
+const excerpt = cue.text.split('\n')[0].trim();
+const label = '#' + (index + 1) + ' · ' + seconds(cue.start) + ' s · ' +
+excerpt.slice(0, 30) + (excerpt.length > 30 ? '…' : '');
+return new Option(label, String(index));
+}));
+}
+}
+draftMode = state.mode;
+get('a').value = state.a;
+get('b').value = state.b;
+get('timeA').value = seconds(state.timeA);
+get('timeB').value = seconds(state.timeB);
+get('trim').checked = state.trim;
+paintMode();
+say('');
+}
+
+function resetState(source, cues) {
+const latest = cues.reduce((best, cue, index) => cue.start > cues[best].start ? index : best, 0);
+return {source, mode: 'shift', a: 0, b: latest, timeA: cues[0].start, timeB: cues[latest].start, trim: false};
+}
+
+function markDraft() {
+say(draftChanged() ? 'Apply timing to update the preview.' : '');
+}
+
+for (const button of modeButtons) {
+button.addEventListener('click', () => {
+draftMode = button.dataset.mode;
+paintMode();
+markDraft();
+});
+}
+for (const [anchor, field] of [['a', 'timeA'], ['b', 'timeB']]) {
+get(anchor).addEventListener('change', () => {
+const index = Number(get(anchor).value);
+const adjusted = result.cues[index].start;
+get(field).value = seconds(adjusted >= 0 && adjusted <= MAX_CAPTION_TIME ? adjusted : original[index].start);
+markDraft();
+});
+}
+for (const id of ['timeA', 'timeB', 'trim']) get(id).addEventListener('input', markDraft);
+
+function updateState(next, nextOriginal, nextResult, newTrack) {
+state = next;
+original = nextOriginal;
+result = nextResult;
+if (newTrack) page = 0;
+showControls(newTrack);
+render();
+}
+
+function applyDraft(announce = false) {
+if (!draftChanged()) return true;
+try {
+const next = {...state, mode: draftMode, a: Number(get('a').value),
+timeA: parseSeconds(get('timeA').value), trim: get('trim').checked};
+if (draftMode === 'drift') {
+next.b = Number(get('b').value);
+next.timeB = parseSeconds(get('timeB').value);
+}
+const corrected = retime(next, original);
+if (next.a !== state.a) page = Math.floor(next.a / pageSize);
+updateState(next, original, corrected, false);
+if (announce) say('Timing applied.');
+return true;
+} catch (error) {
+say(error.message + ' The preview is unchanged.');
+return false;
+}
+}
+
+get('alignForm').addEventListener('submit', event => {
+event.preventDefault();
+applyDraft(true);
+});
+get('reset').addEventListener('click', () => {
+const next = resetState(state.source, original);
+page = 0;
+updateState(next, original, retime(next, original), false);
+say('Original timing restored.');
+});
+
+function renderPlot() {
+const corrected = result.cues.filter(cue => !cue.omitted);
+const min = Math.min(0, ...corrected.map(cue => cue.start));
+const max = Math.max(...original.map(cue => cue.end), ...corrected.map(cue => cue.end));
+const x = time => 3 + (time - min) * 714 / (max - min);
+const line = (time, top, bottom, color, dash = '') => {
+const pos = x(time).toFixed(2);
+return '<path d="M' + pos + ' ' + top + 'V' + bottom + '" stroke="' + color + '"' +
+(dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+};
+const blocks = (cues, top, color) => '<g fill="' + color + '">' + cues.map(cue => {
+const width = Math.max(.55, x(cue.end) - x(cue.start));
+return '<rect x="' + x(cue.start).toFixed(2) + '" y="' + top + '" width="' +
+width.toFixed(2) + '" height="22" rx="2"/>';
+}).join('') + '</g>';
+let grid = '';
+for (let fraction = 0; fraction <= 1; fraction += .125) grid += line(min + fraction * (max - min), 3, 81, '#384056');
+if (min < 0) grid += line(0, 3, 81, '#ffaaa0', '3 4');
+const markers = line(original[state.a].start, 5, 40, '#faf7f1', '3 3') + line(state.timeA, 43, 80, '#faf7f1', '3 3') +
+(state.mode === 'drift' ? line(original[state.b].start, 5, 40, '#faf7f1', '3 3') +
+line(state.timeB, 43, 80, '#faf7f1', '3 3') : '');
+get('plot').innerHTML = '<svg viewBox="0 0 720 84" preserveAspectRatio="none" aria-hidden="true">' +
+'<rect x="2" y="9" width="716" height="27" rx="3" fill="#232b3a"/>' +
+'<rect x="2" y="47" width="716" height="27" rx="3" fill="#232b3a"/>' + grid +
+blocks(original, 12, '#8be4e3') + blocks(corrected, 50, '#ffcf68') + markers + '</svg>';
+get('axisStart').textContent = formatSrtTime(min);
+get('axisEnd').textContent = formatSrtTime(max);
+}
+
+function renderPage() {
+const start = page * pageSize;
+const end = Math.min(original.length, start + pageSize);
+const entries = [];
+for (let index = start; index < end; index++) {
+const cue = original[index];
+const corrected = result.cues[index];
+const item = document.createElement('li');
+item.className = 'cue';
+const number = document.createElement('b');
+number.textContent = '#' + (index + 1);
+const content = document.createElement('div');
+const caption = document.createElement('p');
+caption.textContent = cue.text;
+const originalTime = document.createElement('small');
+originalTime.textContent = 'Original ' + formatSrtTime(cue.start) + ' – ' + formatSrtTime(cue.end);
+const correctedTime = document.createElement('small');
+correctedTime.textContent = corrected.omitted ? 'Corrected · trimmed out' :
+'Corrected ' + formatSrtTime(corrected.start) + ' – ' + formatSrtTime(corrected.end) + (corrected.clipped ? ' (trimmed)' : '');
+if (corrected.start < 0 || corrected.end > MAX_CAPTION_TIME) correctedTime.className = 'warning';
+content.append(caption, originalTime, correctedTime);
+if (index === state.a || (state.mode === 'drift' && index === state.b)) {
+const anchor = document.createElement('small');
+anchor.className = 'anchor';
+anchor.textContent = index === state.a ? 'Anchor A' : 'Anchor B';
+content.append(anchor);
+}
+item.append(number, content);
+entries.push(item);
+}
+get('cueList').replaceChildren(...entries);
+get('pageLabel').textContent = (start + 1) + '–' + end + ' of ' + original.length;
+get('previous').disabled = page === 0;
+get('next').disabled = end === original.length;
+}
+
+function render() {
+const movement = state.timeA - original[state.a].start;
+const sign = movement > 0 ? '+' : '';
+const percent = new Intl.NumberFormat('en', {maximumFractionDigits: 3}).format(result.scale * 100);
+const details = [original.length + (original.length === 1 ? ' cue' : ' cues'),
+sign + seconds(movement) + ' s at A', percent + '% of original duration'];
+if (result.omitted || result.clipped) details.push(result.omitted + ' removed, ' + result.clipped + ' clipped');
+if (result.early && !state.trim) details.push(result.early + ' start before zero. Adjust timing or enable Trim to export.');
+if (result.overflow) details.push(result.overflow + ' exceed the SRT time limit.');
+get('summary').textContent = details.join(' · ');
+renderPlot();
+renderPage();
+}
+
+for (const [id, step, other] of [['previous', -1, 'next'], ['next', 1, 'previous']]) {
+get(id).addEventListener('click', () => {
+page += step;
+renderPage();
+if (get(id).disabled) get(other).focus();
+});
+}
+
+showControls(true);
+render();
+
+
+let baseline = serializeSession(state);
+let pending = null;
+let prepared = null;
+let readingProject = false;
+let sourceRevision = 0;
+const fileStatus = message => { get('fileStatus').textContent = message; };
+const sourceStatus = message => { get('sourceError').textContent = message; };
+
+for (const dialog of document.querySelectorAll('dialog')) {
+dialog.addEventListener('close', () => {
+if (dialog.open) return;
+if (dialog.id === 'fileDialog') {
+prepared = null;
+get('fileText').value = '';
+}
+if (dialog.id === 'confirmDialog') pending = null;
+const origin = origins.get(dialog.id);
+const active = document.activeElement;
+if (origin?.isConnected && !origin.disabled && !document.querySelector('dialog[open]') &&
+(active === document.body || dialog.contains(active))) origin.focus();
+});
+}
+for (const button of document.querySelectorAll('[data-close]')) {
+button.addEventListener('click', () => button.closest('dialog').close());
+}
+get('help').addEventListener('click', event => show('guideDialog', event.currentTarget));
+
+async function readLocalText(file) {
+const bytes = typeof file.arrayBuffer === 'function' ? await file.arrayBuffer() : await new Promise((resolve, reject) => {
+const reader = new FileReader();
+reader.onload = () => resolve(reader.result);
+reader.onerror = reader.onabort = () => reject(new Error('The file could not be read.'));
+reader.readAsArrayBuffer(file);
+});
+try { return new TextDecoder('utf-8', {fatal: true}).decode(bytes); }
+catch { throw new Error('Save the file as UTF-8 text and try again.'); }
+}
+
+function chooseFile(id, report) {
+const input = get(id);
+input.value = '';
+try { input.click(); } catch { report('The file picker could not open.'); }
+}
+
+get('source').addEventListener('click', event => {
+sourceRevision++;
+get('sourceText').value = '';
+sourceStatus('');
+show('sourceDialog', event.currentTarget);
+});
+get('sourceText').addEventListener('input', () => { sourceRevision++; sourceStatus(''); });
+get('pickSrt').addEventListener('click', () => chooseFile('srtFile', sourceStatus));
+get('srtFile').addEventListener('cancel', () => sourceStatus('File selection canceled. You can still paste SRT text.'));
+get('srtFile').addEventListener('change', async event => {
+const file = event.currentTarget.files?.[0];
+if (!file) return;
+const revision = ++sourceRevision;
+const current = () => get('sourceDialog').open && sourceRevision === revision;
+try {
+if (file.size > MAX_SOURCE_BYTES) throw new Error('Choose an SRT file of 192 KB or less.');
+const {source} = parseSrt(await readLocalText(file));
+if (!current()) return;
+get('sourceText').value = source;
+sourceStatus('Track is ready. Choose Use subtitles to load it.');
+} catch (error) {
+if (current()) sourceStatus(error.message);
+}
+});
+get('useSource').addEventListener('click', () => {
+try {
+const {source, cues} = parseSrt(get('sourceText').value);
+const next = resetState(source, cues);
+updateState(next, cues, retime(next, cues), true);
+get('sourceDialog').close();
+say('Subtitle track loaded.');
+} catch (error) {
+sourceStatus(error.message + ' The current track is unchanged.');
+}
+});
+
+function openProject(next) {
+const cues = parseSrt(next.source).cues;
+updateState(next, cues, retime(next, cues), true);
+baseline = serializeSession(next);
+fileStatus('Project opened. Source, anchors and trim settings restored.');
+}
+function keepProject() {
+pending = null;
+fileStatus('Current project kept.');
+}
+get('confirmDialog').addEventListener('cancel', keepProject);
+get('keep').addEventListener('click', () => {
+keepProject();
+get('confirmDialog').close();
+});
+get('replace').addEventListener('click', () => {
+const next = pending;
+pending = null;
+get('confirmDialog').close();
+if (next) openProject(next);
+});
+get('open').addEventListener('click', () => {
+if (!readingProject) chooseFile('file', fileStatus);
+});
+get('file').addEventListener('cancel', () => fileStatus('Open canceled. Your project is unchanged.'));
+get('file').addEventListener('change', async event => {
+const file = event.currentTarget.files?.[0];
+if (!file || readingProject) return;
+readingProject = true;
+get('open').disabled = true;
+try {
+if (file.size > MAX_FILE_BYTES) throw new Error('Choose a Caption Anchor project of 512 KB or less.');
+const next = readSession(await readLocalText(file));
+if (document.querySelector('dialog[open]')) throw new Error('Close the current dialog and try again.');
+if (serializeSession(state) === baseline && !draftChanged()) {
+openProject(next);
+} else {
+pending = next;
+show('confirmDialog', get('open'));
+}
+} catch (error) {
+fileStatus(error.message + ' Your project is unchanged.');
+} finally {
+get('file').value = '';
+readingProject = false;
+get('open').disabled = false;
+if (document.activeElement === document.body) get('open').focus();
+}
+});
+
+function requestDownload() {
+if (!prepared) return;
+const link = document.createElement('a');
+let url;
+try {
+try { if (prepared.blob) url = URL.createObjectURL(prepared.blob); } catch {}
+link.href = url || 'data:' + prepared.type + ';charset=utf-8,' + encodeURIComponent(prepared.text);
+link.download = prepared.name;
+document.body.append(link);
+link.click();
+get('fileInfo').textContent = 'Download requested for ' + prepared.name + '.';
+} catch {
+get('fileInfo').textContent = 'Download unavailable. Copy the complete file text below.';
+} finally {
+link.remove();
+if (url) setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+}
+
+function prepareFile(text, project, origin) {
+const type = project ? 'application/json' : 'application/x-subrip';
+const name = project ? 'caption-anchor.json' : 'captions-retimed.srt';
+prepared = {text, type, name, project, blob: null, file: null};
+try {
+prepared.blob = new Blob([text], {type});
+const file = new File([prepared.blob], name, {type});
+if (navigator.share && navigator.canShare?.({files: [file]})) prepared.file = file;
+} catch {}
+get('fileTitle').textContent = project ? 'Save your project' : 'Export corrected captions';
+get('fileText').value = text;
+get('fileDialog').querySelector('details').open = false;
+get('share').hidden = !prepared.file;
+requestDownload();
+show('fileDialog', origin);
+}
+get('save').addEventListener('click', event => {
+if (readingProject) return;
+if (applyDraft()) {
+fileStatus('');
+prepareFile(serializeSession(state), true, event.currentTarget);
+} else {
+fileStatus('Review the timing fields before saving.');
+get('alignStatus').scrollIntoView({block: 'nearest'});
+}
+});
+get('export').addEventListener('click', event => {
+if (!applyDraft()) return;
+try { prepareFile(exportSrt(state, result), false, event.currentTarget); }
+catch (error) { say(error.message); }
+});
+get('again').addEventListener('click', requestDownload);
+get('selectText').addEventListener('click', () => {
+get('fileText').focus();
+get('fileText').select();
+});
+get('share').addEventListener('click', async () => {
+const item = prepared;
+if (!item?.file) return;
+const report = message => { if (item === prepared) get('fileInfo').textContent = message; };
+try {
+await navigator.share({files: [item.file]});
+if (item === prepared && item.project) baseline = item.text;
+report('Share sheet completed.');
+} catch (error) {
+report(error.name === 'AbortError' ? 'Sharing canceled.' : 'Try Download again or copy the complete file text.');
+}
+});
+
+})();
+</script>
+</body>
+</html>

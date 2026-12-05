@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Daily Build 2026-12-04 — SonoraFold — Acoustic Phase-Array & Helmholtz Chamber Designer</title>
+<style>
+  :root {
+    --bg: #07090f; --panel: #0e131f; --card: #161e30; --border: #273450;
+    --text: #f8fafc; --sub: #94a3b8; --accent: #38bdf8; --accent2: #10b981;
+    --warn: #f59e0b; --danger: #f43f5e; --shadow: rgba(0,0,0,0.65);
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9; --panel: #ffffff; --card: #f8fafc; --border: #cbd5e1;
+    --text: #0f172a; --sub: #64748b; --accent: #0284c7; --accent2: #059669;
+    --warn: #d97706; --danger: #e11d48; --shadow: rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+  header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .brand { font-weight: 700; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, label.btn, select { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 11px; border-radius: 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; user-select: none; outline: none; transition: 0.15s; }
+  button:hover, label.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #041018; border-color: var(--accent); font-weight: 700; }
+  input[type="file"] { display: none; }
+  .metrics { background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; }
+  .mcard { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
+  .mtitle { color: var(--sub); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .mval { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
+  main { flex: 1; padding: 16px; max-width: 1400px; width: 100%; margin: 0 auto; display: grid; grid-template-columns: 310px 1fr; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; box-shadow: 0 4px 10px var(--shadow); display: flex; flex-direction: column; gap: 11px; }
+  .stitle { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sub); }
+  .fg { display: flex; flex-direction: column; gap: 4px; }
+  .fg label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--sub); }
+  .fg input[type="range"], .fg select { width: 100%; accent-color: var(--accent); }
+  .btn-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .vis-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px; height: 490px; }
+  .vbox { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; min-height: 220px; }
+  .vhead { display: flex; justify-content: space-between; align-items: center; font-size: 0.73rem; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: 0.05em; }
+  canvas { width: 100%; flex: 1; display: block; border-radius: 5px; touch-action: none; }
+  #fieldCanvas { cursor: grab; }
+  #fieldCanvas:active { cursor: grabbing; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 99; padding: 16px; }
+  .modal-bg.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 450px; width: 100%; padding: 20px; box-shadow: 0 20px 30px var(--shadow); }
+  .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; font-size: 0.78rem; }
+  .srow { display: flex; justify-content: space-between; background: var(--card); border: 1px solid var(--border); padding: 6px 10px; border-radius: 5px; }
+  kbd { background: var(--panel); border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; font-weight: 600; }
+  @media (max-width: 920px) {
+    main { grid-template-columns: 1fr; padding: 10px; }
+    .vis-grid { grid-template-columns: 1fr; height: auto; }
+    .vbox { height: 295px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>SonoraFold — Acoustic Phase-Array & Helmholtz Chamber Designer</div>
+  <div class="actions">
+    <button id="audBtn" class="primary">🔊 Audition</button>
+    <button id="resetBtn">↺ Reset</button>
+    <button id="saveBtn">💾 Save JSON</button>
+    <label class="btn" for="openInput">📂 Open JSON</label>
+    <input type="file" id="openInput" accept=".json">
+    <button id="themeBtn">🌓 Theme</button>
+    <button id="helpBtn">❓ Help</button>
+  </div>
+</header>
+
+<div class="metrics">
+  <div class="mcard"><div class="mtitle">Focus Peak SPL</div><div class="mval" id="mSpl" style="color:var(--accent);">118.4 dB</div></div>
+  <div class="mcard"><div class="mtitle">Directivity Index</div><div class="mval" id="mDir" style="color:var(--accent2);">+12.8 dBi</div></div>
+  <div class="mcard"><div class="mtitle">Helmholtz f_H</div><div class="mval" id="mHelm" style="color:var(--warn);">440 Hz</div></div>
+  <div class="mcard"><div class="mtitle">Selected Node</div><div class="mval" id="mSel">Transducer #1</div></div>
+</div>
+
+<main>
+  <section class="panel">
+    <div class="stitle">Wavefield &amp; Array Controls</div>
+    <div class="fg">
+      <label>Acoustic Rig Preset</label>
+      <select id="cfgPreset">
+        <option value="focal">Steerable Focal Spot Array</option>
+        <option value="baffle">Dipole Null &amp; Side-Lobe Canceller</option>
+        <option value="helmholtz">Helmholtz Resonator &amp; Horn</option>
+        <option value="levitation">Standing-Wave Acoustic Trap</option>
+      </select>
+    </div>
+    <div class="fg"><label>Carrier Frequency: <span id="vFreq">3400</span> Hz</label><input id="inFreq" type="range" min="800" max="7200" step="50" value="3400"></div>
+    <div class="fg"><label>Beam Steering Angle: <span id="vSteer">0</span>°</label><input id="inSteer" type="range" min="-60" max="60" step="1" value="0"></div>
+    <div class="stitle" style="margin-top:4px;">Selected Emitter / Baffle</div>
+    <div class="fg"><label>Phase Offset: <span id="vPhase">0</span>°</label><input id="inPhase" type="range" min="-180" max="180" step="2" value="0"></div>
+    <div class="fg"><label>Drive Gain: <span id="vGain">1.00</span></label><input id="inGain" type="range" min="0.10" max="2.00" step="0.05" value="1.00"></div>
+    <div class="fg"><label>Aperture / Radius: <span id="vRad">14</span> px</label><input id="inRad" type="range" min="8" max="42" step="1" value="14"></div>
+    <div class="stitle" style="margin-top:4px;">Add / Remove Elements</div>
+    <div class="btn-row">
+      <button data-add="emitter">+ Emitter</button>
+      <button data-add="baffle">+ Baffle</button>
+      <button id="delBtn" style="color:var(--danger);">✕ Delete</button>
+    </div>
+    <p style="font-size:0.74rem; color:var(--sub); line-height:1.45;">
+      <strong>Drag</strong> emitters or baffles to sculpt interference fringes; <strong>click</strong> anywhere on the wavefield to place the probe cursor and synthesize live WebAudio at that point.
+    </p>
+  </section>
+
+  <section class="panel">
+    <div class="vis-grid">
+      <div class="vbox">
+        <div class="vhead"><span>2D Acoustic Pressure &amp; Phase Field</span><span id="probeTag">PROBE: (520, 210)</span></div>
+        <canvas id="fieldCanvas"></canvas>
+      </div>
+      <div class="vbox">
+        <div class="vhead"><span>Polar Directivity &amp; Chamber Profile</span><span id="lobeTag">MAIN LOBE: 0°</span></div>
+        <canvas id="polarCanvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="helpModal">
+  <div class="modal">
+    <h3>SonoraFold Acoustic Shortcuts</h3>
+    <p style="font-size:0.84rem; color:var(--sub); line-height:1.45;">Computes real-time 2D acoustic pressure interference, phase-steered beamforming, cylindrical baffle scattering, and Helmholtz cavity resonance with live WebAudio auditioning.</p>
+    <div class="sgrid">
+      <div class="srow"><span>Toggle Audio Synth</span> <kbd>Space</kbd></div>
+      <div class="srow"><span>Add Phase Emitter</span> <kbd>N</kbd></div>
+      <div class="srow"><span>Add Acoustic Baffle</span> <kbd>B</kbd></div>
+      <div class="srow"><span>Steer Left / Right</span> <kbd>Q</kbd> / <kbd>E</kbd></div>
+      <div class="srow"><span>Prev / Next Node</span> <kbd>[</kbd> / <kbd>]</kbd></div>
+      <div class="srow"><span>Delete Selected</span> <kbd>Del</kbd></div>
+      <div class="srow"><span>Reset Rig</span> <kbd>R</kbd></div>
+      <div class="srow"><span>Save JSON</span> <kbd>S</kbd></div>
+      <div class="srow"><span>Open JSON</span> <kbd>O</kbd></div>
+      <div class="srow"><span>Toggle Theme</span> <kbd>T</kbd></div>
+      <div class="srow"><span>Close Help</span> <kbd>Esc</kbd></div>
+    </div>
+    <button id="closeHelp" class="primary" style="width:100%; justify-content:center;">Got it</button>
+  </div>
+</div>
+
+<script>
+const GW = 136, GH = 84, W = 780, H = 450, C = 343.0;
+let cfg = { preset: 'focal', freq: 3400, steer: 0 };
+let nodes = [], selId = null, nextId = 1, probe = { x: 520, y: 215 };
+let dragId = null, offX = 0, offY = 0, audioCtx = null, osc = null, gainNode = null, playing = false;
+const magField = new Float32Array(GW * GH);
+let maxMag = 1, peakSpl = 118, dirDb = 12, helmHz = 440, mainAngle = 0;
+
+function loadPreset(name) {
+  cfg.preset = name; nextId = 1;
+  const mk = (kind, label, x, y, phase, gain, rad) => ({ id: nextId++, kind, label, x, y, phase, gain, rad });
+  if (name === 'focal') {
+    cfg.freq = 3400; cfg.steer = 0;
+    nodes = [
+      mk('emitter', 'Transducer #1', 150, 125, 0, 1.0, 13), mk('emitter', 'Transducer #2', 150, 175, 0, 1.0, 13),
+      mk('emitter', 'Transducer #3', 150, 225, 0, 1.0, 13), mk('emitter', 'Transducer #4', 150, 275, 0, 1.0, 13),
+      mk('emitter', 'Transducer #5', 150, 325, 0, 1.0, 13), mk('baffle', 'Diffuser Post #1', 410, 150, 0, 1.0, 22),
+      mk('baffle', 'Diffuser Post #2', 410, 300, 0, 1.0, 22)
+    ];
+    probe = { x: 520, y: 225 };
+  } else if (name === 'baffle') {
+    cfg.freq = 2600; cfg.steer = 14;
+    nodes = [
+      mk('emitter', 'Primary Driver', 175, 185, 0, 1.35, 16), mk('emitter', 'Anti-Phase Driver', 175, 265, 180, 1.35, 16),
+      mk('baffle', 'Acoustic Barrier #1', 355, 145, 0, 1.0, 28), mk('baffle', 'Acoustic Barrier #2', 355, 295, 0, 1.0, 28),
+      mk('baffle', 'Focus Reflector', 565, 225, 0, 1.0, 34)
+    ];
+    probe = { x: 455, y: 225 };
+  } else if (name === 'helmholtz') {
+    cfg.freq = 1950; cfg.steer = 0;
+    nodes = [
+      mk('emitter', 'Port Excitation', 135, 225, 0, 1.25, 15), mk('baffle', 'Cavity Wall Top', 475, 105, 0, 1.0, 32),
+      mk('baffle', 'Cavity Wall Bot', 475, 345, 0, 1.0, 32), mk('baffle', 'Neck Lip Top', 330, 175, 0, 1.0, 20),
+      mk('baffle', 'Neck Lip Bot', 330, 275, 0, 1.0, 20)
+    ];
+    probe = { x: 495, y: 225 };
+  } else {
+    cfg.freq = 4200; cfg.steer = 0;
+    nodes = [
+      mk('emitter', 'Left Array #1', 145, 165, 0, 1.1, 13), mk('emitter', 'Left Array #2', 145, 285, 0, 1.1, 13),
+      mk('emitter', 'Right Array #1', 635, 165, 45, 1.1, 13), mk('emitter', 'Right Array #2', 635, 285, 45, 1.1, 13),
+      mk('baffle', 'Trap Wall #1', 390, 95, 0, 1.0, 24), mk('baffle', 'Trap Wall #2', 390, 355, 0, 1.0, 24)
+    ];
+    probe = { x: 390, y: 225 };
+  }
+  selId = nodes[0]?.id ?? null; syncUI();
+}
+
+function evalPressure(px, py) {
+  // Scale acoustic wavelength in pixels so wave fringes remain legible across 800-7200Hz
+  const pxPerMeter = 165, lamPx = Math.max(16, (C / cfg.freq) * pxPerMeter), k = (2 * Math.PI) / lamPx;
+  const steerRad = (cfg.steer * Math.PI) / 180;
+  let re = 0, im = 0, shadow = 1.0;
+
+  for (const n of nodes) {
+    const dx = px - n.x, dy = py - n.y, r = Math.hypot(dx, dy);
+    if (n.kind === 'baffle') {
+      if (r < n.rad * 1.65) shadow *= Math.max(0.12, (r - n.rad * 0.55) / (n.rad * 1.1));
+      if (r > n.rad && r < n.rad + 75) {
+        const scat = (n.rad / (r + 12)) * 0.55, ph = k * r;
+        re += Math.cos(ph) * scat; im += Math.sin(ph) * scat;
+      }
+    } else {
+      const steerDelay = -(dx * Math.sin(steerRad) + dy * Math.cos(steerRad)) * 0.018;
+      const ph = k * r + (n.phase * Math.PI) / 180 + steerDelay;
+      const amp = (n.gain * 18) / Math.sqrt(r + 14);
+      re += Math.cos(ph) * amp; im += Math.sin(ph) * amp;
+    }
+  }
+  return { re: re * shadow, im: im * shadow, mag: Math.hypot(re, im) * shadow };
+}
+
+function renderAll() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark', cs = getComputedStyle(document.documentElement);
+  const accent = cs.getPropertyValue('--accent').trim(), accent2 = cs.getPropertyValue('--accent2').trim();
+  const warn = cs.getPropertyValue('--warn').trim(), textCol = cs.getPropertyValue('--text').trim(), border = cs.getPropertyValue('--border').trim();
+
+  maxMag = 0.001;
+  for (let gy = 0; gy < GH; gy++) {
+    const py = ((gy + 0.5) / GH) * H;
+    for (let gx = 0; gx < GW; gx++) {
+      const m = evalPressure(((gx + 0.5) / GW) * W, py).mag;
+      magField[gy * GW + gx] = m; if (m > maxMag) maxMag = m;
+    }
+  }
+
+  const fCanvas = document.getElementById('fieldCanvas'), fCtx = fCanvas.getContext('2d');
+  if (fCanvas.width !== W || fCanvas.height !== H) { fCanvas.width = W; fCanvas.height = H; }
+  const img = fCtx.createImageData(W, H), data = img.data;
+  for (let y = 0; y < H; y++) {
+    const gy = Math.min(GH - 1, Math.floor((y / H) * GH));
+    for (let x = 0; x < W; x++) {
+      const gx = Math.min(GW - 1, Math.floor((x / W) * GW));
+      const v = Math.min(1, Math.pow(magField[gy * GW + gx] / maxMag, 0.72)), idx = (y * W + x) * 4;
+      if (isDark) {
+        data[idx] = Math.round(10 + v * 28 + Math.pow(v, 3) * 215);
+        data[idx + 1] = Math.round(16 + v * 175 + Math.pow(v, 3) * 75);
+        data[idx + 2] = Math.round(32 + v * 215);
+      } else {
+        data[idx] = Math.round(241 - v * 225); data[idx + 1] = Math.round(245 - v * 125); data[idx + 2] = Math.round(249 - v * 40);
+      }
+      data[idx + 3] = 255;
+    }
+  }
+  fCtx.putImageData(img, 0, 0);
+
+  for (const n of nodes) {
+    const active = n.id === selId;
+    fCtx.save(); fCtx.beginPath(); fCtx.arc(n.x, n.y, n.rad, 0, Math.PI * 2);
+    if (n.kind === 'baffle') { fCtx.fillStyle = isDark ? '#334155' : '#94a3b8'; fCtx.fill(); }
+    else { fCtx.fillStyle = active ? warn : accent; fCtx.fill(); }
+    fCtx.lineWidth = active ? 3 : 1.5; fCtx.strokeStyle = active ? textCol : border; fCtx.stroke();
+    if (active) { fCtx.beginPath(); fCtx.arc(n.x, n.y, n.rad + 7, 0, Math.PI * 2); fCtx.setLineDash([4, 4]); fCtx.strokeStyle = accent; fCtx.stroke(); }
+    fCtx.restore();
+  }
+
+  const pr = evalPressure(probe.x, probe.y);
+  fCtx.save(); fCtx.strokeStyle = accent2; fCtx.lineWidth = 2;
+  fCtx.beginPath(); fCtx.arc(probe.x, probe.y, 11, 0, Math.PI * 2); fCtx.moveTo(probe.x - 16, probe.y); fCtx.lineTo(probe.x + 16, probe.y);
+  fCtx.moveTo(probe.x, probe.y - 16); fCtx.lineTo(probe.x, probe.y + 16); fCtx.stroke(); fCtx.restore();
+
+  const pCanvas = document.getElementById('polarCanvas'), pCtx = pCanvas.getContext('2d');
+  const pw = pCanvas.parentElement.clientWidth, ph = pCanvas.parentElement.clientHeight - 24;
+  if (pCanvas.width !== pw || pCanvas.height !== ph) { pCanvas.width = pw; pCanvas.height = ph; }
+  pCtx.clearRect(0, 0, pw, ph);
+
+  const cx = pw * 0.5, cy = ph * 0.52, maxR = Math.min(pw, ph) * 0.39, cx0 = W * 0.34, cy0 = H * 0.5, radRing = Math.min(W, H) * 0.36;
+  let sumM = 0, maxM = 0.001, bestAng = 0;
+  const pts = [];
+  for (let i = 0; i <= 180; i++) {
+    const a = -Math.PI / 2 + (i / 180) * Math.PI, m = evalPressure(cx0 + Math.cos(a) * radRing, cy0 + Math.sin(a) * radRing).mag;
+    sumM += m; if (m > maxM) { maxM = m; bestAng = Math.round((a * 180) / Math.PI); } pts.push({ a, m });
+  }
+
+  pCtx.strokeStyle = border; pCtx.lineWidth = 1;
+  for (const frac of [0.25, 0.5, 0.75, 1]) { pCtx.beginPath(); pCtx.arc(cx, cy, maxR * frac, -Math.PI / 2, Math.PI / 2); pCtx.stroke(); }
+  pCtx.beginPath(); pCtx.moveTo(cx, cy - maxR - 8); pCtx.lineTo(cx, cy + maxR + 8); pCtx.stroke();
+
+  pCtx.beginPath();
+  pts.forEach((p, idx) => { const rr = (p.m / maxM) * maxR, x = cx + Math.cos(p.a) * rr, y = cy + Math.sin(p.a) * rr; idx ? pCtx.lineTo(x, y) : pCtx.moveTo(x, y); });
+  pCtx.closePath(); pCtx.fillStyle = isDark ? 'rgba(56,189,248,0.22)' : 'rgba(2,132,199,0.18)'; pCtx.fill();
+  pCtx.strokeStyle = accent; pCtx.lineWidth = 2.2; pCtx.stroke();
+
+  peakSpl = (82 + 20 * Math.log10(maxMag + 0.25)).toFixed(1);
+  dirDb = (10 * Math.log10((maxM * maxM) / Math.max(1e-5, (sumM / 181) ** 2))).toFixed(1);
+  helmHz = Math.round((C / (2 * Math.PI)) * Math.sqrt(0.045 / 0.12)); mainAngle = bestAng;
+
+  document.getElementById('mSpl').innerText = `${peakSpl} dB`;
+  document.getElementById('mDir').innerText = `${dirDb >= 0 ? '+' : ''}${dirDb} dBi`;
+  document.getElementById('mHelm').innerText = `${helmHz} Hz`;
+  document.getElementById('probeTag').innerText = `PROBE: (${Math.round(probe.x)}, ${Math.round(probe.y)}) | ${(pr.mag / maxMag * 100).toFixed(0)}%`;
+  document.getElementById('lobeTag').innerText = `MAIN LOBE: ${mainAngle}°`;
+
+  if (playing && gainNode && osc) {
+    const norm = Math.min(1, pr.mag / maxMag);
+    osc.frequency.setTargetAtTime(220 + (cfg.freq / 7200) * 660, audioCtx.currentTime, 0.04);
+    gainNode.gain.setTargetAtTime(0.02 + norm * 0.14, audioCtx.currentTime, 0.04);
+  }
+}
+
+function toggleAudio() {
+  if (!playing) {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC(); osc = audioCtx.createOscillator(); gainNode = audioCtx.createGain();
+      osc.type = 'sine'; gainNode.gain.value = 0.001; osc.connect(gainNode); gainNode.connect(audioCtx.destination); osc.start();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    playing = true; document.getElementById('audBtn').innerText = '🔇 Mute'; renderAll();
+  } else {
+    playing = false; if (gainNode && audioCtx) gainNode.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.03);
+    document.getElementById('audBtn').innerText = '🔊 Audition';
+  }
+}
+
+const fCanvas = document.getElementById('fieldCanvas');
+const xyFromEvt = e => { const r = fCanvas.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H]; };
+
+fCanvas.addEventListener('pointerdown', e => {
+  const [mx, my] = xyFromEvt(e);
+  let hit = null, best = 44;
+  for (const n of nodes) { const d = Math.hypot(mx - n.x, my - n.y); if (d < Math.max(n.rad + 12, 24) && d < best) { best = d; hit = n; } }
+  if (hit) { selId = hit.id; dragId = hit.id; offX = mx - hit.x; offY = my - hit.y; syncUI(); }
+  else { probe.x = Math.max(12, Math.min(W - 12, mx)); probe.y = Math.max(12, Math.min(H - 12, my)); }
+  renderAll();
+});
+window.addEventListener('pointermove', e => {
+  if (!dragId) return;
+  const n = nodes.find(x => x.id === dragId); if (!n) return;
+  const [mx, my] = xyFromEvt(e);
+  n.x = Math.max(24, Math.min(W - 24, mx - offX)); n.y = Math.max(24, Math.min(H - 24, my - offY));
+  renderAll();
+});
+window.addEventListener('pointerup', () => { dragId = null; });
+
+function syncUI() {
+  document.getElementById('cfgPreset').value = cfg.preset;
+  document.getElementById('inFreq').value = cfg.freq; document.getElementById('vFreq').innerText = cfg.freq;
+  document.getElementById('inSteer').value = cfg.steer; document.getElementById('vSteer').innerText = cfg.steer;
+  const cur = nodes.find(n => n.id === selId) || nodes[0];
+  document.getElementById('mSel').innerText = cur ? cur.label : 'None';
+  if (cur) {
+    document.getElementById('inPhase').value = cur.phase; document.getElementById('vPhase').innerText = cur.phase;
+    document.getElementById('inGain').value = cur.gain; document.getElementById('vGain').innerText = cur.gain.toFixed(2);
+    document.getElementById('inRad').value = cur.rad; document.getElementById('vRad').innerText = cur.rad;
+  }
+}
+
+function addNode(kind) {
+  const n = { id: nextId++, kind, label: `${kind === 'emitter' ? 'Emitter' : 'Baffle'} #${nextId - 1}`, x: W * 0.42 + ((nextId * 23) % 120), y: H * 0.5, phase: 0, gain: 1.0, rad: kind === 'emitter' ? 14 : 24 };
+  nodes.push(n); selId = n.id; syncUI(); renderAll();
+}
+
+document.getElementById('cfgPreset').addEventListener('change', e => { loadPreset(e.target.value); renderAll(); });
+document.getElementById('inFreq').addEventListener('input', e => { cfg.freq = parseInt(e.target.value, 10); syncUI(); renderAll(); });
+document.getElementById('inSteer').addEventListener('input', e => { cfg.steer = parseInt(e.target.value, 10); syncUI(); renderAll(); });
+document.getElementById('inPhase').addEventListener('input', e => { const c = nodes.find(x => x.id === selId); if (c) { c.phase = parseInt(e.target.value, 10); syncUI(); renderAll(); } });
+document.getElementById('inGain').addEventListener('input', e => { const c = nodes.find(x => x.id === selId); if (c) { c.gain = parseFloat(e.target.value); syncUI(); renderAll(); } });
+document.getElementById('inRad').addEventListener('input', e => { const c = nodes.find(x => x.id === selId); if (c) { c.rad = parseInt(e.target.value, 10); syncUI(); renderAll(); } });
+document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => addNode(b.dataset.add)));
+document.getElementById('delBtn').addEventListener('click', () => { if (nodes.length > 1) { nodes = nodes.filter(x => x.id !== selId); selId = nodes[0].id; syncUI(); renderAll(); } });
+document.getElementById('audBtn').addEventListener('click', toggleAudio);
+document.getElementById('resetBtn').addEventListener('click', () => { loadPreset(cfg.preset); renderAll(); });
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify({ cfg, nodes, probe }, null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = `sonorafold-2026-12-04.json`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+document.getElementById('saveBtn').addEventListener('click', exportJSON);
+document.getElementById('openInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (d.cfg && Array.isArray(d.nodes) && d.nodes.length > 0) {
+        cfg = { ...cfg, ...d.cfg }; nodes = d.nodes; if (d.probe) probe = d.probe;
+        nextId = Math.max(...nodes.map(x => x.id)) + 1; selId = nodes[0].id; syncUI(); renderAll();
+      }
+    } catch { alert('Invalid SonoraFold JSON file.'); }
+  };
+  rd.readAsText(f);
+});
+
+const helpModal = document.getElementById('helpModal');
+document.getElementById('helpBtn').addEventListener('click', () => helpModal.classList.add('open'));
+document.getElementById('closeHelp').addEventListener('click', () => helpModal.classList.remove('open'));
+document.getElementById('themeBtn').addEventListener('click', () => { document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); renderAll(); });
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase(), cur = nodes.find(x => x.id === selId);
+  if (e.code === 'Space') { e.preventDefault(); toggleAudio(); }
+  else if (k === 'n') { e.preventDefault(); addNode('emitter'); }
+  else if (k === 'b') { e.preventDefault(); addNode('baffle'); }
+  else if (k === 'q') { e.preventDefault(); cfg.steer = Math.max(-60, cfg.steer - 3); syncUI(); renderAll(); }
+  else if (k === 'e') { e.preventDefault(); cfg.steer = Math.min(60, cfg.steer + 3); syncUI(); renderAll(); }
+  else if (e.key === '[' || e.key === ']') { e.preventDefault(); const idx = nodes.findIndex(x => x.id === selId); selId = nodes[(idx + (e.key === ']' ? 1 : nodes.length - 1)) % nodes.length].id; syncUI(); renderAll(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); document.getElementById('delBtn').click(); }
+  else if (k === 'r') { e.preventDefault(); loadPreset(cfg.preset); renderAll(); }
+  else if (k === 's') { e.preventDefault(); exportJSON(); }
+  else if (k === 'o') { e.preventDefault(); document.getElementById('openInput').click(); }
+  else if (k === 't') { e.preventDefault(); document.getElementById('themeBtn').click(); }
+  else if (e.key === '?') { e.preventDefault(); helpModal.classList.add('open'); }
+  else if (e.key === 'Escape') helpModal.classList.remove('open');
+});
+
+window.addEventListener('resize', renderAll);
+loadPreset('focal'); renderAll();
+</script>
+</body>
+</html>

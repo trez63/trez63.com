@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Daily Build 2026-12-04 — KaleidoForge</title>
+<style>
+:root {
+  --bg: #0a0c10;
+  --fg: #e8eef6;
+  --accent: #5eead4;
+  --accent2: #a78bfa;
+  --panel: rgba(20,24,32,0.85);
+  --border: rgba(94,234,212,0.3);
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+body.light {
+  --bg: #f4f6fb;
+  --fg: #1a1d24;
+  --accent: #0d9488;
+  --accent2: #7c3aed;
+  --panel: rgba(255,255,255,0.9);
+  --border: rgba(13,148,136,0.35);
+  --shadow: 0 8px 32px rgba(0,0,0,0.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, sans-serif; }
+#c { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; background: radial-gradient(ellipse at center, transparent 0%, var(--bg) 70%); }
+#ui { position: fixed; inset: 0; pointer-events: none; }
+#controls {
+  position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center;
+  background: var(--panel); backdrop-filter: blur(12px); border: 1px solid var(--border);
+  border-radius: 16px; padding: 10px 14px; box-shadow: var(--shadow); pointer-events: auto;
+  max-width: calc(100% - 24px); z-index: 10;
+}
+button, .info {
+  background: transparent; border: 1px solid var(--border); color: var(--fg); border-radius: 10px;
+  padding: 8px 12px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s;
+  min-height: 40px; white-space: nowrap;
+}
+button:hover, button:active { background: var(--accent); color: #0a0c10; border-color: var(--accent); }
+.info { cursor: default; font-variant-numeric: tabular-nums; }
+#help {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(6px);
+  display: none; align-items: center; justify-content: center; z-index: 100; pointer-events: auto;
+  padding: 20px;
+}
+#help.show { display: flex; }
+.help-box {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 20px; padding: 24px 28px;
+  max-width: 520px; width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: var(--shadow);
+}
+.help-box h2 { margin-bottom: 12px; color: var(--accent); font-size: 1.4rem; }
+.help-box p, .help-box li { margin: 6px 0; line-height: 1.45; font-size: 15px; }
+.help-box ul { padding-left: 18px; margin: 10px 0; }
+.help-box kbd { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; font-family: ui-monospace, monospace; font-size: 0.85em; }
+#status { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 16px; font-size: 13px; opacity: 0.7; pointer-events: none; }
+@media (max-width: 640px) {
+  #controls { bottom: max(12px, env(safe-area-inset-bottom)); padding: 8px; gap: 6px; }
+  button, .info { padding: 7px 10px; font-size: 13px; min-height: 36px; }
+  .help-box { padding: 18px 16px; }
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div id="status">KaleidoForge · ready</div>
+  <div id="controls">
+    <button id="clear">Clear</button>
+    <button id="undo">Undo</button>
+    <button id="save">Save</button>
+    <button id="open">Open</button>
+    <button id="theme">Theme</button>
+    <button id="helpBtn">Help</button>
+    <span class="info" id="segInfo">6 segments</span>
+    <span class="info" id="brushInfo">brush 4</span>
+  </div>
+</div>
+<div id="help">
+  <div class="help-box">
+    <h2>KaleidoForge</h2>
+    <p>Draw with perfect rotational symmetry. Every stroke is mirrored across the chosen number of segments in real time.</p>
+    <ul>
+      <li><kbd>H</kbd> or <kbd>?</kbd> — toggle this help</li>
+      <li><kbd>T</kbd> — toggle dark / light theme</li>
+      <li><kbd>C</kbd> — clear canvas</li>
+      <li><kbd>Z</kbd> — undo last stroke</li>
+      <li><kbd>S</kbd> — download session as JSON</li>
+      <li><kbd>O</kbd> — open a saved JSON session</li>
+      <li><kbd>[</kbd> / <kbd>]</kbd> — decrease / increase segments (3–16)</li>
+      <li><kbd>-</kbd> / <kbd>=</kbd> — smaller / larger brush</li>
+      <li><kbd>R</kbd> — randomize color palette</li>
+      <li><kbd>Space</kbd> — toggle slow auto-rotation of the whole pattern</li>
+    </ul>
+    <p>Touch or mouse to draw. The demo pattern loads on start. Sessions store strokes, segments, brush, palette and rotation state.</p>
+    <button id="closeHelp" style="margin-top:14px;width:100%">Close</button>
+  </div>
+</div>
+<input type="file" id="file" accept=".json,application/json" style="display:none">
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d', { alpha: true });
+const statusEl = document.getElementById('status');
+const helpEl = document.getElementById('help');
+const segInfo = document.getElementById('segInfo');
+const brushInfo = document.getElementById('brushInfo');
+const fileInput = document.getElementById('file');
+
+let dpr = 1, w = 0, h = 0, cx = 0, cy = 0;
+let segments = 6;
+let brush = 4;
+let palette = ['#5eead4','#a78bfa','#f472b6','#fbbf24','#34d399','#60a5fa'];
+let colorIdx = 0;
+let strokes = []; // each: { points: [{x,y} normalized -1..1], color, brush }
+let current = null;
+let rotating = false;
+let rotAngle = 0;
+let theme = localStorage.getItem('kaleido-theme') || 'dark';
+
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  w = window.innerWidth;
+  h = window.innerHeight;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx = w / 2;
+  cy = h / 2;
+  redraw();
+}
+window.addEventListener('resize', resize);
+
+function applyTheme() {
+  document.body.classList.toggle('light', theme === 'light');
+  localStorage.setItem('kaleido-theme', theme);
+}
+applyTheme();
+
+function setStatus(msg) { statusEl.textContent = msg; }
+
+function getColor() { return palette[colorIdx % palette.length]; }
+
+function drawStroke(stroke, angleOffset = 0) {
+  if (!stroke.points.length) return;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angleOffset);
+  ctx.strokeStyle = stroke.color;
+  ctx.lineWidth = stroke.brush;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.globalAlpha = 0.92;
+  ctx.beginPath();
+  const p0 = stroke.points[0];
+  ctx.moveTo(p0.x * Math.min(w, h) * 0.42, p0.y * Math.min(w, h) * 0.42);
+  for (let i = 1; i < stroke.points.length; i++) {
+    const p = stroke.points[i];
+    ctx.lineTo(p.x * Math.min(w, h) * 0.42, p.y * Math.min(w, h) * 0.42);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function redraw() {
+  ctx.clearRect(0, 0, w, h);
+  const step = (Math.PI * 2) / segments;
+  for (const s of strokes) {
+    for (let i = 0; i < segments; i++) {
+      drawStroke(s, rotAngle + i * step);
+    }
+  }
+  if (current && current.points.length) {
+    for (let i = 0; i < segments; i++) {
+      drawStroke(current, rotAngle + i * step);
+    }
+  }
+}
+
+function toNorm(px, py) {
+  const scale = Math.min(w, h) * 0.42;
+  return { x: (px - cx) / scale, y: (py - cy) / scale };
+}
+
+function pointerPos(e) {
+  const r = canvas.getBoundingClientRect();
+  const x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+  const y = (e.touches ? e.touches[0].clientY : e.clientY) - r.top;
+  return toNorm(x, y);
+}
+
+function startStroke(e) {
+  e.preventDefault();
+  const p = pointerPos(e);
+  current = { points: [p], color: getColor(), brush };
+  redraw();
+}
+function moveStroke(e) {
+  if (!current) return;
+  e.preventDefault();
+  const p = pointerPos(e);
+  const last = current.points[current.points.length - 1];
+  const dx = p.x - last.x, dy = p.y - last.y;
+  if (dx*dx + dy*dy > 0.00004) {
+    current.points.push(p);
+    redraw();
+  }
+}
+function endStroke(e) {
+  if (!current) return;
+  e.preventDefault();
+  if (current.points.length > 1) strokes.push(current);
+  current = null;
+  redraw();
+  setStatus(strokes.length + ' strokes · ' + segments + ' segments');
+}
+
+canvas.addEventListener('pointerdown', startStroke);
+canvas.addEventListener('pointermove', moveStroke);
+canvas.addEventListener('pointerup', endStroke);
+canvas.addEventListener('pointercancel', endStroke);
+canvas.addEventListener('touchstart', startStroke, { passive: false });
+canvas.addEventListener('touchmove', moveStroke, { passive: false });
+canvas.addEventListener('touchend', endStroke);
+
+function clearAll() {
+  strokes = [];
+  current = null;
+  redraw();
+  setStatus('cleared');
+}
+function undo() {
+  if (strokes.length) {
+    strokes.pop();
+    redraw();
+    setStatus('undo · ' + strokes.length + ' left');
+  }
+}
+function changeSeg(delta) {
+  segments = Math.max(3, Math.min(16, segments + delta));
+  segInfo.textContent = segments + ' segments';
+  redraw();
+}
+function changeBrush(delta) {
+  brush = Math.max(1, Math.min(18, brush + delta));
+  brushInfo.textContent = 'brush ' + brush;
+}
+function randomPalette() {
+  const hues = [170, 280, 330, 45, 150, 200, 20, 260];
+  palette = hues.map(h => `hsl(${h + Math.random()*30}, 75%, ${theme==='light'?45:65}%)`);
+  colorIdx = Math.floor(Math.random() * palette.length);
+  setStatus('new palette');
+  redraw();
+}
+
+document.getElementById('clear').onclick = clearAll;
+document.getElementById('undo').onclick = undo;
+document.getElementById('theme').onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); randomPalette(); };
+document.getElementById('helpBtn').onclick = () => helpEl.classList.toggle('show');
+document.getElementById('closeHelp').onclick = () => helpEl.classList.remove('show');
+
+function saveSession() {
+  const data = {
+    version: 1,
+    app: 'KaleidoForge',
+    date: new Date().toISOString().slice(0,10),
+    segments, brush, palette, colorIdx, rotating, rotAngle,
+    strokes: strokes.map(s => ({ points: s.points, color: s.color, brush: s.brush }))
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'kaleidoforge-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  setStatus('saved');
+}
+document.getElementById('save').onclick = saveSession;
+document.getElementById('open').onclick = () => fileInput.click();
+fileInput.onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.app !== 'KaleidoForge' || !data.strokes) throw new Error('bad file');
+      segments = data.segments || 6;
+      brush = data.brush || 4;
+      palette = data.palette || palette;
+      colorIdx = data.colorIdx || 0;
+      rotating = !!data.rotating;
+      rotAngle = data.rotAngle || 0;
+      strokes = data.strokes;
+      segInfo.textContent = segments + ' segments';
+      brushInfo.textContent = 'brush ' + brush;
+      redraw();
+      setStatus('session restored · ' + strokes.length + ' strokes');
+    } catch (err) {
+      setStatus('invalid file');
+    }
+    fileInput.value = '';
+  };
+  reader.readAsText(f);
+};
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (k === 'h' || e.key === '?') { e.preventDefault(); helpEl.classList.toggle('show'); }
+  else if (k === 't') { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); randomPalette(); }
+  else if (k === 'c') clearAll();
+  else if (k === 'z') undo();
+  else if (k === 's') { e.preventDefault(); saveSession(); }
+  else if (k === 'o') { e.preventDefault(); fileInput.click(); }
+  else if (e.key === '[') changeSeg(-1);
+  else if (e.key === ']') changeSeg(1);
+  else if (e.key === '-' || e.key === '_') changeBrush(-1);
+  else if (e.key === '=' || e.key === '+') changeBrush(1);
+  else if (k === 'r') randomPalette();
+  else if (e.key === ' ') { e.preventDefault(); rotating = !rotating; setStatus(rotating ? 'auto-rotate on' : 'auto-rotate off'); }
+});
+
+function seedDemo() {
+  const demos = [
+    { color: palette[0], brush: 3.5, pts: [] },
+    { color: palette[1], brush: 2.5, pts: [] },
+    { color: palette[2], brush: 4, pts: [] }
+  ];
+  for (let i = 0; i < 80; i++) {
+    const t = i / 79;
+    const a = t * Math.PI * 6;
+    const r = 0.15 + t * 0.7;
+    demos[0].pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r * 0.85 });
+  }
+  for (let i = 0; i < 40; i++) {
+    const t = i / 39;
+    const a = t * Math.PI * 2;
+    demos[1].pts.push({ x: Math.cos(a) * 0.35, y: Math.sin(a * 3) * 0.45 });
+  }
+  for (let i = 0; i < 30; i++) {
+    const t = i / 29;
+    demos[2].pts.push({ x: (t - 0.5) * 1.1, y: Math.sin(t * Math.PI * 4) * 0.25 });
+  }
+  strokes = demos.map(d => ({ points: d.pts, color: d.color, brush: d.brush }));
+  redraw();
+  setStatus('demo pattern loaded · draw to continue');
+}
+
+let last = 0;
+function loop(t) {
+  if (rotating) {
+    const dt = Math.min(32, t - last) / 1000;
+    rotAngle += dt * 0.35;
+    redraw();
+  }
+  last = t;
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+resize();
+seedDemo();
+randomPalette();
+setTimeout(() => setStatus('draw with perfect symmetry · H for help'), 1800);
+</script>
+</body>
+</html>

@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Daily Build 2026-12-05 — Spectral Sketchpad</title>
+<style>
+:root {
+  --bg: #0f1419;
+  --fg: #e6edf3;
+  --accent: #58a6ff;
+  --panel: #161b22;
+  --border: #30363d;
+  --grid: #21262d;
+}
+[data-theme="light"] {
+  --bg: #f6f8fa;
+  --fg: #24292f;
+  --accent: #0969da;
+  --panel: #ffffff;
+  --border: #d0d7de;
+  --grid: #eaeef2;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow-x: hidden;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+h1 { font-size: 1.25rem; font-weight: 600; }
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+button, input[type="range"], label {
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+button:hover, button:focus { border-color: var(--accent); outline: none; }
+button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+input[type="range"] { width: 80px; padding: 0; }
+#canvas-wrap {
+  flex: 1;
+  position: relative;
+  min-height: 300px;
+  background: var(--bg);
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+#help {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 1rem;
+}
+#help.show { display: flex; }
+.help-box {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  max-width: 520px;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.help-box h2 { margin-bottom: 0.75rem; }
+.help-box ul { padding-left: 1.25rem; line-height: 1.6; }
+.help-box li { margin: 0.25rem 0; }
+footer {
+  padding: 0.5rem 1rem;
+  font-size: 0.75rem;
+  opacity: 0.7;
+  text-align: center;
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 600px) {
+  header { flex-direction: column; align-items: stretch; }
+  .controls { justify-content: center; }
+  h1 { text-align: center; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Spectral Sketchpad</h1>
+  <div class="controls">
+    <button id="playBtn">▶ Play</button>
+    <button id="stopBtn">■ Stop</button>
+    <button id="clearBtn">Clear</button>
+    <label>Brush <input type="range" id="brush" min="1" max="8" value="3"></label>
+    <label>Vol <input type="range" id="vol" min="0" max="100" value="40"></label>
+    <button id="themeBtn">Theme</button>
+    <button id="helpBtn">Help</button>
+    <button id="saveBtn">Save</button>
+    <button id="openBtn">Open</button>
+    <input type="file" id="fileInput" accept=".json" style="display:none">
+  </div>
+</header>
+<div id="canvas-wrap">
+  <canvas id="c"></canvas>
+</div>
+<footer>Draw on the spectrogram (time → , frequency ↑). Space: play · C: clear · ?: help · T: theme</footer>
+<div id="help">
+  <div class="help-box">
+    <h2>Spectral Sketchpad</h2>
+    <p>Paint frequencies over time. Higher = brighter color / stronger amplitude. Play to hear your drawing as additive synthesis.</p>
+    <ul>
+      <li><b>Click/drag</b> (or touch) to paint</li>
+      <li><b>Space</b> — Play / Pause</li>
+      <li><b>C</b> — Clear canvas</li>
+      <li><b>S</b> — Save sketch as JSON</li>
+      <li><b>O</b> — Open saved JSON</li>
+      <li><b>T</b> — Toggle dark/light theme</li>
+      <li><b>? / H</b> — Toggle this help</li>
+      <li><b>Esc</b> — Close help</li>
+      <li>Brush size and volume via sliders</li>
+    </ul>
+    <p style="margin-top:1rem">Preloaded demo: a rising major arpeggio. Try painting your own melody!</p>
+    <button id="closeHelp" style="margin-top:1rem">Close</button>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const playBtn = document.getElementById('playBtn');
+const stopBtn = document.getElementById('stopBtn');
+const clearBtn = document.getElementById('clearBtn');
+const brushInput = document.getElementById('brush');
+const volInput = document.getElementById('vol');
+const themeBtn = document.getElementById('themeBtn');
+const helpBtn = document.getElementById('helpBtn');
+const saveBtn = document.getElementById('saveBtn');
+const openBtn = document.getElementById('openBtn');
+const fileInput = document.getElementById('fileInput');
+const help = document.getElementById('help');
+const closeHelp = document.getElementById('closeHelp');
+
+const COLS = 128;
+const ROWS = 48;
+const MIN_FREQ = 80;
+const MAX_FREQ = 2000;
+let grid = Array.from({length: ROWS}, () => new Float32Array(COLS));
+let playing = false;
+let audioCtx = null;
+let playhead = 0;
+let animId = null;
+let isDrawing = false;
+let lastX = 0, lastY = 0;
+
+function resize() {
+  const wrap = document.getElementById('canvas-wrap');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = wrap.clientWidth * dpr;
+  canvas.height = wrap.clientHeight * dpr;
+  canvas.style.width = wrap.clientWidth + 'px';
+  canvas.style.height = wrap.clientHeight + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+window.addEventListener('resize', resize);
+resize();
+
+function freqForRow(r) {
+  const t = 1 - r / (ROWS - 1);
+  return MIN_FREQ * Math.pow(MAX_FREQ / MIN_FREQ, t);
+}
+
+function paint(x, y, val) {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  const col = Math.max(0, Math.min(COLS - 1, Math.floor(x / w * COLS)));
+  const row = Math.max(0, Math.min(ROWS - 1, Math.floor(y / h * ROWS)));
+  const size = parseInt(brushInput.value, 10);
+  for (let dy = -size; dy <= size; dy++) {
+    for (let dx = -size; dx <= size; dx++) {
+      const rr = row + dy, cc = col + dx;
+      if (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS) {
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist <= size) {
+          grid[rr][cc] = Math.max(grid[rr][cc], val * (1 - dist / (size + 1)));
+        }
+      }
+    }
+  }
+  draw();
+}
+
+function draw() {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+  const cellW = w / COLS;
+  const cellH = h / ROWS;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const v = grid[r][c];
+      if (v > 0.01) {
+        const hue = 240 - v * 240;
+        ctx.fillStyle = `hsla(${hue}, 80%, ${40 + v * 40}%, ${0.4 + v * 0.6})`;
+        ctx.fillRect(c * cellW, r * cellH, cellW + 0.5, cellH + 0.5);
+      }
+    }
+  }
+  // grid lines
+  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--grid') || '#21262d';
+  ctx.lineWidth = 0.5;
+  for (let c = 0; c <= COLS; c += 8) {
+    ctx.beginPath(); ctx.moveTo(c * cellW, 0); ctx.lineTo(c * cellW, h); ctx.stroke();
+  }
+  for (let r = 0; r <= ROWS; r += 4) {
+    ctx.beginPath(); ctx.moveTo(0, r * cellH); ctx.lineTo(w, r * cellH); ctx.stroke();
+  }
+  // playhead
+  if (playing) {
+    const px = (playhead / COLS) * w;
+    ctx.strokeStyle = '#f85149';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke();
+  }
+  // freq labels
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--fg') || '#e6edf3';
+  ctx.font = '10px system-ui';
+  ctx.fillText(MAX_FREQ + ' Hz', 4, 12);
+  ctx.fillText(MIN_FREQ + ' Hz', 4, h - 4);
+}
+
+function demo() {
+  // rising major arpeggio: C4 E4 G4 C5
+  const notes = [261.6, 329.6, 392.0, 523.3];
+  notes.forEach((f, i) => {
+    const startCol = Math.floor(i * COLS / 4);
+    const endCol = Math.floor((i + 1) * COLS / 4);
+    const row = Math.round((1 - Math.log(f / MIN_FREQ) / Math.log(MAX_FREQ / MIN_FREQ)) * (ROWS - 1));
+    for (let c = startCol; c < endCol; c++) {
+      for (let dr = -1; dr <= 1; dr++) {
+        const rr = row + dr;
+        if (rr >= 0 && rr < ROWS) grid[rr][c] = Math.max(grid[rr][c], 0.85 - Math.abs(dr) * 0.2);
+      }
+    }
+  });
+  // soft bass drone
+  for (let c = 0; c < COLS; c++) {
+    const row = Math.round((1 - Math.log(110 / MIN_FREQ) / Math.log(MAX_FREQ / MIN_FREQ)) * (ROWS - 1));
+    if (row >= 0 && row < ROWS) grid[row][c] = Math.max(grid[row][c], 0.35);
+  }
+  draw();
+}
+demo();
+
+function getAudioContext() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+let sources = [];
+function stopAudio() {
+  sources.forEach(s => { try { s.stop(); } catch(e) {} });
+  sources = [];
+  playing = false;
+  playBtn.textContent = '▶ Play';
+  playBtn.classList.remove('active');
+  if (animId) cancelAnimationFrame(animId);
+  draw();
+}
+
+function play() {
+  const actx = getAudioContext();
+  if (actx.state === 'suspended') actx.resume();
+  stopAudio();
+  playing = true;
+  playBtn.textContent = '⏸ Pause';
+  playBtn.classList.add('active');
+  const duration = 4; // seconds
+  const sampleRate = actx.sampleRate;
+  const length = Math.floor(duration * sampleRate);
+  const buffer = actx.createBuffer(1, length, sampleRate);
+  const data = buffer.getChannelData(0);
+  const vol = parseInt(volInput.value, 10) / 100;
+  for (let i = 0; i < length; i++) {
+    const t = i / sampleRate;
+    const col = Math.min(COLS - 1, Math.floor(t / duration * COLS));
+    let sum = 0;
+    for (let r = 0; r < ROWS; r++) {
+      const amp = grid[r][col];
+      if (amp > 0.05) {
+        const freq = freqForRow(r);
+        sum += amp * Math.sin(2 * Math.PI * freq * t);
+      }
+    }
+    data[i] = sum * vol * 0.15;
+  }
+  const src = actx.createBufferSource();
+  src.buffer = buffer;
+  src.connect(actx.destination);
+  src.onended = stopAudio;
+  src.start();
+  sources.push(src);
+  playhead = 0;
+  const start = performance.now();
+  function animate() {
+    if (!playing) return;
+    const elapsed = (performance.now() - start) / 1000;
+    playhead = Math.min(COLS, elapsed / duration * COLS);
+    draw();
+    if (playhead < COLS) animId = requestAnimationFrame(animate);
+  }
+  animate();
+}
+
+playBtn.onclick = () => playing ? stopAudio() : play();
+stopBtn.onclick = stopAudio;
+clearBtn.onclick = () => {
+  grid = Array.from({length: ROWS}, () => new Float32Array(COLS));
+  stopAudio();
+  draw();
+};
+
+function pos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x: clientX - rect.left, y: clientY - rect.top };
+}
+canvas.addEventListener('mousedown', e => { isDrawing = true; const p = pos(e); paint(p.x, p.y, 1); });
+canvas.addEventListener('mousemove', e => { if (isDrawing) { const p = pos(e); paint(p.x, p.y, 1); } });
+window.addEventListener('mouseup', () => isDrawing = false);
+canvas.addEventListener('touchstart', e => { e.preventDefault(); isDrawing = true; const p = pos(e); paint(p.x, p.y, 1); }, {passive: false});
+canvas.addEventListener('touchmove', e => { e.preventDefault(); if (isDrawing) { const p = pos(e); paint(p.x, p.y, 1); } }, {passive: false});
+window.addEventListener('touchend', () => isDrawing = false);
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('theme', next); } catch(e) {}
+  draw();
+}
+themeBtn.onclick = toggleTheme;
+try {
+  const saved = localStorage.getItem('theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+} catch(e) {}
+
+function toggleHelp() { help.classList.toggle('show'); }
+helpBtn.onclick = toggleHelp;
+closeHelp.onclick = toggleHelp;
+help.onclick = e => { if (e.target === help) toggleHelp(); };
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (k === ' ' || k === 'spacebar') { e.preventDefault(); playing ? stopAudio() : play(); }
+  else if (k === 'c') clearBtn.click();
+  else if (k === 't') toggleTheme();
+  else if (k === '?' || k === 'h') toggleHelp();
+  else if (k === 'escape') help.classList.remove('show');
+  else if (k === 's') saveBtn.click();
+  else if (k === 'o') openBtn.click();
+});
+
+saveBtn.onclick = () => {
+  const data = { cols: COLS, rows: ROWS, grid: grid.map(row => Array.from(row)), version: 1 };
+  const blob = new Blob([JSON.stringify(data)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'spectral-sketch.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+openBtn.onclick = () => fileInput.click();
+fileInput.onchange = () => {
+  const file = fileInput.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (data.grid && data.grid.length === ROWS) {
+        grid = data.grid.map(row => Float32Array.from(row));
+        draw();
+      }
+    } catch(err) { alert('Invalid file'); }
+  };
+  reader.readAsText(file);
+  fileInput.value = '';
+};
+
+draw();
+</script>
+</body>
+</html>

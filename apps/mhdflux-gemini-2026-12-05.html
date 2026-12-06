@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Daily Build 2026-12-05 — MHDFlux — Magnetohydrodynamic Dynamo & Plasma Current Studio</title>
+<style>
+  :root {
+    --bg: #07090f; --panel: #0e131f; --card: #161e30; --border: #273450;
+    --text: #f8fafc; --sub: #94a3b8; --accent: #38bdf8; --accent2: #10b981;
+    --warn: #f59e0b; --danger: #f43f5e; --shadow: rgba(0,0,0,0.65);
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9; --panel: #ffffff; --card: #f8fafc; --border: #cbd5e1;
+    --text: #0f172a; --sub: #64748b; --accent: #0284c7; --accent2: #059669;
+    --warn: #d97706; --danger: #e11d48; --shadow: rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+  header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .brand { font-weight: 700; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, label.btn, select { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 11px; border-radius: 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; user-select: none; outline: none; transition: 0.15s; }
+  button:hover, label.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #041018; border-color: var(--accent); font-weight: 700; }
+  input[type="file"] { display: none; }
+  .metrics { background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; }
+  .mcard { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
+  .mtitle { color: var(--sub); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .mval { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
+  main { flex: 1; padding: 16px; max-width: 1400px; width: 100%; margin: 0 auto; display: grid; grid-template-columns: 310px 1fr; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; box-shadow: 0 4px 10px var(--shadow); display: flex; flex-direction: column; gap: 11px; }
+  .stitle { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sub); }
+  .fg { display: flex; flex-direction: column; gap: 4px; }
+  .fg label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--sub); }
+  .fg input[type="range"], .fg select { width: 100%; accent-color: var(--accent); }
+  .btn-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .vis-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px; height: 490px; }
+  .vbox { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; min-height: 220px; }
+  .vhead { display: flex; justify-content: space-between; align-items: center; font-size: 0.73rem; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: 0.05em; }
+  canvas { width: 100%; flex: 1; display: block; border-radius: 5px; touch-action: none; }
+  #mhdCanvas { cursor: grab; }
+  #mhdCanvas:active { cursor: grabbing; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 99; padding: 16px; }
+  .modal-bg.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 450px; width: 100%; padding: 20px; box-shadow: 0 20px 30px var(--shadow); }
+  .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; font-size: 0.78rem; }
+  .srow { display: flex; justify-content: space-between; background: var(--card); border: 1px solid var(--border); padding: 6px 10px; border-radius: 5px; }
+  kbd { background: var(--panel); border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; font-weight: 600; }
+  @media (max-width: 920px) {
+    main { grid-template-columns: 1fr; padding: 10px; }
+    .vis-grid { grid-template-columns: 1fr; height: auto; }
+    .vbox { height: 295px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>MHDFlux — Magnetohydrodynamic Dynamo & Plasma Current Studio</div>
+  <div class="actions">
+    <button id="runBtn" class="primary">⏸ Pause</button>
+    <button id="resetBtn">↺ Reset</button>
+    <button id="saveBtn">💾 Save JSON</button>
+    <label class="btn" for="openInput">📂 Open JSON</label>
+    <input type="file" id="openInput" accept=".json">
+    <button id="themeBtn">🌓 Theme</button>
+    <button id="helpBtn">❓ Help</button>
+  </div>
+</header>
+
+<div class="metrics">
+  <div class="mcard"><div class="mtitle">Magnetic Reynolds Rm</div><div class="mval" id="mRm" style="color:var(--accent);">48.0</div></div>
+  <div class="mcard"><div class="mtitle">Alfven Mach M_A</div><div class="mval" id="mMa" style="color:var(--accent2);">0.72</div></div>
+  <div class="mcard"><div class="mtitle">Magnetic Energy E_B</div><div class="mval" id="mEb" style="color:var(--warn);">1.42 mJ</div></div>
+  <div class="mcard"><div class="mtitle">Selected Coil</div><div class="mval" id="mSel">Poloidal Coil #1</div></div>
+</div>
+
+<main>
+  <section class="panel">
+    <div class="stitle">Plasma &amp; Dynamo Controls</div>
+    <div class="fg">
+      <label>MHD Configuration</label>
+      <select id="cfgPreset">
+        <option value="dynamo">Alpha-Omega Dynamo Vortex</option>
+        <option value="reconnection">Magnetic Reconnection X-Point</option>
+        <option value="pinch">Theta-Pinch Plasma Confinement</option>
+        <option value="alfven">Alfven Wave Shear Channel</option>
+      </select>
+    </div>
+    <div class="fg"><label>Resistivity η: <span id="vEta">0.025</span></label><input id="inEta" type="range" min="0.005" max="0.090" step="0.005" value="0.025"></div>
+    <div class="fg"><label>Flow Drive v0: <span id="vFlow">1.35</span></label><input id="inFlow" type="range" min="0.20" max="2.60" step="0.05" value="1.35"></div>
+    <div class="stitle" style="margin-top:4px;">Selected Magnetic Coil</div>
+    <div class="fg"><label>Dipole Moment μ: <span id="vMom">1.20</span></label><input id="inMom" type="range" min="-2.50" max="2.50" step="0.05" value="1.20"></div>
+    <div class="fg"><label>Orientation θ: <span id="vAng">0</span>°</label><input id="inAng" type="range" min="-180" max="180" step="2" value="0"></div>
+    <div class="fg"><label>Core Radius R: <span id="vRad">24</span> px</label><input id="inRad" type="range" min="12" max="54" step="1" value="24"></div>
+    <div class="stitle" style="margin-top:4px;">Magnetic Coils</div>
+    <div class="btn-row">
+      <button id="addBtn">+ Coil</button>
+      <button id="flipBtn">⇄ Flip μ</button>
+      <button id="delBtn" style="color:var(--danger);">✕ Delete</button>
+    </div>
+    <p style="font-size:0.74rem; color:var(--sub); line-height:1.45;">
+      <strong>Drag</strong> any magnetic coil to stretch, twist, or reconnect field lines via the induction equation ∂B/∂t = ∇×(v×B) + η∇²B.
+    </p>
+  </section>
+
+  <section class="panel">
+    <div class="vis-grid">
+      <div class="vbox">
+        <div class="vhead"><span>Joule Current Density |J| &amp; B-Lines</span><span id="stepTag">STEP: 0 | t = 0.00s</span></div>
+        <canvas id="mhdCanvas"></canvas>
+      </div>
+      <div class="vbox">
+        <div class="vhead"><span>Magnetic Energy &amp; Reconnection History</span><span id="fluxTag">FLUX: 0.00 Wb</span></div>
+        <canvas id="histCanvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="helpModal">
+  <div class="modal">
+    <h3>MHDFlux Magnetohydrodynamics Shortcuts</h3>
+    <p style="font-size:0.84rem; color:var(--sub); line-height:1.45;">Solves 2D resistive magnetohydrodynamic flux advection and diffusion alongside Lorentz J×B velocity feedback, Alfven waves, and magnetic reconnection.</p>
+    <div class="sgrid">
+      <div class="srow"><span>Pause / Resume</span> <kbd>Space</kbd></div>
+      <div class="srow"><span>Add Magnetic Coil</span> <kbd>N</kbd></div>
+      <div class="srow"><span>Flip Coil Polarity</span> <kbd>F</kbd></div>
+      <div class="srow"><span>Rotate Coil -6°/+6°</span> <kbd>Q</kbd> / <kbd>E</kbd></div>
+      <div class="srow"><span>Prev / Next Coil</span> <kbd>[</kbd> / <kbd>]</kbd></div>
+      <div class="srow"><span>Delete Selected</span> <kbd>Del</kbd></div>
+      <div class="srow"><span>Reset Simulation</span> <kbd>R</kbd></div>
+      <div class="srow"><span>Save JSON</span> <kbd>S</kbd></div>
+      <div class="srow"><span>Open JSON</span> <kbd>O</kbd></div>
+      <div class="srow"><span>Toggle Theme</span> <kbd>T</kbd></div>
+      <div class="srow"><span>Close Help</span> <kbd>Esc</kbd></div>
+    </div>
+    <button id="closeHelp" class="primary" style="width:100%; justify-content:center;">Got it</button>
+  </div>
+</div>
+
+<script>
+const GW = 112, GH = 74, W = 780, H = 450, HIST_MAX = 140;
+let cfg = { preset: 'dynamo', eta: 0.025, flow: 1.35 };
+let coils = [], selId = null, nextId = 1, running = true, step = 0, simTime = 0;
+let dragId = null, offX = 0, offY = 0;
+const bx = new Float32Array(GW * GH), by = new Float32Array(GW * GH), bNextX = new Float32Array(GW * GH), bNextY = new Float32Array(GW * GH);
+const jMag = new Float32Array(GW * GH), energyHist = [], currentHist = [];
+
+function injectCoils() {
+  for (const c of coils) {
+    const gx0 = (c.x / W) * GW, gy0 = (c.y / H) * GH, radG = Math.max(2.2, (c.rad / W) * GW), angRad = (c.ang * Math.PI) / 180;
+    const dxDip = Math.cos(angRad), dyDip = Math.sin(angRad);
+    for (let y = 1; y < GH - 1; y++) {
+      for (let x = 1; x < GW - 1; x++) {
+        const rx = x - gx0, ry = y - gy0, r2 = rx * rx + ry * ry + 0.35, r = Math.sqrt(r2), env = Math.exp(-r2 / (2 * radG * radG));
+        const dot = (rx * dxDip + ry * dyDip) / r2;
+        const addX = (2 * dot * rx - dxDip) * c.mom * env * 0.24;
+        const addY = (2 * dot * ry - dyDip) * c.mom * env * 0.24;
+        const idx = y * GW + x;
+        bx[idx] = bx[idx] * 0.88 + addX; by[idx] = by[idx] * 0.88 + addY;
+      }
+    }
+  }
+}
+
+function loadPreset(name) {
+  cfg.preset = name; nextId = 1; step = 0; simTime = 0; energyHist.length = 0; currentHist.length = 0;
+  const mk = (label, x, y, mom, ang, rad) => ({ id: nextId++, label, x, y, mom, ang, rad });
+  if (name === 'dynamo') {
+    cfg.eta = 0.025; cfg.flow = 1.35;
+    coils = [mk('Poloidal Coil #1', 255, 165, 1.35, 12, 26), mk('Poloidal Coil #2', 525, 285, -1.35, -18, 26)];
+  } else if (name === 'reconnection') {
+    cfg.eta = 0.032; cfg.flow = 1.45;
+    coils = [mk('North Flux Loop', 260, 225, 1.50, 0, 28), mk('South Flux Loop', 520, 225, 1.50, 180, 28)];
+  } else if (name === 'pinch') {
+    cfg.eta = 0.018; cfg.flow = 0.90;
+    coils = [mk('Upper Pinch Ring', 390, 130, 1.45, 90, 25), mk('Lower Pinch Ring', 390, 320, 1.45, -90, 25)];
+  } else {
+    cfg.eta = 0.020; cfg.flow = 1.65;
+    coils = [mk('Shear Driver #1', 220, 225, 1.25, 0, 24), mk('Shear Driver #2', 560, 225, -1.25, 0, 24)];
+  }
+  bx.fill(0); by.fill(0);
+  for (let k = 0; k < 28; k++) { injectCoils(); stepMhd(0.016); }
+  selId = coils[0]?.id ?? null; syncUI();
+}
+
+function flowAt(gx, gy) {
+  const nx = (gx / GW) * 2 - 1, ny = (gy / GH) * 2 - 1, t = simTime * 1.4;
+  if (cfg.preset === 'dynamo') {
+    const cx1 = -0.32, cy1 = -0.10, cx2 = 0.34, cy2 = 0.12;
+    const d1x = nx - cx1, d1y = ny - cy1, r1 = Math.hypot(d1x, d1y) + 0.18;
+    const d2x = nx - cx2, d2y = ny - cy2, r2 = Math.hypot(d2x, d2y) + 0.18;
+    return { vx: cfg.flow * ((-d1y / (r1 * r1)) * 0.45 - (d2y / (r2 * r2)) * 0.45 + Math.cos(ny * 3.2 + t) * 0.25), vy: cfg.flow * ((d1x / (r1 * r1)) * 0.45 + (d2x / (r2 * r2)) * 0.45) };
+  }
+  if (cfg.preset === 'reconnection') {
+    return { vx: cfg.flow * nx * 1.15, vy: -cfg.flow * ny * 1.15 + Math.sin(nx * 4 + t) * 0.18 };
+  }
+  if (cfg.preset === 'pinch') {
+    return { vx: -cfg.flow * nx * 0.85, vy: -cfg.flow * ny * 0.85 };
+  }
+  return { vx: cfg.flow * Math.sin(ny * 3.6 + t) * 1.1, vy: cfg.flow * 0.28 * Math.cos(nx * 3.0 - t) };
+}
+
+function stepMhd(dt) {
+  step++; simTime += dt; injectCoils();
+  const lorentz = 0.14, diff = Math.min(0.22, cfg.eta * 3.8);
+  let eSum = 0, jSum = 0;
+
+  for (let y = 1; y < GH - 1; y++) {
+    for (let x = 1; x < GW - 1; x++) {
+      const i = y * GW + x, f = flowAt(x, y);
+      const jz = (by[i + 1] - by[i - 1]) * 0.5 - (bx[i + GW] - bx[i - GW]) * 0.5;
+      const vx = f.vx - jz * by[i] * lorentz, vy = f.vy + jz * bx[i] * lorentz;
+
+      const sx = x - vx * dt * 18, sy = y - vy * dt * 18;
+      const x0 = Math.max(1, Math.min(GW - 2, Math.floor(sx))), y0 = Math.max(1, Math.min(GH - 2, Math.floor(sy)));
+      const fx = Math.max(0, Math.min(1, sx - x0)), fy = Math.max(0, Math.min(1, sy - y0));
+      const i00 = y0 * GW + x0, i10 = i00 + 1, i01 = i00 + GW, i11 = i01 + 1;
+      const advX = (bx[i00] * (1 - fx) + bx[i10] * fx) * (1 - fy) + (bx[i01] * (1 - fx) + bx[i11] * fx) * fy;
+      const advY = (by[i00] * (1 - fx) + by[i10] * fx) * (1 - fy) + (by[i01] * (1 - fx) + by[i11] * fx) * fy;
+
+      const lapX = bx[i + 1] + bx[i - 1] + bx[i + GW] + bx[i - GW] - 4 * bx[i];
+      const lapY = by[i + 1] + by[i - 1] + by[i + GW] + by[i - GW] - 4 * by[i];
+      const nxB = (advX + diff * lapX) * 0.996, nyB = (advY + diff * lapY) * 0.996;
+      bNextX[i] = nxB; bNextY[i] = nyB;
+
+      const jm = Math.abs(jz); jMag[i] = jm;
+      eSum += nxB * nxB + nyB * nyB; jSum += jm;
+    }
+  }
+  bx.set(bNextX); by.set(bNextY);
+  energyHist.push((eSum / (GW * GH)) * 18.5); currentHist.push((jSum / (GW * GH)) * 14.0);
+  if (energyHist.length > HIST_MAX) { energyHist.shift(); currentHist.shift(); }
+}
+
+function renderScene() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark', cs = getComputedStyle(document.documentElement);
+  const accent = cs.getPropertyValue('--accent').trim(), accent2 = cs.getPropertyValue('--accent2').trim();
+  const warn = cs.getPropertyValue('--warn').trim(), textCol = cs.getPropertyValue('--text').trim(), border = cs.getPropertyValue('--border').trim();
+
+  const mCanvas = document.getElementById('mhdCanvas'), mCtx = mCanvas.getContext('2d');
+  if (mCanvas.width !== W || mCanvas.height !== H) { mCanvas.width = W; mCanvas.height = H; }
+  const img = mCtx.createImageData(W, H), data = img.data;
+  for (let y = 0; y < H; y++) {
+    const gy = Math.min(GH - 1, Math.floor((y / H) * GH));
+    for (let x = 0; x < W; x++) {
+      const gx = Math.min(GW - 1, Math.floor((x / W) * GW));
+      const idxG = gy * GW + gx, magB = Math.hypot(bx[idxG], by[idxG]), v = Math.min(1, magB * 1.45), jv = Math.min(1, jMag[idxG] * 2.2), p = (y * W + x) * 4;
+      if (isDark) {
+        data[p] = Math.round(10 + jv * 235 + v * 25); data[p + 1] = Math.round(14 + v * 175 + jv * 65); data[p + 2] = Math.round(28 + v * 215);
+      } else {
+        data[p] = Math.round(241 - v * 215); data[p + 1] = Math.round(245 - v * 120 - jv * 70); data[p + 2] = Math.round(249 - jv * 185);
+      }
+      data[p + 3] = 255;
+    }
+  }
+  mCtx.putImageData(img, 0, 0);
+
+  mCtx.strokeStyle = isDark ? 'rgba(248,250,252,0.52)' : 'rgba(15,23,42,0.45)'; mCtx.lineWidth = 1.25;
+  for (let sy = 45; sy < H - 20; sy += 56) {
+    for (let sx = 55; sx < W - 30; sx += 78) {
+      let px = sx, py = sy; mCtx.beginPath(); mCtx.moveTo(px, py);
+      for (let k = 0; k < 14; k++) {
+        const gx = Math.max(0, Math.min(GW - 1, Math.round((px / W) * GW))), gy = Math.max(0, Math.min(GH - 1, Math.round((py / H) * GH)));
+        const vx = bx[gy * GW + gx], vy = by[gy * GW + gx], sp = Math.hypot(vx, vy) + 1e-4;
+        px += (vx / sp) * 6.5; py += (vy / sp) * 6.5; mCtx.lineTo(px, py);
+      }
+      mCtx.stroke();
+    }
+  }
+
+  for (const c of coils) {
+    const act = c.id === selId, angR = (c.ang * Math.PI) / 180;
+    mCtx.save(); mCtx.translate(c.x, c.y); mCtx.rotate(angR);
+    mCtx.beginPath(); mCtx.arc(0, 0, c.rad, 0, Math.PI * 2);
+    mCtx.fillStyle = act ? 'rgba(245,158,11,0.28)' : 'rgba(56,189,248,0.20)'; mCtx.fill();
+    mCtx.lineWidth = act ? 2.8 : 1.8; mCtx.strokeStyle = act ? warn : accent; mCtx.stroke();
+    mCtx.beginPath(); mCtx.moveTo(-c.rad * 0.65, 0); mCtx.lineTo(c.rad * 0.65, 0); mCtx.stroke();
+    mCtx.fillStyle = textCol; mCtx.beginPath(); mCtx.arc(c.rad * 0.65, 0, 4, 0, Math.PI * 2); mCtx.fill();
+    mCtx.restore();
+  }
+
+  const hCanvas = document.getElementById('histCanvas'), hCtx = hCanvas.getContext('2d');
+  const hw = hCanvas.parentElement.clientWidth, hh = hCanvas.parentElement.clientHeight - 24;
+  if (hCanvas.width !== hw || hCanvas.height !== hh) { hCanvas.width = hw; hCanvas.height = hh; }
+  hCtx.clearRect(0, 0, hw, hh); hCtx.strokeStyle = border; hCtx.lineWidth = 1;
+  for (let g = 1; g < 4; g++) { const gy = (hh / 4) * g; hCtx.beginPath(); hCtx.moveTo(0, gy); hCtx.lineTo(hw, gy); hCtx.stroke(); }
+
+  const drawSeries = (arr, col, maxVal) => {
+    if (arr.length < 2) return;
+    hCtx.strokeStyle = col; hCtx.lineWidth = 2.2; hCtx.beginPath();
+    arr.forEach((v, idx) => {
+      const px = 8 + (idx / (HIST_MAX - 1)) * (hw - 16), py = hh - 10 - Math.min(1, v / maxVal) * (hh - 22);
+      idx ? hCtx.lineTo(px, py) : hCtx.moveTo(px, py);
+    });
+    hCtx.stroke();
+  };
+  drawSeries(energyHist, warn, 2.5); drawSeries(currentHist, accent2, 2.5);
+
+  const rm = ((cfg.flow * 1.2) / Math.max(0.005, cfg.eta)).toFixed(1);
+  const eb = (energyHist[energyHist.length - 1] ?? 1.42).toFixed(2);
+  const ma = (cfg.flow / Math.max(0.4, 0.8 + parseFloat(eb))).toFixed(2);
+  const flux = ((coils.reduce((acc, c) => acc + Math.abs(c.mom), 0)) * 0.42).toFixed(2);
+
+  document.getElementById('mRm').innerText = rm; document.getElementById('mMa').innerText = ma;
+  document.getElementById('mEb').innerText = `${eb} mJ`;
+  document.getElementById('stepTag').innerText = `STEP: ${step} | t = ${simTime.toFixed(2)}s`;
+  document.getElementById('fluxTag').innerText = `FLUX: ${flux} Wb`;
+}
+
+function tick() {
+  if (running) { stepMhd(0.016); renderScene(); }
+  requestAnimationFrame(tick);
+}
+
+const mCanvas = document.getElementById('mhdCanvas');
+const xyFromEvt = e => { const r = mCanvas.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H]; };
+
+mCanvas.addEventListener('pointerdown', e => {
+  const [mx, my] = xyFromEvt(e);
+  let hit = null, best = 52;
+  for (const c of coils) { const d = Math.hypot(mx - c.x, my - c.y); if (d < Math.max(c.rad + 14, 28) && d < best) { best = d; hit = c; } }
+  if (hit) { selId = hit.id; dragId = hit.id; offX = mx - hit.x; offY = my - hit.y; syncUI(); renderScene(); }
+});
+window.addEventListener('pointermove', e => {
+  if (!dragId) return;
+  const c = coils.find(x => x.id === dragId); if (!c) return;
+  const [mx, my] = xyFromEvt(e);
+  c.x = Math.max(30, Math.min(W - 30, mx - offX)); c.y = Math.max(30, Math.min(H - 30, my - offY));
+  renderScene();
+});
+window.addEventListener('pointerup', () => { dragId = null; });
+
+function syncUI() {
+  document.getElementById('cfgPreset').value = cfg.preset;
+  document.getElementById('inEta').value = cfg.eta; document.getElementById('vEta').innerText = cfg.eta.toFixed(3);
+  document.getElementById('inFlow').value = cfg.flow; document.getElementById('vFlow').innerText = cfg.flow.toFixed(2);
+  document.getElementById('runBtn').innerText = running ? '⏸ Pause' : '▶ Run';
+  const cur = coils.find(c => c.id === selId) || coils[0];
+  document.getElementById('mSel').innerText = cur ? cur.label : 'None';
+  if (cur) {
+    document.getElementById('inMom').value = cur.mom; document.getElementById('vMom').innerText = cur.mom.toFixed(2);
+    document.getElementById('inAng').value = cur.ang; document.getElementById('vAng').innerText = cur.ang;
+    document.getElementById('inRad').value = cur.rad; document.getElementById('vRad').innerText = cur.rad;
+  }
+}
+
+function addCoil() {
+  const c = { id: nextId++, label: `Magnetic Coil #${nextId - 1}`, x: W * 0.35 + ((nextId * 47) % 240), y: H * 0.5 + (((nextId * 31) % 120) - 60), mom: 1.3, ang: 0, rad: 25 };
+  coils.push(c); selId = c.id; syncUI(); renderScene();
+}
+
+document.getElementById('cfgPreset').addEventListener('change', e => { loadPreset(e.target.value); renderScene(); });
+document.getElementById('inEta').addEventListener('input', e => { cfg.eta = parseFloat(e.target.value); syncUI(); renderScene(); });
+document.getElementById('inFlow').addEventListener('input', e => { cfg.flow = parseFloat(e.target.value); syncUI(); renderScene(); });
+document.getElementById('inMom').addEventListener('input', e => { const c = coils.find(x => x.id === selId); if (c) { c.mom = parseFloat(e.target.value); syncUI(); renderScene(); } });
+document.getElementById('inAng').addEventListener('input', e => { const c = coils.find(x => x.id === selId); if (c) { c.ang = parseInt(e.target.value, 10); syncUI(); renderScene(); } });
+document.getElementById('inRad').addEventListener('input', e => { const c = coils.find(x => x.id === selId); if (c) { c.rad = parseInt(e.target.value, 10); syncUI(); renderScene(); } });
+document.getElementById('addBtn').addEventListener('click', addCoil);
+document.getElementById('flipBtn').addEventListener('click', () => { const c = coils.find(x => x.id === selId); if (c) { c.mom = -c.mom; syncUI(); renderScene(); } });
+document.getElementById('delBtn').addEventListener('click', () => { if (coils.length > 1) { coils = coils.filter(x => x.id !== selId); selId = coils[0].id; syncUI(); renderScene(); } });
+document.getElementById('runBtn').addEventListener('click', () => { running = !running; syncUI(); });
+document.getElementById('resetBtn').addEventListener('click', () => { loadPreset(cfg.preset); renderScene(); });
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify({ cfg, coils }, null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = `mhdflux-2026-12-05.json`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+document.getElementById('saveBtn').addEventListener('click', exportJSON);
+document.getElementById('openInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (d.cfg && Array.isArray(d.coils) && d.coils.length > 0) {
+        cfg = { ...cfg, ...d.cfg }; coils = d.coils; nextId = Math.max(...coils.map(x => x.id)) + 1; selId = coils[0].id; syncUI(); renderScene();
+      }
+    } catch { alert('Invalid MHDFlux JSON file.'); }
+  };
+  rd.readAsText(f);
+});
+
+const helpModal = document.getElementById('helpModal');
+document.getElementById('helpBtn').addEventListener('click', () => helpModal.classList.add('open'));
+document.getElementById('closeHelp').addEventListener('click', () => helpModal.classList.remove('open'));
+document.getElementById('themeBtn').addEventListener('click', () => { document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); renderScene(); });
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase(), cur = coils.find(x => x.id === selId);
+  if (e.code === 'Space') { e.preventDefault(); running = !running; syncUI(); }
+  else if (k === 'n') { e.preventDefault(); addCoil(); }
+  else if (k === 'f' && cur) { e.preventDefault(); cur.mom = -cur.mom; syncUI(); renderScene(); }
+  else if (k === 'q' && cur) { e.preventDefault(); cur.ang = ((cur.ang - 6 + 540) % 360) - 180; syncUI(); renderScene(); }
+  else if (k === 'e' && cur) { e.preventDefault(); cur.ang = ((cur.ang + 6 + 540) % 360) - 180; syncUI(); renderScene(); }
+  else if (e.key === '[' || e.key === ']') { e.preventDefault(); const idx = coils.findIndex(x => x.id === selId); selId = coils[(idx + (e.key === ']' ? 1 : coils.length - 1)) % coils.length].id; syncUI(); renderScene(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); document.getElementById('delBtn').click(); }
+  else if (k === 'r') { e.preventDefault(); loadPreset(cfg.preset); renderScene(); }
+  else if (k === 's') { e.preventDefault(); exportJSON(); }
+  else if (k === 'o') { e.preventDefault(); document.getElementById('openInput').click(); }
+  else if (k === 't') { e.preventDefault(); document.getElementById('themeBtn').click(); }
+  else if (e.key === '?') { e.preventDefault(); helpModal.classList.add('open'); }
+  else if (e.key === 'Escape') helpModal.classList.remove('open');
+});
+
+window.addEventListener('resize', renderScene);
+loadPreset('dynamo'); renderScene(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>

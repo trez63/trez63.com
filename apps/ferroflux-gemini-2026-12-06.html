@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Daily Build 2026-12-06 — FerroFlux — Ferrofluid Rosensweig Instability & Magnetic Seal Studio</title>
+<style>
+  :root {
+    --bg: #07090f; --panel: #0e131f; --card: #161e30; --border: #273450;
+    --text: #f8fafc; --sub: #94a3b8; --accent: #38bdf8; --accent2: #10b981;
+    --warn: #f59e0b; --danger: #f43f5e; --shadow: rgba(0,0,0,0.65);
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9; --panel: #ffffff; --card: #f8fafc; --border: #cbd5e1;
+    --text: #0f172a; --sub: #64748b; --accent: #0284c7; --accent2: #059669;
+    --warn: #d97706; --danger: #e11d48; --shadow: rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+  header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .brand { font-weight: 700; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, label.btn, select { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 11px; border-radius: 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; user-select: none; outline: none; transition: 0.15s; }
+  button:hover, label.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #041018; border-color: var(--accent); font-weight: 700; }
+  input[type="file"] { display: none; }
+  .metrics { background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; }
+  .mcard { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
+  .mtitle { color: var(--sub); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .mval { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
+  main { flex: 1; padding: 16px; max-width: 1400px; width: 100%; margin: 0 auto; display: grid; grid-template-columns: 310px 1fr; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; box-shadow: 0 4px 10px var(--shadow); display: flex; flex-direction: column; gap: 11px; }
+  .stitle { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sub); }
+  .fg { display: flex; flex-direction: column; gap: 4px; }
+  .fg label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--sub); }
+  .fg input[type="range"], .fg select { width: 100%; accent-color: var(--accent); }
+  .btn-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .vis-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px; height: 490px; }
+  .vbox { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; min-height: 220px; }
+  .vhead { display: flex; justify-content: space-between; align-items: center; font-size: 0.73rem; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: 0.05em; }
+  canvas { width: 100%; flex: 1; display: block; border-radius: 5px; touch-action: none; }
+  #ferroCanvas { cursor: grab; }
+  #ferroCanvas:active { cursor: grabbing; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 99; padding: 16px; }
+  .modal-bg.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 450px; width: 100%; padding: 20px; box-shadow: 0 20px 30px var(--shadow); }
+  .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; font-size: 0.78rem; }
+  .srow { display: flex; justify-content: space-between; background: var(--card); border: 1px solid var(--border); padding: 6px 10px; border-radius: 5px; }
+  kbd { background: var(--panel); border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; font-weight: 600; }
+  @media (max-width: 920px) {
+    main { grid-template-columns: 1fr; padding: 10px; }
+    .vis-grid { grid-template-columns: 1fr; height: auto; }
+    .vbox { height: 295px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>FerroFlux — Ferrofluid Rosensweig Instability & Magnetic Seal Studio</div>
+  <div class="actions">
+    <button id="runBtn" class="primary">⏸ Pause</button>
+    <button id="resetBtn">↺ Reset</button>
+    <button id="saveBtn">💾 Save JSON</button>
+    <label class="btn" for="openInput">📂 Open JSON</label>
+    <input type="file" id="openInput" accept=".json">
+    <button id="themeBtn">🌓 Theme</button>
+    <button id="helpBtn">❓ Help</button>
+  </div>
+</header>
+
+<div class="metrics">
+  <div class="mcard"><div class="mtitle">Rosensweig Number Ro</div><div class="mval" id="mRo" style="color:var(--accent);">1.48</div></div>
+  <div class="mcard"><div class="mtitle">Peak Spike Height</div><div class="mval" id="mSpike" style="color:var(--accent2);">6.4 mm</div></div>
+  <div class="mcard"><div class="mtitle">Seal Pressure ΔP</div><div class="mval" id="mPress" style="color:var(--warn);">42.8 kPa</div></div>
+  <div class="mcard"><div class="mtitle">Selected Pole</div><div class="mval" id="mSel">Neodymium Pole #1</div></div>
+</div>
+
+<main>
+  <section class="panel">
+    <div class="stitle">Fluid &amp; Field Parameters</div>
+    <div class="fg">
+      <label>Ferrofluidic Rig</label>
+      <select id="cfgPreset">
+        <option value="spikes">Rosensweig Spike Lattice</option>
+        <option value="seal">Rotary Ferrofluid Shaft Seal</option>
+        <option value="labyrinth">Maze Labyrinth &amp; Droplet Trap</option>
+        <option value="oscillator">AC Alternating Spike Pump</option>
+      </select>
+    </div>
+    <div class="fg"><label>Surface Tension γ: <span id="vTen">0.032</span> N/m</label><input id="inTen" type="range" min="0.012" max="0.080" step="0.002" value="0.032"></div>
+    <div class="fg"><label>AC Field Sweep: <span id="vAc">0.00</span> Hz</label><input id="inAc" type="range" min="0.00" max="4.00" step="0.10" value="0.00"></div>
+    <div class="stitle" style="margin-top:4px;">Selected Magnetic Pole</div>
+    <div class="fg"><label>Flux Density B0: <span id="vFlux">1.65</span> T</label><input id="inFlux" type="range" min="-2.80" max="2.80" step="0.05" value="1.65"></div>
+    <div class="fg"><label>Pole Tilt Angle: <span id="vTilt">0</span>°</label><input id="inTilt" type="range" min="-75" max="75" step="3" value="0"></div>
+    <div class="fg"><label>Pole Radius R: <span id="vRad">34</span> px</label><input id="inRad" type="range" min="16" max="68" step="1" value="34"></div>
+    <div class="stitle" style="margin-top:4px;">Magnetic Poles</div>
+    <div class="btn-row">
+      <button id="addBtn">+ Pole</button>
+      <button id="invBtn">⇄ Invert</button>
+      <button id="delBtn" style="color:var(--danger);">✕ Delete</button>
+    </div>
+    <p style="font-size:0.74rem; color:var(--sub); line-height:1.45;">
+      <strong>Drag</strong> any magnetic pole to sculpt normal-field spike instabilities, seal ridges, or labyrinthine ferrofluid channels in real time.
+    </p>
+  </section>
+
+  <section class="panel">
+    <div class="vis-grid">
+      <div class="vbox">
+        <div class="vhead"><span>Ferrofluid Free-Surface &amp; Spike Field</span><span id="stepTag">Ro &gt; 1.0: INSTABILITY</span></div>
+        <canvas id="ferroCanvas"></canvas>
+      </div>
+      <div class="vbox">
+        <div class="vhead"><span>Surface Elevation &amp; Magnetic Pressure</span><span id="waveTag">WAVELENGTH: 18.4 mm</span></div>
+        <canvas id="profCanvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="helpModal">
+  <div class="modal">
+    <h3>FerroFlux Ferrofluid Shortcuts</h3>
+    <p style="font-size:0.84rem; color:var(--sub); line-height:1.45;">Simulates normal-field Rosensweig peak instabilities, magnetic Kelvin-Helmholtz fluid pumping, and rotary ferrofluid pressure seals under competing magnetic and capillary forces.</p>
+    <div class="sgrid">
+      <div class="srow"><span>Pause / Resume</span> <kbd>Space</kbd></div>
+      <div class="srow"><span>Add Magnetic Pole</span> <kbd>N</kbd></div>
+      <div class="srow"><span>Invert Polarity</span> <kbd>I</kbd></div>
+      <div class="srow"><span>Tilt Pole -6°/+6°</span> <kbd>Q</kbd> / <kbd>E</kbd></div>
+      <div class="srow"><span>Prev / Next Pole</span> <kbd>[</kbd> / <kbd>]</kbd></div>
+      <div class="srow"><span>Delete Selected</span> <kbd>Del</kbd></div>
+      <div class="srow"><span>Reset Rig</span> <kbd>R</kbd></div>
+      <div class="srow"><span>Save JSON</span> <kbd>S</kbd></div>
+      <div class="srow"><span>Open JSON</span> <kbd>O</kbd></div>
+      <div class="srow"><span>Toggle Theme</span> <kbd>T</kbd></div>
+      <div class="srow"><span>Close Help</span> <kbd>Esc</kbd></div>
+    </div>
+    <button id="closeHelp" class="primary" style="width:100%; justify-content:center;">Got it</button>
+  </div>
+</div>
+
+<script>
+const GW = 130, GH = 84, W = 780, H = 450;
+let cfg = { preset: 'spikes', ten: 0.032, ac: 0.00 };
+let poles = [], selId = null, nextId = 1, running = true, phaseT = 0;
+let dragId = null, offX = 0, offY = 0;
+const hField = new Float32Array(GW * GH), bMagField = new Float32Array(GW * GH);
+
+function loadPreset(name) {
+  cfg.preset = name; nextId = 1; phaseT = 0;
+  const mk = (label, x, y, flux, tilt, rad) => ({ id: nextId++, label, x, y, flux, tilt, rad });
+  if (name === 'spikes') {
+    cfg.ten = 0.032; cfg.ac = 0.00;
+    poles = [mk('Neodymium Pole #1', 265, 225, 1.75, 0, 44), mk('Neodymium Pole #2', 515, 225, 1.75, 0, 44)];
+  } else if (name === 'seal') {
+    cfg.ten = 0.026; cfg.ac = 0.80;
+    poles = [mk('Seal Ring #1', 210, 225, 1.85, 0, 34), mk('Seal Ring #2', 390, 225, -1.85, 0, 34), mk('Seal Ring #3', 570, 225, 1.85, 0, 34)];
+  } else if (name === 'labyrinth') {
+    cfg.ten = 0.022; cfg.ac = 0.00;
+    poles = [mk('Lattice Pole NW', 235, 145, 1.60, 12, 36), mk('Lattice Pole NE', 545, 145, -1.60, -12, 36), mk('Lattice Pole SW', 235, 305, -1.60, -12, 36), mk('Lattice Pole SE', 545, 305, 1.60, 12, 36)];
+  } else {
+    cfg.ten = 0.028; cfg.ac = 2.40;
+    poles = [mk('Pump Pole A', 280, 225, 2.00, 18, 42), mk('Pump Pole B', 500, 225, -2.00, -18, 42)];
+  }
+  selId = poles[0]?.id ?? null; syncUI();
+}
+
+function computeField() {
+  const acMod = cfg.ac > 0.01 ? 0.55 + 0.45 * Math.cos(phaseT * cfg.ac * Math.PI * 2) : 1.0;
+  const kFreq = 0.24 + (0.045 - Math.min(0.045, cfg.ten)) * 5.2;
+  for (let gy = 0; gy < GH; gy++) {
+    const py = ((gy + 0.5) / GH) * H;
+    for (let gx = 0; gx < GW; gx++) {
+      const px = ((gx + 0.5) / GW) * W;
+      let bNorm = 0, bTan = 0;
+      for (const p of poles) {
+        const dx = px - p.x, dy = py - p.y, dist = Math.hypot(dx, dy) + p.rad * 0.42;
+        const tiltR = (p.tilt * Math.PI) / 180;
+        const env = (p.flux * acMod * p.rad * 18) / (dist * dist);
+        bNorm += env * Math.cos(tiltR);
+        bTan += env * Math.sin(tiltR) + (dx / dist) * env * 0.35;
+      }
+      const mag = Math.hypot(bNorm, bTan);
+      const crit = 14.0 + cfg.ten * 420.0;
+      const excess = Math.max(0, mag - crit) / crit;
+      const spikePattern = excess > 0 ? Math.pow(0.5 + 0.5 * Math.cos(gx * kFreq + Math.sin(gy * 0.21 + phaseT * 1.6) * 1.4) * Math.cos(gy * kFreq - phaseT * 0.8), 2.2) * Math.min(1.35, excess * 1.55) : 0;
+      const basePool = Math.min(1, mag / (crit * 1.15)) * 0.52;
+      const idx = gy * GW + gx;
+      bMagField[idx] = mag;
+      hField[idx] = Math.min(1, basePool + spikePattern);
+    }
+  }
+}
+
+function renderAll() {
+  computeField();
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark', cs = getComputedStyle(document.documentElement);
+  const accent = cs.getPropertyValue('--accent').trim(), accent2 = cs.getPropertyValue('--accent2').trim();
+  const warn = cs.getPropertyValue('--warn').trim(), textCol = cs.getPropertyValue('--text').trim(), border = cs.getPropertyValue('--border').trim();
+
+  const fCanvas = document.getElementById('ferroCanvas'), fCtx = fCanvas.getContext('2d');
+  if (fCanvas.width !== W || fCanvas.height !== H) { fCanvas.width = W; fCanvas.height = H; }
+  const img = fCtx.createImageData(W, H), data = img.data;
+  for (let y = 0; y < H; y++) {
+    const gy = Math.min(GH - 1, Math.floor((y / H) * GH));
+    for (let x = 0; x < W; x++) {
+      const gx = Math.min(GW - 1, Math.floor((x / W) * GW));
+      const hVal = hField[gy * GW + gx], idx = (y * W + x) * 4;
+      if (isDark) {
+        data[idx] = Math.round(11 + hVal * 32 + Math.pow(hVal, 4) * 210);
+        data[idx + 1] = Math.round(16 + hVal * 168 + Math.pow(hVal, 4) * 75);
+        data[idx + 2] = Math.round(30 + hVal * 210);
+      } else {
+        data[idx] = Math.round(241 - hVal * 224);
+        data[idx + 1] = Math.round(245 - hVal * 135);
+        data[idx + 2] = Math.round(249 - hVal * 55);
+      }
+      data[idx + 3] = 255;
+    }
+  }
+  fCtx.putImageData(img, 0, 0);
+
+  for (const p of poles) {
+    const act = p.id === selId;
+    fCtx.save(); fCtx.translate(p.x, p.y); fCtx.rotate((p.tilt * Math.PI) / 180);
+    fCtx.beginPath(); fCtx.arc(0, 0, p.rad, 0, Math.PI * 2);
+    fCtx.strokeStyle = act ? warn : accent; fCtx.lineWidth = act ? 2.8 : 1.7;
+    fCtx.setLineDash([5, 4]); fCtx.stroke(); fCtx.setLineDash([]);
+    fCtx.fillStyle = p.flux >= 0 ? 'rgba(56,189,248,0.16)' : 'rgba(244,63,94,0.16)';
+    fCtx.fillRect(-10, -10, 20, 20);
+    fCtx.fillStyle = textCol; fCtx.font = 'bold 12px monospace'; fCtx.textAlign = 'center'; fCtx.textBaseline = 'middle';
+    fCtx.fillText(p.flux >= 0 ? 'N' : 'S', 0, 0);
+    fCtx.restore();
+  }
+
+  const pCanvas = document.getElementById('profCanvas'), pCtx = pCanvas.getContext('2d');
+  const pw = pCanvas.parentElement.clientWidth, ph = pCanvas.parentElement.clientHeight - 24;
+  if (pCanvas.width !== pw || pCanvas.height !== ph) { pCanvas.width = pw; pCanvas.height = ph; }
+  pCtx.clearRect(0, 0, pw, ph); pCtx.strokeStyle = border; pCtx.lineWidth = 1;
+  for (let g = 1; g < 4; g++) { const gy = (ph / 4) * g; pCtx.beginPath(); pCtx.moveTo(0, gy); pCtx.lineTo(pw, gy); pCtx.stroke(); }
+
+  const midY = Math.floor(GH * 0.52);
+  pCtx.strokeStyle = accent; pCtx.lineWidth = 2.2; pCtx.beginPath();
+  for (let gx = 0; gx < GW; gx++) {
+    const hv = hField[midY * GW + gx], px = 8 + (gx / (GW - 1)) * (pw - 16), py = ph - 12 - hv * (ph - 26);
+    gx ? pCtx.lineTo(px, py) : pCtx.moveTo(px, py);
+  }
+  pCtx.stroke();
+
+  let maxB = 0.01, maxH = 0;
+  for (let i = 0; i < GW * GH; i++) { if (bMagField[i] > maxB) maxB = bMagField[i]; if (hField[i] > maxH) maxH = hField[i]; }
+  pCtx.strokeStyle = accent2; pCtx.lineWidth = 1.6; pCtx.beginPath();
+  for (let gx = 0; gx < GW; gx++) {
+    const bv = Math.min(1, bMagField[midY * GW + gx] / maxB), px = 8 + (gx / (GW - 1)) * (pw - 16), py = ph - 12 - bv * (ph - 26);
+    gx ? pCtx.lineTo(px, py) : pCtx.moveTo(px, py);
+  }
+  pCtx.stroke();
+
+  const ro = ((maxB * 0.085) / Math.max(0.01, cfg.ten)).toFixed(2);
+  const spikeMm = (1.5 + maxH * 7.8).toFixed(1);
+  const pressKpa = (maxB * 1.45).toFixed(1);
+  const lamMm = ((cfg.ten / 0.032) * 18.4).toFixed(1);
+
+  document.getElementById('mRo').innerText = ro;
+  document.getElementById('mSpike').innerText = `${spikeMm} mm`;
+  document.getElementById('mPress').innerText = `${pressKpa} kPa`;
+  document.getElementById('stepTag').innerText = parseFloat(ro) >= 1.0 ? `Ro = ${ro}: ROSENSWEIG SPIKES` : `Ro = ${ro}: SUBCRITICAL POOL`;
+  document.getElementById('waveTag').innerText = `WAVELENGTH: ${lamMm} mm`;
+}
+
+function tick() {
+  if (running) { phaseT += 0.016; renderAll(); }
+  requestAnimationFrame(tick);
+}
+
+const fCanvas = document.getElementById('ferroCanvas');
+const xyFromEvt = e => { const r = fCanvas.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H]; };
+
+fCanvas.addEventListener('pointerdown', e => {
+  const [mx, my] = xyFromEvt(e);
+  let hit = null, best = 58;
+  for (const p of poles) { const d = Math.hypot(mx - p.x, my - p.y); if (d < Math.max(p.rad + 14, 30) && d < best) { best = d; hit = p; } }
+  if (hit) { selId = hit.id; dragId = hit.id; offX = mx - hit.x; offY = my - hit.y; syncUI(); renderAll(); }
+});
+window.addEventListener('pointermove', e => {
+  if (!dragId) return;
+  const p = poles.find(x => x.id === dragId); if (!p) return;
+  const [mx, my] = xyFromEvt(e);
+  p.x = Math.max(30, Math.min(W - 30, mx - offX)); p.y = Math.max(30, Math.min(H - 30, my - offY));
+  renderAll();
+});
+window.addEventListener('pointerup', () => { dragId = null; });
+
+function syncUI() {
+  document.getElementById('cfgPreset').value = cfg.preset;
+  document.getElementById('inTen').value = cfg.ten; document.getElementById('vTen').innerText = cfg.ten.toFixed(3);
+  document.getElementById('inAc').value = cfg.ac; document.getElementById('vAc').innerText = cfg.ac.toFixed(2);
+  document.getElementById('runBtn').innerText = running ? '⏸ Pause' : '▶ Run';
+  const cur = poles.find(p => p.id === selId) || poles[0];
+  document.getElementById('mSel').innerText = cur ? cur.label : 'None';
+  if (cur) {
+    document.getElementById('inFlux').value = cur.flux; document.getElementById('vFlux').innerText = cur.flux.toFixed(2);
+    document.getElementById('inTilt').value = cur.tilt; document.getElementById('vTilt').innerText = cur.tilt;
+    document.getElementById('inRad').value = cur.rad; document.getElementById('vRad').innerText = cur.rad;
+  }
+}
+
+function addPole() {
+  const p = { id: nextId++, label: `Magnetic Pole #${nextId - 1}`, x: W * 0.34 + ((nextId * 53) % 260), y: H * 0.5 + (((nextId * 37) % 120) - 60), flux: 1.7, tilt: 0, rad: 36 };
+  poles.push(p); selId = p.id; syncUI(); renderAll();
+}
+
+document.getElementById('cfgPreset').addEventListener('change', e => { loadPreset(e.target.value); renderAll(); });
+document.getElementById('inTen').addEventListener('input', e => { cfg.ten = parseFloat(e.target.value); syncUI(); renderAll(); });
+document.getElementById('inAc').addEventListener('input', e => { cfg.ac = parseFloat(e.target.value); syncUI(); renderAll(); });
+document.getElementById('inFlux').addEventListener('input', e => { const c = poles.find(x => x.id === selId); if (c) { c.flux = parseFloat(e.target.value); syncUI(); renderAll(); } });
+document.getElementById('inTilt').addEventListener('input', e => { const c = poles.find(x => x.id === selId); if (c) { c.tilt = parseInt(e.target.value, 10); syncUI(); renderAll(); } });
+document.getElementById('inRad').addEventListener('input', e => { const c = poles.find(x => x.id === selId); if (c) { c.rad = parseInt(e.target.value, 10); syncUI(); renderAll(); } });
+document.getElementById('addBtn').addEventListener('click', addPole);
+document.getElementById('invBtn').addEventListener('click', () => { const c = poles.find(x => x.id === selId); if (c) { c.flux = -c.flux; syncUI(); renderAll(); } });
+document.getElementById('delBtn').addEventListener('click', () => { if (poles.length > 1) { poles = poles.filter(x => x.id !== selId); selId = poles[0].id; syncUI(); renderAll(); } });
+document.getElementById('runBtn').addEventListener('click', () => { running = !running; syncUI(); });
+document.getElementById('resetBtn').addEventListener('click', () => { loadPreset(cfg.preset); renderAll(); });
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify({ cfg, poles }, null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = `ferroflux-2026-12-06.json`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+document.getElementById('saveBtn').addEventListener('click', exportJSON);
+document.getElementById('openInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (d.cfg && Array.isArray(d.poles) && d.poles.length > 0) {
+        cfg = { ...cfg, ...d.cfg }; poles = d.poles; nextId = Math.max(...poles.map(x => x.id)) + 1; selId = poles[0].id; syncUI(); renderAll();
+      }
+    } catch { alert('Invalid FerroFlux JSON file.'); }
+  };
+  rd.readAsText(f);
+});
+
+const helpModal = document.getElementById('helpModal');
+document.getElementById('helpBtn').addEventListener('click', () => helpModal.classList.add('open'));
+document.getElementById('closeHelp').addEventListener('click', () => helpModal.classList.remove('open'));
+document.getElementById('themeBtn').addEventListener('click', () => { document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); renderAll(); });
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase(), cur = poles.find(x => x.id === selId);
+  if (e.code === 'Space') { e.preventDefault(); running = !running; syncUI(); }
+  else if (k === 'n') { e.preventDefault(); addPole(); }
+  else if (k === 'i' && cur) { e.preventDefault(); cur.flux = -cur.flux; syncUI(); renderAll(); }
+  else if (k === 'q' && cur) { e.preventDefault(); cur.tilt = Math.max(-75, cur.tilt - 6); syncUI(); renderAll(); }
+  else if (k === 'e' && cur) { e.preventDefault(); cur.tilt = Math.min(75, cur.tilt + 6); syncUI(); renderAll(); }
+  else if (e.key === '[' || e.key === ']') { e.preventDefault(); const idx = poles.findIndex(x => x.id === selId); selId = poles[(idx + (e.key === ']' ? 1 : poles.length - 1)) % poles.length].id; syncUI(); renderAll(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); document.getElementById('delBtn').click(); }
+  else if (k === 'r') { e.preventDefault(); loadPreset(cfg.preset); renderAll(); }
+  else if (k === 's') { e.preventDefault(); exportJSON(); }
+  else if (k === 'o') { e.preventDefault(); document.getElementById('openInput').click(); }
+  else if (k === 't') { e.preventDefault(); document.getElementById('themeBtn').click(); }
+  else if (e.key === '?') { e.preventDefault(); helpModal.classList.add('open'); }
+  else if (e.key === 'Escape') helpModal.classList.remove('open');
+});
+
+window.addEventListener('resize', renderAll);
+loadPreset('spikes'); renderAll(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>

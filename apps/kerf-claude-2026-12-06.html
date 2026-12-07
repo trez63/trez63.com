@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Build 2026-12-06 — Kerf</title>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--line:#2a2f3a;--text:#e8eaf0;--muted:#8b93a7;--accent:#f2b24a;--paper:#1d212b;--paperline:#3a4152;--ok:#5fd38d;--bad:#ff6b6b;--shadow:0 8px 30px rgba(0,0,0,.45)}
+[data-theme=light]{--bg:#f3f1ea;--panel:#ffffff;--line:#dcd8cc;--text:#1d2026;--muted:#6b7280;--accent:#b7791f;--paper:#fbf8f0;--paperline:#c9c2ad;--ok:#1f9d55;--bad:#c53030;--shadow:0 8px 30px rgba(0,0,0,.12)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+h1{font-size:22px;margin:0 6px 0 0;letter-spacing:.5px}
+h1 span{color:var(--accent)}
+.tag{color:var(--muted);font-size:13px;margin-right:auto}
+button,select,input{font:inherit;color:var(--text);font-size:16px}
+button{min-height:44px;min-width:44px;padding:0 14px;border:1px solid var(--line);background:var(--panel);border-radius:10px;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(1px)}
+button.primary{background:var(--accent);color:#1a1200;border-color:transparent;font-weight:600}
+main{display:grid;grid-template-columns:420px 1fr;gap:14px;padding:14px}
+aside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+input[type=number],input[type=text],select{min-height:44px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%;min-width:0}
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;background:transparent}
+.seg button[aria-pressed=true]{background:var(--accent);color:#1a1200;font-weight:600}
+table{width:100%;border-collapse:collapse}
+#parts .row{display:grid;grid-template-columns:8px 1fr 62px 62px 48px 44px 44px;gap:4px;align-items:center;padding:4px 0}
+#parts .hd{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+#parts .row.sel input{border-color:var(--accent)}
+.sw{width:8px;height:30px;border-radius:3px}
+.rot{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:8px;cursor:pointer;user-select:none}
+.rot input{width:20px;height:20px;margin:0}
+.x{padding:0}
+#stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:var(--bg);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font-size:22px;font-weight:600}
+.stat small{color:var(--muted)}
+#sheets{display:flex;flex-direction:column;gap:14px;min-width:0}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px}
+.sheet h3{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between;color:var(--muted);font-weight:500}
+svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.part{cursor:pointer}
+.part rect{stroke:rgba(0,0,0,.45);stroke-width:.4}
+.part text{pointer-events:none;fill:#111;font-family:system-ui,sans-serif}
+.dim .part:not(.on){opacity:.35}
+.part.on rect{stroke:var(--text);stroke-width:1.2}
+.off rect{fill:none;stroke:var(--muted);stroke-dasharray:1.5 1.5;stroke-width:.35}
+.off text{fill:var(--muted);font-family:system-ui,sans-serif}
+#unplaced{color:var(--bad);font-size:13px}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
+#overlay.show{display:flex}
+#overlay .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:560px;max-height:90vh;overflow:auto;box-shadow:var(--shadow)}
+kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13px}
+#overlay table td{padding:4px 8px 4px 0;vertical-align:top}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--bad);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:30;max-width:90vw}
+#prog{font-size:12px;color:var(--muted);min-height:16px}
+@media (max-width:900px){main{grid-template-columns:1fr}#sheets{order:-1}h1{font-size:20px}.tag{display:none}header{gap:6px;padding:8px 10px}button{padding:0 11px}}
+@media print{header,aside,#overlay{display:none!important}main{display:block;padding:0}.sheet{break-after:page;border:0}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Kerf</span></h1><div class="tag">cut layout for sheet goods — nothing leaves the page</div>
+  <button class="primary" id="bPack" title="Pack (P)">Pack</button>
+  <button id="bSave" title="Save (Ctrl+S)">Save</button>
+  <button id="bOpen" title="Open (Ctrl+O)">Open</button>
+  <button id="bSvg" title="Export SVG (E)">SVG</button>
+  <button id="bPrint" onclick="window.print()">Print</button>
+  <button id="bTheme" title="Theme (D)">Theme</button>
+  <button id="bHelp" title="Help (Ctrl+/)">?</button>
+</header>
+<main>
+<aside>
+  <div class="card">
+    <h2>Sheet</h2>
+    <div class="grid">
+      <label class="f">Preset<select id="preset"><option value="">— choose —</option><option value="0">Bookshelf · 3/4" plywood</option><option value="1">Laser box · 3 mm acrylic</option><option value="2">Kitchen base cabinets</option></select></label>
+      <label class="f">Units<div class="seg"><button id="uIn" aria-pressed="true">in</button><button id="uMm" aria-pressed="false">mm</button></div></label>
+      <label class="f">Width<input type="number" id="sw" inputmode="decimal" step="any" min="0"></label>
+      <label class="f">Length (grain)<input type="number" id="sh" inputmode="decimal" step="any" min="0"></label>
+      <label class="f">Kerf (blade)<input type="number" id="kerf" inputmode="decimal" step="any" min="0"></label>
+      <label class="f">Edge trim<input type="number" id="trim" inputmode="decimal" step="any" min="0"></label>
+      <label class="f" style="grid-column:1/-1">Cuts<div class="seg"><button id="mSaw" aria-pressed="true">Table saw (guillotine)</button><button id="mCnc" aria-pressed="false">CNC / laser (free)</button></div></label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Parts <span id="pcount"></span></h2>
+    <div id="parts"></div>
+    <button id="bAdd" style="width:100%;margin-top:8px">+ Add part (A)</button>
+  </div>
+  <div class="card">
+    <h2>Result</h2>
+    <div id="stats"></div>
+    <div id="prog"></div>
+    <div id="unplaced"></div>
+  </div>
+</aside>
+<section id="sheets"></section>
+</main>
+<div id="overlay"><div class="box">
+  <h2 style="margin-top:0">Kerf</h2>
+  <p>Type the parts you need, the sheet you buy, and the blade width. Kerf tries ~100 packings (sorted orders × placement heuristics) and keeps the one that uses the fewest sheets and leaves the biggest offcut. <b>Table saw</b> mode only produces layouts you can make with straight edge-to-edge cuts; <b>CNC / laser</b> mode nests freely. Parts marked <b>↻</b> may be rotated across the grain. Dashed boxes are usable offcuts. Tap a part to find it in the list.</p>
+  <table>
+    <tr><td><kbd>P</kbd></td><td>Pack again</td></tr>
+    <tr><td><kbd>A</kbd></td><td>Add a part</td></tr>
+    <tr><td><kbd>G</kbd></td><td>Toggle saw / CNC mode</td></tr>
+    <tr><td><kbd>U</kbd></td><td>Toggle inches / millimetres</td></tr>
+    <tr><td><kbd>E</kbd></td><td>Export layout as SVG</td></tr>
+    <tr><td><kbd>D</kbd></td><td>Dark / light theme</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save project as JSON</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Open a saved JSON</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>This help</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Close help / clear selection</td></tr>
+  </table>
+  <p style="color:var(--muted);font-size:13px">Save and SVG export download files; they work when this file is opened directly in a browser (some embedded viewers block downloads). Everything runs locally.</p>
+  <button id="bClose" class="primary">Close</button>
+</div></div>
+<div id="toast"></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+'use strict';
+// ---------- state ----------
+const S={unit:'in',sheet:{w:48,h:96},kerf:0.125,trim:0.5,mode:'saw',parts:[],result:null,sel:null};
+const PRESETS=[
+ {name:'Bookshelf',unit:'in',sheet:{w:48,h:96},kerf:0.125,trim:0.5,mode:'saw',parts:[
+   ['Side',11.25,72,2,0],['Top / bottom',11.25,34.5,2,1],['Shelf',11.25,34.5,4,1],['Back',36,72,1,0],['Toe kick',3.5,34.5,1,1],['Stile',1.5,72,2,0],['Rail',1.5,33,5,1]]},
+ {name:'Laser box',unit:'mm',sheet:{w:300,h:600},kerf:0.2,trim:2,mode:'cnc',parts:[
+   ['Lid',200,140,1,1],['Base',200,140,1,1],['Long wall',200,60,2,1],['Short wall',140,60,2,1],['Divider',134,54,3,1],['Finger tab',40,20,8,1],['Hinge plate',60,30,4,1]]},
+ {name:'Base cabinets',unit:'in',sheet:{w:48,h:96},kerf:0.125,trim:0.25,mode:'saw',parts:[
+   ['Cabinet side',23.25,34.5,6,0],['Bottom',23.25,34,3,1],['Stretcher',4,34,6,1],['Shelf',22.5,33.75,3,1],['Door',17,30,6,0],['Drawer front',17,8,3,1],['Drawer side',22,6,6,1],['Drawer back',14.5,6,3,1]]}];
+const $=id=>document.getElementById(id);
+const fmt=v=>S.unit==='mm'?String(Math.round(v*10)/10):String(Math.round(v*1000)/1000);
+const hue=i=>(i*137.508)%360;
+const col=(i,a=.85)=>`hsl(${hue(i)} 62% 58% / ${a})`;
+let uid=1;
+const mkPart=(name,w,h,qty,rot)=>({id:uid++,name,w,h,qty,rot:!!rot});
+function loadPreset(p){Object.assign(S,{unit:p.unit,sheet:{...p.sheet},kerf:p.kerf,trim:p.trim,mode:p.mode,parts:p.parts.map(a=>mkPart(...a)),sel:null});syncForm();renderParts();pack()}
+
+// ---------- packing core (pure) ----------
+// Parts are inflated by the kerf on two sides and the sheet by one kerf, so every gap between parts is exactly one blade width.
+function mulberry(seed){let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+const contains=(b,a)=>a.x>=b.x-1e-9&&a.y>=b.y-1e-9&&a.x+a.w<=b.x+b.w+1e-9&&a.y+a.h<=b.y+b.h+1e-9;
+function placeIn(s,it,pw,ph,v,mode){
+  let best=null;
+  const orients=it.rot&&Math.abs(pw-ph)>1e-9?[[pw,ph,1],[ph,pw,1]]:[[pw,ph,0]];
+  for(const f of s.free)for(const [w,h] of orients){
+    if(w>f.w+1e-9||h>f.h+1e-9)continue;
+    const dw=f.w-w,dh=f.h-h;let sc;
+    if(v.fit==='bssf')sc=[Math.min(dw,dh),Math.max(dw,dh)];
+    else if(v.fit==='blsf')sc=[Math.max(dw,dh),Math.min(dw,dh)];
+    else if(v.fit==='baf')sc=[f.w*f.h-w*h,Math.min(dw,dh)];
+    else sc=[f.y+h,f.x];
+    if(!best||sc[0]<best.sc[0]-1e-9||(Math.abs(sc[0]-best.sc[0])<1e-9&&sc[1]<best.sc[1]))best={f,w,h,sc};
+  }
+  if(!best)return false;
+  const r={x:best.f.x,y:best.f.y,w:best.w,h:best.h,rot:Math.abs(best.w-pw)>1e-9,it};
+  s.placed.push(r);
+  if(mode==='saw'){ // guillotine: one straight cut splits the free rect in two
+    const f=best.f;s.free.splice(s.free.indexOf(f),1);const dw=f.w-r.w,dh=f.h-r.h;
+    const horiz=v.split==='sas'?dw<dh:dw>=dh;
+    if(dw>1e-9)s.free.push({x:f.x+r.w,y:f.y,w:dw,h:horiz?r.h:f.h});
+    if(dh>1e-9)s.free.push({x:f.x,y:f.y+r.h,w:horiz?f.w:r.w,h:dh});
+  }else{ // maximal rectangles: carve every overlapping free rect, drop the ones now contained in another
+    const out=[];
+    for(const f of s.free){
+      if(r.x>=f.x+f.w-1e-9||r.x+r.w<=f.x+1e-9||r.y>=f.y+f.h-1e-9||r.y+r.h<=f.y+1e-9){out.push(f);continue}
+      if(r.x>f.x+1e-9)out.push({x:f.x,y:f.y,w:r.x-f.x,h:f.h});
+      if(r.x+r.w<f.x+f.w-1e-9)out.push({x:r.x+r.w,y:f.y,w:f.x+f.w-r.x-r.w,h:f.h});
+      if(r.y>f.y+1e-9)out.push({x:f.x,y:f.y,w:f.w,h:r.y-f.y});
+      if(r.y+r.h<f.y+f.h-1e-9)out.push({x:f.x,y:r.y+r.h,w:f.w,h:f.y+f.h-r.y-r.h});
+    }
+    s.free=out.filter((a,i)=>!out.some((b,j)=>j!==i&&contains(b,a)&&!(j>i&&contains(a,b))));
+  }
+  return true;
+}
+function packOnce(items,cfg,v){
+  const k=cfg.kerf,W=cfg.sheet.w-2*cfg.trim+k,H=cfg.sheet.h-2*cfg.trim+k,sheets=[],unplaced=[];
+  for(const it of items){
+    const pw=it.w+k,ph=it.h+k;
+    if(!(pw<=W+1e-9&&ph<=H+1e-9)&&!(it.rot&&ph<=W+1e-9&&pw<=H+1e-9)){unplaced.push(it);continue}
+    if(!sheets.some(s=>placeIn(s,it,pw,ph,v,cfg.mode))){const s={placed:[],free:[{x:0,y:0,w:W,h:H}]};sheets.push(s);placeIn(s,it,pw,ph,v,cfg.mode)}
+  }
+  const last=sheets[sheets.length-1],lastUsed=last?last.placed.reduce((a,r)=>a+r.w*r.h,0)/(W*H):0;
+  return {sheets,unplaced,W,H,score:sheets.length+lastUsed};
+}
+const KEYS=[it=>it.w*it.h,it=>Math.max(it.w,it.h),it=>it.w+it.h,it=>it.h,it=>it.w,it=>Math.min(it.w,it.h)];
+function variant(i,mode,rng){
+  const fits=mode==='saw'?['baf','bssf','blsf','bl']:['bssf','blsf','baf','bl'];
+  const key=KEYS[i%6],noise=i>=12?0.35:0;
+  return {fit:fits[(i>>1)%4],split:i%2?'sas':'las',key:it=>key(it)*(1+noise*(rng()-0.5))};
+}
+function expand(parts){const o=[];parts.forEach((p,i)=>{for(let q=0;q<p.qty;q++)o.push({i,id:p.id,name:p.name,w:p.w,h:p.h,rot:p.rot})});return o}
+
+// ---------- optimisation loop (animated) ----------
+const ATTEMPTS=96;let run=0;
+function pack(){
+  const my=++run,cfg={sheet:{...S.sheet},kerf:S.kerf,trim:S.trim,mode:S.mode},base=expand(S.parts.filter(p=>p.w>0&&p.h>0&&p.qty>0));
+  const rng=mulberry(42);let best=null,i=0;
+  const step=()=>{
+    if(my!==run)return;
+    for(let n=0;n<6&&i<ATTEMPTS;n++,i++){
+      const v=variant(i,cfg.mode,rng),items=base.map(it=>({...it,k:v.key(it)})).sort((a,b)=>b.k-a.k);
+      const r=packOnce(items,cfg,v);
+      if(!best||r.score<best.score-1e-9){best=r;S.result=r;renderSheets();renderStats()}
+    }
+    $('prog').textContent=i<ATTEMPTS?`trying layout ${i} / ${ATTEMPTS}…`:`best of ${ATTEMPTS} layouts`;
+    if(i<ATTEMPTS)requestAnimationFrame(step);
+  };
+  step();
+}
+
+// ---------- rendering ----------
+function sheetSvg(s,idx,forExport){
+  const {w:W,h:H}=S.sheet,t=S.trim,k=S.kerf,land=H>W;
+  const P=(x,y,w,h)=>land?[y,W-x-w,h,w]:[x,y,w,h];
+  const vw=land?H:W,vh=land?W:H,m=Math.max(vw,vh)*0.015;
+  // label fits inside the part; tall narrow parts get their label turned along the long axis
+  const label=(x,y,w,h,lines,cap)=>{
+    const vert=h>w*1.3,L=vert?h:w,T=vert?w:h,len=Math.max(...lines.map(l=>l.length));
+    const fs=Math.min(T/(lines.length*1.5+1),L/(len*0.62),cap);
+    if(fs<Math.max(vw,vh)/140)return '';
+    const cx=x+w/2,cy=y+h/2,off=(lines.length-1)/2;
+    return `<g${vert?` transform="rotate(-90 ${cx} ${cy})"`:''}>${lines.map((l,i)=>`<text x="${cx}" y="${cy+(i-off)*fs*1.15}" font-size="${i?fs*0.85:fs}" text-anchor="middle" dominant-baseline="middle"${i?'':' font-weight="600"'}>${esc(l)}</text>`).join('')}</g>`;
+  };
+  let g=`<rect x="0" y="0" width="${vw}" height="${vh}" fill="${forExport?'#fff':'var(--paper)'}" stroke="${forExport?'#999':'var(--paperline)'}" stroke-width="${m/4}"/>`;
+  if(t>0){const [x,y,w,h]=P(t,t,W-2*t,H-2*t);g+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${forExport?'#bbb':'var(--paperline)'}" stroke-dasharray="${m} ${m}" stroke-width="${m/5}"/>`}
+  for(const r of s.placed){
+    const [x,y,w,h]=P(t+r.x,t+r.y,r.w-k,r.h-k),on=S.sel===r.it.id?' on':'';
+    g+=`<g class="part${on}" data-id="${r.it.id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col(r.it.i)}"/>${label(x,y,w,h,[r.it.name+(r.rot?' ↻':''),`${fmt(r.it.w)} × ${fmt(r.it.h)}`],Math.max(vw,vh)/36)}</g>`;
+  }
+  for(const f of offcuts(s)){
+    const [x,y,w,h]=P(t+f.x,t+f.y,f.w-k,f.h-k);
+    g+=`<g class="off"><rect x="${x+m/4}" y="${y+m/4}" width="${w-m/2}" height="${h-m/2}"/>${label(x,y,w,h,[`${fmt(f.w-k)} × ${fmt(f.h-k)}`],Math.max(vw,vh)/45)}</g>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-m} ${-m} ${vw+2*m} ${vh+2*m}" ${forExport?`width="${vw}${S.unit}" height="${vh}${S.unit}"`:''}>${g}</svg>`;
+}
+function offcuts(s){ // non-overlapping usable leftovers, largest first; ignore slivers
+  const k=S.kerf,min=Math.min(S.sheet.w,S.sheet.h)*0.1,out=[];
+  for(const f of [...s.free].sort((a,b)=>b.w*b.h-a.w*a.h)){
+    if(f.w-k<min||f.h-k<min)continue;
+    if(out.some(o=>f.x<o.x+o.w-1e-9&&o.x<f.x+f.w-1e-9&&f.y<o.y+o.h-1e-9&&o.y<f.y+f.h-1e-9))continue;
+    out.push(f);
+  }
+  return out;
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function renderSheets(){
+  const r=S.result,box=$('sheets');if(!r){box.innerHTML='';return}
+  const area=S.sheet.w*S.sheet.h;
+  box.className=S.sel?'dim':'';
+  box.innerHTML=r.sheets.map((s,i)=>{const used=s.placed.reduce((a,p)=>a+p.it.w*p.it.h,0);
+    return `<div class="sheet"><h3><span>Sheet ${i+1} of ${r.sheets.length} · ${fmt(S.sheet.w)} × ${fmt(S.sheet.h)} ${S.unit}</span><span>${s.placed.length} parts · ${(100*used/area).toFixed(1)}% used</span></h3>${sheetSvg(s,i)}</div>`}).join('');
+}
+function renderStats(){
+  const r=S.result;if(!r)return;
+  const area=S.sheet.w*S.sheet.h,n=r.sheets.length,placed=r.sheets.reduce((a,s)=>a+s.placed.length,0);
+  const used=r.sheets.reduce((a,s)=>a+s.placed.reduce((b,p)=>b+p.it.w*p.it.h,0),0),util=n?100*used/(n*area):0;
+  const stat=(b,l)=>`<div class="stat"><b>${b}</b><small>${l}</small></div>`;
+  $('stats').innerHTML=stat(n,n===1?'sheet':'sheets')+stat(util.toFixed(1)+'%','material used')+stat(placed,'parts placed')+stat(fmt(n*area-used),`${S.unit}² waste`);
+  $('unplaced').textContent=r.unplaced.length?'Too big for the sheet: '+[...new Set(r.unplaced.map(u=>u.name))].join(', '):'';
+}
+function renderParts(){
+  const box=$('parts');
+  box.innerHTML=`<div class="row hd"><span></span><span>Name</span><span>W</span><span>L</span><span>Qty</span><span>↻</span><span></span></div>`+S.parts.map((p,i)=>`<div class="row${S.sel===p.id?' sel':''}" data-id="${p.id}">
+    <div class="sw" style="background:${col(i,1)}"></div>
+    <input type="text" data-f="name" value="${esc(p.name)}" aria-label="name">
+    <input type="number" data-f="w" inputmode="decimal" step="any" min="0" value="${fmt(p.w)}" aria-label="width">
+    <input type="number" data-f="h" inputmode="decimal" step="any" min="0" value="${fmt(p.h)}" aria-label="length">
+    <input type="number" data-f="qty" inputmode="numeric" step="1" min="0" value="${p.qty}" aria-label="quantity">
+    <label class="rot" title="may rotate across the grain"><input type="checkbox" data-f="rot" ${p.rot?'checked':''}></label>
+    <button class="x" data-del="${p.id}" aria-label="remove">×</button></div>`).join('');
+  $('pcount').textContent=`(${S.parts.reduce((a,p)=>a+p.qty,0)})`;
+}
+function syncForm(){
+  $('sw').value=fmt(S.sheet.w);$('sh').value=fmt(S.sheet.h);$('kerf').value=fmt(S.kerf);$('trim').value=fmt(S.trim);
+  $('uIn').setAttribute('aria-pressed',S.unit==='in');$('uMm').setAttribute('aria-pressed',S.unit==='mm');
+  $('mSaw').setAttribute('aria-pressed',S.mode==='saw');$('mCnc').setAttribute('aria-pressed',S.mode==='cnc');
+}
+let timer;const repack=()=>{clearTimeout(timer);$('prog').textContent='…';timer=setTimeout(pack,250)};
+function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',4000)}
+
+// ---------- events ----------
+$('parts').addEventListener('input',e=>{
+  const row=e.target.closest('.row'),p=S.parts.find(p=>p.id==row.dataset.id),f=e.target.dataset.f;if(!p||!f)return;
+  if(f==='name')p.name=e.target.value;else if(f==='rot')p.rot=e.target.checked;else p[f]=Math.max(0,+e.target.value||0);
+  $('pcount').textContent=`(${S.parts.reduce((a,p)=>a+p.qty,0)})`;repack();
+});
+$('parts').addEventListener('click',e=>{
+  const del=e.target.closest('[data-del]');
+  if(del){S.parts=S.parts.filter(p=>p.id!=del.dataset.del);renderParts();repack();return}
+  const row=e.target.closest('.row[data-id]');if(row&&!e.target.matches('input')){select(+row.dataset.id)}
+});
+function select(id){S.sel=S.sel===id?null:id;renderParts();renderSheets();if(S.sel){const el=document.querySelector(`.part.on`);el&&el.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+$('sheets').addEventListener('click',e=>{const g=e.target.closest('.part');if(g){select(+g.dataset.id);const row=document.querySelector(`#parts .row.sel`);row&&row.scrollIntoView({block:'nearest',behavior:'smooth'})}});
+$('bAdd').onclick=()=>{S.parts.push(mkPart('Part '+(S.parts.length+1),S.unit==='mm'?200:12,S.unit==='mm'?100:24,1,true));renderParts();repack();const r=$('parts').lastElementChild.querySelector('input');r&&r.focus()};
+$('bPack').onclick=pack;
+['sw','sh','kerf','trim'].forEach(id=>$(id).addEventListener('input',()=>{const v=Math.max(0,+$(id).value||0);if(id==='sw')S.sheet.w=v;else if(id==='sh')S.sheet.h=v;else S[id]=v;repack()}));
+function setUnit(u){if(u===S.unit)return;const f=u==='mm'?25.4:1/25.4;S.unit=u;S.sheet.w*=f;S.sheet.h*=f;S.kerf*=f;S.trim*=f;S.parts.forEach(p=>{p.w*=f;p.h*=f});syncForm();renderParts();pack()}
+$('uIn').onclick=()=>setUnit('in');$('uMm').onclick=()=>setUnit('mm');
+function setMode(m){S.mode=m;syncForm();pack()}
+$('mSaw').onclick=()=>setMode('saw');$('mCnc').onclick=()=>setMode('cnc');
+$('preset').onchange=e=>{if(e.target.value!=='')loadPreset(PRESETS[+e.target.value]);e.target.value=''};
+$('bHelp').onclick=()=>$('overlay').classList.add('show');
+$('bClose').onclick=()=>$('overlay').classList.remove('show');
+$('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')$('overlay').classList.remove('show')});
+function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('kerf-theme',t)}catch(e){}}
+$('bTheme').onclick=()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light');
+try{setTheme(localStorage.getItem('kerf-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'))}catch(e){setTheme('dark')}
+
+// ---------- save / open / export ----------
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+function snapshot(){const r=S.result;return {app:'Kerf',version:1,saved:new Date().toISOString(),unit:S.unit,sheet:S.sheet,kerf:S.kerf,trim:S.trim,mode:S.mode,
+  parts:S.parts.map(p=>({name:p.name,w:p.w,h:p.h,qty:p.qty,rot:p.rot})),
+  result:r?{W:r.W,H:r.H,score:r.score,unplaced:r.unplaced.map(u=>u.name),sheets:r.sheets.map(s=>({free:s.free,placed:s.placed.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,rot:p.rot,part:S.parts.findIndex(q=>q.id===p.it.id)}))}))}:null}}
+function restore(d){
+  if(!d||d.app!=='Kerf'||typeof d.version!=='number')throw new Error('Not a Kerf file (missing app/version).');
+  if(d.version>1)throw new Error(`Saved by a newer Kerf (version ${d.version}).`);
+  if(!Array.isArray(d.parts)||!d.sheet)throw new Error('Kerf file is missing parts or sheet.');
+  run++;S.unit=d.unit==='mm'?'mm':'in';S.sheet={w:+d.sheet.w||0,h:+d.sheet.h||0};S.kerf=+d.kerf||0;S.trim=+d.trim||0;S.mode=d.mode==='cnc'?'cnc':'saw';S.sel=null;
+  S.parts=d.parts.map(p=>mkPart(String(p.name||''),+p.w||0,+p.h||0,Math.max(0,Math.round(+p.qty||0)),!!p.rot));
+  syncForm();renderParts();
+  if(d.result&&Array.isArray(d.result.sheets)){ // rebuild the exact saved layout instead of re-optimising
+    const items=expand(S.parts);
+    S.result={W:d.result.W,H:d.result.H,score:d.result.score,unplaced:(d.result.unplaced||[]).map(n=>({name:n})),
+      sheets:d.result.sheets.map(s=>({free:s.free||[],placed:s.placed.map(p=>{const part=S.parts[p.part];return {x:p.x,y:p.y,w:p.w,h:p.h,rot:p.rot,it:{i:p.part,id:part.id,name:part.name,w:part.w,h:part.h,rot:part.rot}}})}))};
+    renderSheets();renderStats();$('prog').textContent='layout restored from file';
+  }else pack();
+}
+$('bSave').onclick=()=>download(`kerf-${today()}.json`,JSON.stringify(snapshot(),null,1),'application/json');
+$('bOpen').onclick=()=>{$('file').value='';$('file').click()};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{restore(JSON.parse(rd.result))}catch(err){toast('Could not open: '+err.message)}};rd.readAsText(f)};
+$('bSvg').onclick=()=>{if(!S.result)return;const {w:W,h:H}=S.sheet,land=H>W,vw=land?H:W,vh=land?W:H,gap=vh*0.05;
+  const inner=S.result.sheets.map((s,i)=>`<g transform="translate(0 ${i*(vh+gap)})">${sheetSvg(s,i,true).replace(/<svg[^>]*>|<\/svg>/g,'').replace(/class="part[^"]*"/g,'').replace(/<g class="off">/g,'<g fill="none" stroke="#888" stroke-dasharray="1.5 1.5" stroke-width=".35">')}</g>`).join('');
+  download(`kerf-${today()}.svg`,`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${S.result.sheets.length*(vh+gap)-gap}" font-family="sans-serif"><style>text{fill:#111}g[stroke] text{fill:#888;stroke:none}</style>${inner}</svg>`,'image/svg+xml')};
+
+// ---------- keyboard ----------
+document.addEventListener('keydown',e=>{
+  const mod=e.ctrlKey||e.metaKey,typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable;
+  if(mod&&e.key==='/'){e.preventDefault();$('overlay').classList.toggle('show');return}
+  if(e.key==='Escape'){if($('overlay').classList.contains('show'))$('overlay').classList.remove('show');else if(S.sel)select(S.sel);return}
+  if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();$('bSave').click();return}
+  if(mod&&e.key.toLowerCase()==='o'){e.preventDefault();$('bOpen').click();return}
+  if(typing||mod||e.altKey)return;
+  const k=e.key.toLowerCase();
+  if(k==='p')pack();else if(k==='a')$('bAdd').click();else if(k==='g')setMode(S.mode==='saw'?'cnc':'saw');else if(k==='u')setUnit(S.unit==='in'?'mm':'in');else if(k==='e')$('bSvg').click();else if(k==='d')$('bTheme').click();
+});
+loadPreset(PRESETS[0]);
+</script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Daily Build 2026-12-06 — Formant Forge</title>
+<style>
+:root{--bg:#0f1115;--fg:#e8e8f0;--acc:#6ee7ff;--panel:#1a1d24;--border:#2a2e38;--muted:#889;--good:#4ade80}
+[data-theme=light]{--bg:#f6f7fb;--fg:#1a1d24;--acc:#0891b2;--panel:#fff;--border:#d1d5db;--muted:#64748b;--good:#16a34a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0}
+h1{font-size:1.1rem;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button,label{background:var(--panel);color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button.primary{background:var(--acc);color:#000;border-color:var(--acc);font-weight:600}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+main{flex:1;display:flex;flex-direction:column;min-height:0;padding:8px;gap:8px}
+#chart{flex:1;background:var(--panel);border:1px solid var(--border);border-radius:12px;touch-action:none;cursor:crosshair;width:100%;min-height:200px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;background:var(--panel);padding:10px;border-radius:12px;border:1px solid var(--border)}
+.controls label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted);border:none;background:none;padding:0}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+.overlay.show{display:flex}
+.help{background:var(--panel);color:var(--fg);max-width:480px;width:100%;border-radius:16px;padding:20px;border:1px solid var(--border);max-height:90vh;overflow:auto}
+.help h2{margin-bottom:8px}
+.help kbd{background:#0003;padding:1px 6px;border-radius:4px;font-size:12px}
+@media(max-width:600px){header h1{font-size:.95rem}.controls{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Formant Forge</h1>
+  <div class="row">
+    <button id="themeBtn" title="Theme (T)">☀/☾</button>
+    <button id="helpBtn" title="Help (?)">?</button>
+    <button id="saveBtn" title="Save (S)">Save</button>
+    <button id="openBtn" title="Open (O)">Open</button>
+  </div>
+</header>
+<main>
+  <canvas id="chart"></canvas>
+  <div class="controls">
+    <label>Pitch <span id="pitchVal">120</span> Hz<input id="pitch" type="range" min="80" max="300" value="120"></label>
+    <label>F3 <span id="f3Val">2500</span> Hz<input id="f3" type="range" min="1500" max="4000" value="2500"></label>
+    <label>Speed <span id="speedVal">1.0</span>x<input id="speed" type="range" min="0.3" max="3" step="0.1" value="1"></label>
+    <label>Duration <span id="durVal">2.0</span>s<input id="dur" type="range" min="0.5" max="8" step="0.1" value="2"></label>
+    <div class="row">
+      <button id="playBtn" class="primary">Play Path</button>
+      <button id="clearBtn">Clear</button>
+      <button id="demoBtn">Demo</button>
+      <button id="holdBtn">Hold Point</button>
+    </div>
+  </div>
+</main>
+<div class="overlay" id="helpOverlay">
+  <div class="help">
+    <h2>Formant Forge</h2>
+    <p>Draw a path through the classic vowel space (F1 vs F2). Each point sets the first two formant frequencies of a synthesised voice. Play the path to hear continuous vowel transitions.</p>
+    <p><strong>Controls</strong></p>
+    <ul>
+      <li>Draw / drag on chart — record path</li>
+      <li>Click — set current point</li>
+      <li><kbd>Space</kbd> — play / stop path</li>
+      <li><kbd>H</kbd> or <kbd>?</kbd> — this help</li>
+      <li><kbd>C</kbd> — clear path</li>
+      <li><kbd>D</kbd> — load demo path</li>
+      <li><kbd>T</kbd> — toggle theme</li>
+      <li><kbd>S</kbd> — save JSON</li>
+      <li><kbd>O</kbd> — open JSON</li>
+      <li>Arrow keys — nudge current point</li>
+    </ul>
+    <p>Standard vowels are marked. Lower F1 = higher vowel, lower F2 = backer vowel.</p>
+    <button id="closeHelp" class="primary" style="margin-top:12px;width:100%">Close</button>
+  </div>
+</div>
+<input type="file" id="fileIn" accept=".json" hidden>
+<script>
+const canvas=document.getElementById('chart'),ctx=canvas.getContext('2d');
+const $ = id=>document.getElementById(id);
+let theme=localStorage.getItem('ff-theme')||'dark';
+document.documentElement.dataset.theme=theme;
+const vowels=[{s:'i',f1:280,f2:2250},{s:'ɪ',f1:400,f2:1900},{s:'e',f1:400,f2:1800},{s:'ɛ',f1:550,f2:1800},{s:'æ',f1:700,f2:1600},{s:'ɑ',f1:700,f2:1100},{s:'ɔ',f1:500,f2:800},{s:'o',f1:450,f2:800},{s:'ʊ',f1:450,f2:1000},{s:'u',f1:320,f2:800},{s:'ə',f1:500,f2:1500}];
+let path=[],current={f1:500,f2:1500},playing=false,hold=false,ac=null,nodes={};
+function resize(){const r=canvas.getBoundingClientRect();canvas.width=r.width*devicePixelRatio;canvas.height=r.height*devicePixelRatio;ctx.scale(devicePixelRatio,devicePixelRatio);draw();}
+function f1ToY(f){return canvas.height/devicePixelRatio*(1-(f-200)/(1000-200));}
+function f2ToX(f){return canvas.width/devicePixelRatio*(1-(f-600)/(2800-600));}
+function yToF1(y){const h=canvas.height/devicePixelRatio;return 200+(1-y/h)*(800);}
+function xToF2(x){const w=canvas.width/devicePixelRatio;return 600+(1-x/w)*(2200);}
+function draw(){
+  const w=canvas.width/devicePixelRatio,h=canvas.height/devicePixelRatio;
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--border');
+  ctx.lineWidth=1;
+  for(let f=300;f<=900;f+=100){ctx.beginPath();ctx.moveTo(0,f1ToY(f));ctx.lineTo(w,f1ToY(f));ctx.stroke();}
+  for(let f=800;f<=2400;f+=200){ctx.beginPath();ctx.moveTo(f2ToX(f),0);ctx.lineTo(f2ToX(f),h);ctx.stroke();}
+  ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--muted');
+  ctx.font='12px system-ui';ctx.textAlign='center';
+  vowels.forEach(v=>{const x=f2ToX(v.f2),y=f1ToY(v.f1);ctx.fillText(v.s,x,y-8);ctx.beginPath();ctx.arc(x,y,3,0,6.28);ctx.fill();});
+  if(path.length>1){
+    ctx.beginPath();ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--acc');ctx.lineWidth=2;
+    path.forEach((p,i)=>{const x=f2ToX(p.f2),y=f1ToY(p.f1);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
+    path.forEach(p=>{ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--acc');ctx.beginPath();ctx.arc(f2ToX(p.f2),f1ToY(p.f1),2,0,6.28);ctx.fill();});
+  }
+  const cx=f2ToX(current.f2),cy=f1ToY(current.f1);
+  ctx.fillStyle='#f87171';ctx.beginPath();ctx.arc(cx,cy,6,0,6.28);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--fg');
+  ctx.fillText(`F1 ${Math.round(current.f1)}  F2 ${Math.round(current.f2)}`,cx,cy-12);
+}
+function setPoint(x,y,add){current.f1=Math.max(200,Math.min(1000,yToF1(y)));current.f2=Math.max(600,Math.min(2800,xToF2(x)));if(add)path.push({...current});draw();if(hold)updateHold();}
+let drawing=false;
+canvas.addEventListener('pointerdown',e=>{drawing=true;path=[];setPoint(e.offsetX,e.offsetY,true);});
+canvas.addEventListener('pointermove',e=>{if(drawing)setPoint(e.offsetX,e.offsetY,true);});
+canvas.addEventListener('pointerup',()=>drawing=false);
+canvas.addEventListener('pointerleave',()=>drawing=false);
+function initAudio(){
+  if(ac)return;ac=new AudioContext();
+  const src=ac.createOscillator();src.type='sawtooth';src.frequency.value=120;
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=800;lp.Q.value=0.5;
+  const f1=ac.createBiquadFilter();f1.type='bandpass';f1.Q.value=8;
+  const f2=ac.createBiquadFilter();f2.type='bandpass';f2.Q.value=10;
+  const f3=ac.createBiquadFilter();f3.type='bandpass';f3.Q.value=6;
+  const g=ac.createGain();g.gain.value=0;
+  src.connect(lp);lp.connect(f1);f1.connect(f2);f2.connect(f3);f3.connect(g);g.connect(ac.destination);
+  src.start();nodes={src,lp,f1,f2,f3,g};
+}
+function setFormants(f1,f2,f3v){if(!nodes.f1)return;nodes.f1.frequency.setTargetAtTime(f1,ac.currentTime,.01);nodes.f2.frequency.setTargetAtTime(f2,ac.currentTime,.01);nodes.f3.frequency.setTargetAtTime(f3v||+$('f3').value,ac.currentTime,.01);}
+function updateHold(){if(!hold||!ac)return;setFormants(current.f1,current.f2);nodes.g.gain.setTargetAtTime(0.15,ac.currentTime,.02);}
+$('holdBtn').onclick=()=>{initAudio();hold=!hold;$('holdBtn').textContent=hold?'Release':'Hold Point';if(hold){nodes.g.gain.setTargetAtTime(0.15,ac.currentTime,.05);updateHold();}else nodes.g.gain.setTargetAtTime(0,ac.currentTime,.05);};
+async function playPath(){
+  if(playing){playing=false;if(nodes.g)nodes.g.gain.setTargetAtTime(0,ac.currentTime,.05);return;}
+  if(path.length<2){path=demoPath();draw();}
+  initAudio();playing=true;$('playBtn').textContent='Stop';
+  const dur=+$('dur').value,speed=+$('speed').value,total=dur/speed;
+  const start=ac.currentTime+.05;
+  nodes.src.frequency.setValueAtTime(+$('pitch').value,start);
+  nodes.g.gain.cancelScheduledValues(start);nodes.g.gain.setValueAtTime(0,start);nodes.g.gain.linearRampToValueAtTime(0.12,start+.05);nodes.g.gain.setValueAtTime(0.12,start+total-.1);nodes.g.gain.linearRampToValueAtTime(0,start+total);
+  for(let i=0;i<path.length;i++){
+    const t=start+(i/(path.length-1))*total;
+    nodes.f1.frequency.setValueAtTime(path[i].f1,t);
+    nodes.f2.frequency.setValueAtTime(path[i].f2,t);
+    nodes.f3.frequency.setValueAtTime(+$('f3').value,t);
+  }
+  setTimeout(()=>{playing=false;$('playBtn').textContent='Play Path';},total*1000+100);
+}
+function demoPath(){return[{f1:280,f2:2250},{f1:400,f2:1800},{f1:700,f2:1100},{f1:450,f2:800},{f1:320,f2:800},{f1:500,f2:1500}];}
+$('playBtn').onclick=playPath;$('clearBtn').onclick=()=>{path=[];draw();};$('demoBtn').onclick=()=>{path=demoPath();current=path[0];draw();};
+$('pitch').oninput=e=>{$('pitchVal').textContent=e.target.value;if(nodes.src)nodes.src.frequency.setTargetAtTime(+e.target.value,ac?.currentTime||0,.05);};
+$('f3').oninput=e=>{$('f3Val').textContent=e.target.value;if(hold)updateHold();};
+$('speed').oninput=e=>$('speedVal').textContent=(+e.target.value).toFixed(1);
+$('dur').oninput=e=>$('durVal').textContent=(+e.target.value).toFixed(1);
+function toggleTheme(){theme=theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;localStorage.setItem('ff-theme',theme);draw();}
+$('themeBtn').onclick=toggleTheme;
+function showHelp(s){$('helpOverlay').classList.toggle('show',s);}
+$('helpBtn').onclick=()=>showHelp(true);$('closeHelp').onclick=()=>showHelp(false);
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  const k=e.key.toLowerCase();
+  if(k==='?'||k==='h'){e.preventDefault();showHelp(!$('helpOverlay').classList.contains('show'));}
+  else if(k===' '){e.preventDefault();playPath();}
+  else if(k==='c')path=[],draw();
+  else if(k==='d')$('demoBtn').click();
+  else if(k==='t')toggleTheme();
+  else if(k==='s')$('saveBtn').click();
+  else if(k==='o')$('openBtn').click();
+  else if(['arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
+    e.preventDefault();
+    const step=e.shiftKey?40:15;
+    if(k==='arrowup')current.f1=Math.max(200,current.f1-step);
+    if(k==='arrowdown')current.f1=Math.min(1000,current.f1+step);
+    if(k==='arrowleft')current.f2=Math.min(2800,current.f2+step);
+    if(k==='arrowright')current.f2=Math.max(600,current.f2-step);
+    draw();if(hold)updateHold();
+  }
+});
+function getState(){return{path,current,pitch:+$('pitch').value,f3:+$('f3').value,speed:+$('speed').value,dur:+$('dur').value,theme};}
+function setState(s){if(s.path)path=s.path;if(s.current)current=s.current;if(s.pitch)$('pitch').value=s.pitch,$('pitchVal').textContent=s.pitch;if(s.f3)$('f3').value=s.f3,$('f3Val').textContent=s.f3;if(s.speed)$('speed').value=s.speed,$('speedVal').textContent=s.speed;if(s.dur)$('dur').value=s.dur,$('durVal').textContent=s.dur;if(s.theme){theme=s.theme;document.documentElement.dataset.theme=theme;localStorage.setItem('ff-theme',theme);}draw();}
+$('saveBtn').onclick=()=>{const blob=new Blob([JSON.stringify(getState(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='formant-forge.json';a.click();URL.revokeObjectURL(a.href);};
+$('openBtn').onclick=()=>$('fileIn').click();
+$('fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{setState(JSON.parse(r.result));}catch(err){alert('Invalid file');}};r.readAsText(f);};
+path=demoPath();current=path[Math.floor(path.length/2)];
+window.addEventListener('resize',resize);resize();
+setTimeout(()=>{if(!ac)draw();},100);
+</script>
+</body>
+</html>

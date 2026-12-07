@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<!-- Turnsheet | Created 2026-12-06 (America/Los_Angeles)
+Purpose: Proof the page order and duplex orientation of a small folded booklet.
+Main interaction: Flip a flat printer sheet, trace a page to its physical side, and compare folded reading spreads.
+Visual approach: A violet print bench with mint and peach paper faces, oversized folios, a fold line, and a strip of press sheets.
+Distinct from Folio, Foldwork, Paper Cinema and Label Sheets: it computes booklet imposition and prints a numbered duplex dummy.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#211938">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Daily Build 2026-12-06 — Turnsheet</title>
+<style>
+:root{font:16px/1.48 system-ui,sans-serif;background:#211938;color:#faf7ff;--paper:#f8f5fc;--ink:#211938;--muted:#605670;--mint:#c5f1db;--peach:#ffd3b9;--line:#c6bad7;--pink:#f4b1ed}
+*{box-sizing:border-box}
+body,h1,h2,p,figure{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button,input,select{min-height:46px;padding:8px 12px;border:1px solid #8d7b9f;border-radius:6px;background:#fffdfd;color:var(--ink)}
+button,select{touch-action:manipulation;cursor:pointer}
+button:disabled{opacity:.54;cursor:default}
+button.force,button[aria-pressed=true]{background:#452c63;color:#fff;border-color:#452c63}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid #b53287;outline-offset:3px}
+[hidden]{display:none!important}
+.frame{max-width:1245px;margin:auto;padding-inline:max(25px,env(safe-area-inset-left)) max(25px,env(safe-area-inset-right))}
+.mast{padding-top:max(17px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 18px;padding-bottom:12px;border-bottom:1px solid #78648e}
+.wordmark{font-size:1.05rem;font-weight:800;display:flex;align-items:center;gap:10px}
+.brand-mark{display:grid;grid-template-columns:1fr 1fr;width:28px;height:22px;transform:rotate(-8deg);box-shadow:3px 3px #886ba8}
+.brand-mark::before,.brand-mark::after{content:"";background:var(--mint)}
+.brand-mark::after{background:var(--peach);border-left:1px dashed #69506f}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.mast button{background:#32264a;color:#fff;border-color:#9d88b3}
+.mast #save{background:var(--pink);color:var(--ink);border-color:var(--pink)}
+.mast button:focus-visible,.bench button:focus-visible{outline-color:var(--pink)}
+.intro{display:flex;justify-content:space-between;align-items:end;gap:18px;padding-block:21px 18px}
+h1{font-size:clamp(2.7rem,6vw,5.3rem);line-height:.91;letter-spacing:-.083em}
+.intro p{max-width:34ch;color:#e0d6ec}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);align-items:start;gap:13px}
+.bench,.panel{border:1px solid #a08bb5;border-radius:10px;min-width:0}
+.bench{background:#35274f;padding:13px}
+.panel{background:var(--paper);color:var(--ink);padding:15px}
+.panel h2{font-size:1.22rem;letter-spacing:-.03em;margin-bottom:5px}
+.topline{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.bench h2{font-size:1.03rem}
+.bench .actions button{border-color:#a08bb5;background:#3d3056;color:#fff}
+.bench .actions button[aria-pressed=true],.bench .actions button.force{background:var(--mint);color:var(--ink);border-color:var(--mint)}
+.sheet{display:grid;position:relative;grid-template-columns:repeat(2,minmax(0,1fr));margin:13px 7px 10px 1px;isolation:isolate;box-shadow:3px 3px 0 #211938,6px 6px 0 #b29fc6}
+.leaf{position:relative;min-width:0;min-height:clamp(139px,29vw,355px);display:flex;align-items:center;justify-content:center;flex-direction:column;padding:15px 7px;background:var(--mint);color:#253f36;text-align:center;overflow-wrap:anywhere}
+.sheet[data-face=back] .leaf{background:var(--peach);color:#53291f}
+.sheet[data-view=book] .leaf{background:#fff9ec;color:#312640}
+.leaf:nth-child(2){border-left:2px dashed #6e7473}
+.leaf.blank{background-image:repeating-linear-gradient(140deg,transparent 0 9px,#31264017 9px 10px)}
+.leaf.cover-gap{background:#2e2345;color:#eadff2}
+.leaf strong{font-size:clamp(3rem,10vw,8.8rem);line-height:1;letter-spacing:-.09em;font-variant-numeric:tabular-nums;padding-right:.08em}
+.leaf .tag{font:12px/1.35 ui-monospace,Consolas,monospace}
+.leaf .orientation{position:absolute;top:10px;font-size:.72rem;font-weight:720}
+.leaf.selected{box-shadow:inset 0 0 0 4px #7d1f77}
+.fold-note{text-align:center;color:#dbd0ea;font-size:.78rem}
+.controls{margin-top:10px;justify-content:space-between}
+#position{font:13px/1.6 ui-monospace,Consolas,monospace;color:#f1e7f6}
+.access{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:end;margin-top:10px}
+label{display:block;font-size:.82rem;font-weight:730;min-width:0}
+label select,label input{width:100%;display:block;margin-top:3px;min-width:0;font-size:16px}
+.fields{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;margin-block:11px}
+.print-choice{grid-column:1/-1}
+.help{font-size:.84rem;color:var(--muted);overflow-wrap:anywhere}
+.panel hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.plan{margin-top:13px;margin-bottom:max(24px,env(safe-area-inset-bottom))}
+table{border-collapse:collapse;width:100%;font-size:.91rem;table-layout:fixed;margin-top:6px}
+th,td{text-align:left;border-bottom:1px solid #d5cbe1;padding:7px 4px;overflow-wrap:anywhere}
+th{font-size:.78rem;color:var(--muted)}
+tr:last-child td,tr:last-child th{border-bottom:0}
+td[data-current=true],th[data-current=true]{font-weight:780;color:#5e1c63}
+td small{color:var(--muted)}
+td button{min-height:44px;padding:6px 9px}
+.status{font-size:.85rem;overflow-wrap:anywhere}
+.status:not(:empty){margin-top:7px}
+.status[data-bad=true]{color:#912e35}
+#status[data-bad=true]{color:#ffb6bd}
+dialog{width:min(520px,calc(100% - 26px));max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);padding:18px}
+dialog::backdrop{background:#161025bb}
+dialog h2{line-height:1.15}
+dialog p,dialog li+li,dialog .actions{margin-top:9px}
+summary{min-height:44px;padding-block:10px;cursor:pointer}
+textarea{width:100%;min-height:116px;font:16px/1.4 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:6px;padding:8px;background:#fff}
+#proof{display:none}
+@media(hover:hover){button:enabled:hover{filter:brightness(.88)}}
+@media(max-width:750px){.frame{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}.intro{display:block;padding-block:15px}.intro p{margin-top:8px}.layout{grid-template-columns:1fr}.bench,.panel{padding:11px}.plan{margin-top:10px}}
+@media(max-width:375px){.mast .actions{width:100%}.leaf .tag{font-size:11px}.controls{justify-content:start}}
+@media print{
+body{background:white;color:black}
+body>:not(#proof){display:none!important}
+#proof{display:block}
+.proof-side{height:180mm;display:grid;grid-template-rows:10mm 1fr 10mm;break-after:page;page-break-after:always}
+.proof-side:last-child{break-after:auto;page-break-after:auto}
+.proof-label{font:11pt system-ui,sans-serif;text-align:center}
+.proof-pair{display:grid;grid-template-columns:1fr 1fr;border:1px solid #555}
+.proof-page{display:flex;justify-content:center;align-items:center;flex-direction:column;font:16pt system-ui,sans-serif;text-align:center}
+.proof-page+.proof-page{border-left:1px dashed #555}
+.proof-page strong{font-size:100pt;line-height:1.15}
+}
+</style>
+<style id="printSize"></style>
+</head>
+<body>
+<header class="frame">
+<div class="mast"><span class="wordmark"><span class="brand-mark" aria-hidden="true"></span>Turnsheet</span><nav class="actions" aria-label="Project files"><button id="open" type="button">Open</button><button id="save" type="button">Save</button><button id="guide" type="button">Guide</button></nav></div>
+<input type="file" id="file" accept=".json,application/json" hidden><p class="status" id="status" role="status"></p>
+<div class="intro"><h1>Turnsheet</h1><p>Lay out a booklet in printer order. Flip the sheets, trace a page, then print a numbered dummy to check the fold.</p></div>
+</header>
+<main class="frame">
+<div class="layout">
+<section class="bench" aria-labelledby="benchTitle">
+<div class="topline"><h2 id="benchTitle">Booklet preview</h2><div class="actions" role="group" aria-label="View"><button type="button" data-view="sheet">Flat sheet</button><button type="button" data-view="book">Folded book</button></div></div>
+<div id="sheetArt" class="sheet" aria-label="Current preview"></div>
+<p id="foldNote" class="fold-note"></p>
+<div class="actions controls"><button type="button" id="previous">Previous</button><span id="position" role="status"></span><button type="button" id="next">Next</button><button type="button" id="flip" class="force">Show back</button></div>
+</section>
+<section class="panel" aria-labelledby="settingsTitle">
+<h2 id="settingsTitle">Set up the booklet</h2>
+<p class="help" id="calc"></p>
+<form id="settings" novalidate>
+<div class="fields"><label>Numbered pages<input id="pages" inputmode="numeric" type="text" maxlength="3" autocomplete="off"></label><label>Paper<select id="paper"><option value="A4">A4</option><option value="letter">US Letter</option></select></label></div>
+<button type="submit" class="force">Apply layout</button>
+<p class="status" id="formStatus" role="status"></p>
+</form>
+<hr>
+<h2>Find a page</h2><p class="help">Trace a reading page to its sheet, face, and position.</p>
+<form id="findForm" class="access"><label>Page number<select id="findPage"></select></label><button type="submit">Find page</button></form>
+<p class="status" id="location" role="status"></p>
+<hr>
+<h2>Print a folding proof</h2><p class="help">Landscape. Both sides. Flip on the short edge. Turn off browser headers and footers.</p>
+<div class="fields"><label class="print-choice">Print range<select id="printMode"><option value="one">Current sheet</option><option value="all">All sheets</option></select></label></div>
+<div class="actions"><button type="button" id="print" class="force">Print proof</button><button type="button" id="csv">Save order CSV</button></div>
+</section>
+</div>
+<section class="panel plan" aria-labelledby="tableTitle"><h2 id="tableTitle">Sheet order</h2><p class="help">Nest the sheets from first (outside) to last (inside). Pairs read left to right while looking at that face.</p><table><thead><tr><th scope="col">Sheet</th><th scope="col">Front</th><th scope="col">Back</th></tr></thead><tbody id="sheetOrder"></tbody></table></section>
+</main>
+<dialog id="guideDialog" aria-labelledby="guideTitle"><h2 id="guideTitle" tabindex="-1" autofocus>Proof a booklet</h2><ol><li>Set the number of reading pages. Turnsheet puts any required blanks at the end.</li><li>Use <b>Flat sheet</b> to inspect what prints on each side. <b>Folded book</b> shows the order a reader sees. Find a page to highlight it in both views.</li><li>Start with a current-sheet duplex test. Select the matching paper, landscape, 100% scale, both sides and short-edge flip. Disable the printer’s booklet mode and browser headers and footers.</li><li>With both faces upright, nest sheet 1 outside and crease along the dotted center. Print the full dummy only after the duplex test is right.</li></ol><p>This app makes numbered proofs and page-order lists for left-bound booklets. It works with 1–64 numbered pages.</p><p>Use Tab and standard browser keys. Save keeps the editable proof in JSON. Open restores it.</p><div class="actions"><button data-close type="button" class="force">Done</button></div></dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Replace this proof?</h2><p>Opening the file replaces your settings and any unapplied edits.</p><div class="actions"><button id="keep" type="button" autofocus>Keep current proof</button><button id="replace" type="button" class="force">Replace</button></div></dialog>
+<dialog id="saveDialog" aria-labelledby="saveTitle"><h2 id="saveTitle" tabindex="-1" autofocus></h2><p id="saveInfo" role="status"></p><div class="actions"><button id="share" type="button">Share or save to Files</button><button id="again" type="button">Download again</button></div><details><summary>Complete file text</summary><label for="saveText">Copy the complete file text</label><textarea id="saveText" readonly spellcheck="false"></textarea><button id="selectText" type="button">Select text</button></details><div class="actions"><button data-close type="button" class="force">Done</button></div></dialog>
+<div id="proof"></div>
+<script>
+(() => {
+'use strict';
+
+const maxPages = 64;
+const maxProjectBytes = 16384;
+const padded = count => Math.ceil(count/4)*4;
+const sheetCount = count => padded(count)/4;
+const integer = (value,min,max) => Number.isInteger(value) && value>=min && value<=max;
+const within = (object,keys) => object !== null && typeof object === 'object' && !Array.isArray(object) &&
+Object.keys(object).length === keys.length && keys.every(key => Object.hasOwn(object,key));
+
+function initial() {
+return {count:11,paper:'letter',view:'sheet',sheet:0,face:'front',spread:0,mark:0,printMode:'one'};
+}
+function sheetPair(count, sheet, face) {
+const edge = padded(count) - 2*sheet;
+const center = 2*sheet+1;
+return face === 'front' ? [edge,center] : [center+1,edge-1];
+}
+function readerPair(count, spread) {
+return [spread ? spread*2 : null,spread*2+1<=padded(count) ? spread*2+1 : null];
+}
+function trace(count, page) {
+const sheet = Math.floor((Math.min(page,padded(count)+1-page)-1)/2);
+const front = sheetPair(count,sheet,'front');
+const face = front.includes(page) ? 'front' : 'back';
+return {sheet,face,slot:sheetPair(count,sheet,face).indexOf(page),spread:Math.floor(page/2)};
+}
+function validate(value) {
+if (!within(value,['count','paper','view','sheet','face','spread','mark','printMode']) ||
+!integer(value.count,1,maxPages) || !['letter','A4'].includes(value.paper) ||
+!['sheet','book'].includes(value.view) || !integer(value.sheet,0,sheetCount(value.count)-1) ||
+!['front','back'].includes(value.face) || !integer(value.spread,0,padded(value.count)/2) ||
+!integer(value.mark,0,value.count) || !['one','all'].includes(value.printMode)) {
+throw Error('The proof settings are incomplete or out of range.');
+}
+if (value.mark) {
+const found=trace(value.count,value.mark);
+if (found.sheet!==value.sheet || found.face!==value.face || found.spread!==value.spread) throw Error('The selected page and preview positions disagree.');
+}
+const {count,paper,view,sheet,face,spread,mark,printMode} = value;
+return {count,paper,view,sheet,face,spread,mark,printMode};
+}
+function serialize(state) {
+return JSON.stringify({app:'turnsheet',version:1,proof:validate(state)},null,2);
+}
+function parseProject(text) {
+let file;
+try { file = JSON.parse(text.replace(/^\uFEFF/,'')); }
+catch { throw Error('The file is not valid JSON.'); }
+if (!within(file,['app','version','proof']) || file.app !== 'turnsheet') throw Error('Choose a Turnsheet project.');
+if (file.version !== 1) throw Error('This project version is not supported.');
+return validate(file.proof);
+}
+function csvOrder(count) {
+const lines = ['sheet,face,left,right'];
+for (let sheet=0;sheet<sheetCount(count);sheet++) {
+for (const face of ['front','back']) {
+const [left,right] = sheetPair(count,sheet,face).map(page => page<=count ? page : '');
+lines.push([sheet+1,face,left,right].join(','));
+}
+}
+return lines.join('\r\n')+'\r\n';
+}
+
+
+const get = id => document.getElementById(id);
+const views = [...document.querySelectorAll('[data-view]')].filter(node => node.tagName === 'BUTTON');
+let state = initial();
+const msg = (id,text,bad=false) => { get(id).textContent=text; get(id).dataset.bad=String(bad); };
+const plural = (count,word) => count+' '+word+(count===1?'':'s');
+const paperName = paper => paper === 'A4' ? 'A4' : 'US Letter';
+
+function settingsChanged() {
+return get('pages').value !== String(state.count) || get('paper').value !== state.paper;
+}
+function settingFields() {
+get('pages').value = state.count;
+get('paper').value = state.paper;
+}
+function applySettings(announce=false) {
+if (!settingsChanged()) return true;
+const input = get('pages').value.trim();
+const count = Number(input);
+if (!/^\d+$/.test(input) || !integer(count,1,maxPages)) {
+msg('formStatus','Enter a whole number from 1 to 64.',true);
+get('pages').setAttribute('aria-invalid','true');
+return false;
+}
+const newCount = count !== state.count;
+state = {...state,count,paper:get('paper').value};
+if (newCount) {
+state.sheet = 0;
+state.face = 'front';
+state.spread = 0;
+state.mark = 0;
+}
+settingFields();
+get('pages').removeAttribute('aria-invalid');
+msg('formStatus',announce?'Layout applied.':'');
+render(newCount);
+return true;
+}
+function pageName(page) {
+return page === null ? 'Cover edge' : page>state.count ? 'Blank' : 'Page '+page;
+}
+
+function renderPreview() {
+const book = state.view === 'book';
+const pair = book ? readerPair(state.count,state.spread) : sheetPair(state.count,state.sheet,state.face);
+const art = get('sheetArt');
+art.dataset.view = state.view;
+art.dataset.face = state.face;
+art.replaceChildren(...pair.map((page,index) => {
+const div=document.createElement('div');
+const name=pageName(page);
+const blank=page>state.count;
+const selected=page!==null && state.mark===page;
+div.classList.add('leaf');
+if (page===null) div.classList.add('cover-gap');
+if (blank) div.classList.add('blank');
+if (selected) div.classList.add('selected');
+const orientation=document.createElement('span');
+orientation.className='orientation';
+orientation.textContent=book ? (index ? 'RIGHT' : 'LEFT') : 'TOP EDGE ↑';
+const number=document.createElement('strong');
+number.textContent=page===null || blank ? '–' : String(page);
+number.setAttribute('aria-hidden','true');
+const tag=document.createElement('span');
+tag.className='tag';
+tag.textContent=name+(selected?' · Found':'');
+div.append(orientation,number,tag);
+return div;
+}));
+get('foldNote').textContent = book ? 'Reading spread after folding' : 'Fold along the center line';
+const last = book ? padded(state.count)/2 : sheetCount(state.count)-1;
+const current = book ? state.spread : state.sheet;
+get('previous').disabled = current===0;
+get('next').disabled = current===last;
+get('flip').hidden = book;
+get('flip').textContent = state.face==='front' ? 'Show back' : 'Show front';
+get('position').textContent = book ? 'Spread '+(current+1)+' of '+(last+1) :
+'Sheet '+(current+1)+' of '+(last+1)+' · '+state.face;
+for (const button of views) button.setAttribute('aria-pressed',String(button.dataset.view===state.view));
+}
+
+function renderOrder() {
+const rows=Array.from({length:sheetCount(state.count)},(_,i) => {
+const row=document.createElement('tr');
+const head=document.createElement('th');
+head.scope='row';
+head.dataset.current=String(i===state.sheet && state.view==='sheet');
+const button=document.createElement('button');
+button.type='button';
+button.dataset.sheet=i;
+button.textContent='Sheet '+(i+1);
+head.append(button);
+row.append(head);
+for (const face of ['front','back']) {
+const td=document.createElement('td');
+td.textContent=sheetPair(state.count,i,face).map(page => page>state.count?'Blank':page).join(' / ');
+td.dataset.current=String(state.view==='sheet' && i===state.sheet && face===state.face);
+row.append(td);
+}
+return row;
+});
+get('sheetOrder').replaceChildren(...rows);
+}
+
+function renderProof() {
+const sections=[];
+const range=state.printMode==='all' ? Array.from({length:sheetCount(state.count)},(_,i)=>i) : [state.sheet];
+get('printMode').options[0].textContent='Sheet '+(state.sheet+1)+' only';
+get('printSize').textContent='@page {size: '+(state.paper==='A4'?'A4':'letter')+' landscape; margin: 9mm}';
+for (const sheet of range) {
+for (const face of ['front','back']) {
+const label='Sheet '+(sheet+1)+' of '+sheetCount(state.count)+' · '+face;
+const pages=sheetPair(state.count,sheet,face).map(page => '<div class="proof-page"><strong>'+
+(page>state.count?'–':page)+'</strong><span>'+pageName(page)+'</span></div>').join('');
+sections.push('<section class="proof-side"><p class="proof-label">↑ TOP EDGE · '+label+
+'</p><div class="proof-pair">'+pages+'</div><p class="proof-label">'+
+paperName(state.paper)+' · Center fold · Turnsheet</p></section>');
+}
+}
+get('proof').innerHTML=sections.join('');
+}
+
+function render(newCount=false) {
+if (newCount) get('findPage').replaceChildren(...Array.from({length:state.count},(_,i)=>new Option('Page '+(i+1),String(i+1))));
+if (state.mark) get('findPage').value=state.mark;
+get('printMode').value=state.printMode;
+const blanks=padded(state.count)-state.count;
+get('calc').textContent=plural(state.count,'page')+' · '+plural(sheetCount(state.count),'sheet')+
+(blanks ? ' · '+plural(blanks,'blank')+' at the end' : '');
+if (state.mark) {
+const match=trace(state.count,state.mark);
+msg('location','Page '+state.mark+' is on sheet '+(match.sheet+1)+', '+match.face+' '+(match.slot?'right':'left')+'.');
+} else msg('location','');
+renderPreview();
+renderOrder();
+renderProof();
+}
+
+get('settings').addEventListener('input',() => {
+get('pages').removeAttribute('aria-invalid');
+msg('formStatus',settingsChanged()?'Apply layout to update the proof.':'');
+});
+get('settings').addEventListener('submit',event => { event.preventDefault();applySettings(true); });
+get('findForm').addEventListener('submit',event => {
+event.preventDefault();
+const mark=Number(get('findPage').value);
+const {sheet,face,spread}=trace(state.count,mark);
+state={...state,mark,sheet,face,spread};
+render();
+});
+get('printMode').addEventListener('change',event => {state.printMode=event.currentTarget.value;renderProof();});
+for (const button of views) button.addEventListener('click',() => { state.view=button.dataset.view;render(); });
+for (const [id,step,to] of [['previous',-1,'next'],['next',1,'previous']]) {
+get(id).addEventListener('click',() => {
+if (state.view==='sheet') state.sheet+=step;
+else state.spread+=step;
+state.mark=0;
+render();
+if (get(id).disabled) get(to).focus();
+});
+}
+get('flip').addEventListener('click',() => {
+state.face=state.face==='front'?'back':'front';
+state.mark=0;
+render();
+});
+get('sheetOrder').addEventListener('click',event => {
+const button=event.target.closest('[data-sheet]');
+if (!button) return;
+state={...state,sheet:Number(button.dataset.sheet),face:'front',view:'sheet',mark:0};
+render();
+get('flip').focus();
+});
+get('print').addEventListener('click',() => {
+if (!applySettings()) return;
+if (typeof window.print === 'function') window.print();
+else msg('status','Printing is unavailable in this browser.',true);
+});
+settingFields();
+render(true);
+
+
+const origins=new Map();
+let baseline=serialize(state);
+let pending=null;
+let prepared=null;
+let reading=false;
+const status=(text,bad)=>msg('status',text,bad);
+const dialogOpen=()=>document.querySelector('dialog[open]');
+
+function show(id,origin) {
+origins.set(id,origin);
+get(id).showModal();
+}
+for (const dialog of document.querySelectorAll('dialog')) {
+dialog.addEventListener('close',() => {
+if (dialog.open) return;
+if (dialog.id==='saveDialog') {
+prepared=null;
+get('saveText').value='';
+}
+if (dialog.id==='confirmDialog') pending=null;
+const origin=origins.get(dialog.id);
+const active=document.activeElement;
+if (origin?.isConnected && !origin.disabled && !dialogOpen() &&
+(active===document.body || dialog.contains(active))) origin.focus();
+});
+}
+for (const button of document.querySelectorAll('[data-close]')) {
+button.addEventListener('click',() => button.closest('dialog').close());
+}
+get('guide').addEventListener('click',event => show('guideDialog',event.currentTarget));
+
+function restore(next) {
+state=next;
+baseline=serialize(state);
+settingFields();
+get('pages').removeAttribute('aria-invalid');
+render(true);
+msg('formStatus','');
+status('Proof opened. Layout and preview restored.');
+}
+function keep() {
+pending=null;
+status('Current proof kept.');
+}
+get('confirmDialog').addEventListener('cancel',keep);
+get('keep').addEventListener('click',() => { keep();get('confirmDialog').close(); });
+get('replace').addEventListener('click',() => {
+const next=pending;
+pending=null;
+get('confirmDialog').close();
+if (next) restore(next);
+});
+get('open').addEventListener('click',() => {
+if (reading) return;
+get('file').value='';
+try { get('file').click(); }
+catch {status('The file picker could not open.',true);}
+});
+get('file').addEventListener('cancel',() => status('Open canceled. Current proof kept.'));
+get('file').addEventListener('change',async event => {
+const file=event.currentTarget.files?.[0];
+if (!file || reading) return;
+reading=true;
+get('open').disabled=true;
+try {
+if (file.size>maxProjectBytes) throw Error('Choose a Turnsheet project of 16 KB or less.');
+let text;
+try {text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());}
+catch {throw Error('The file could not be read as UTF-8.');}
+const next=parseProject(text);
+if (dialogOpen()) throw Error('Close the current dialog and try again.');
+if (settingsChanged() || serialize(state)!==baseline) {
+pending=next;
+show('confirmDialog',get('open'));
+} else restore(next);
+} catch (error) {
+status(error.message+' Current proof kept.',true);
+} finally {
+get('file').value='';
+reading=false;
+get('open').disabled=false;
+if (document.activeElement===document.body && !dialogOpen()) get('open').focus();
+}
+});
+
+function download() {
+if (!prepared) return;
+const link=document.createElement('a');
+let url;
+try {
+try {if (prepared.blob) url=URL.createObjectURL(prepared.blob);} catch {}
+link.href=url || 'data:'+prepared.mime+';charset=utf-8,'+encodeURIComponent(prepared.text);
+link.download=prepared.name;
+document.body.append(link);
+link.click();
+get('saveInfo').textContent='Check Downloads for '+prepared.name+'.';
+} catch {
+get('saveInfo').textContent='Downloading is unavailable. Copy the complete file text below.';
+} finally {
+link.remove();
+if (url) setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+}
+function saveFile(origin,project) {
+if (reading) return;
+if (!applySettings()) {get('formStatus').scrollIntoView({block:'nearest'});return;}
+status('');
+const text=project ? serialize(state) : csvOrder(state.count);
+const mime=project ? 'application/json' : 'text/csv';
+const name=project ? 'turnsheet-proof.json' : 'turnsheet-order.csv';
+prepared={text,mime,name,blob:null,file:null};
+try {
+prepared.blob=new Blob([text],{type:mime});
+const file=new File([prepared.blob],name,{type:mime});
+if (navigator.share && navigator.canShare?.({files:[file]})) prepared.file=file;
+} catch {}
+get('saveTitle').textContent=project?'Save your proof':'Save the sheet order';
+get('saveText').value=text;
+get('saveDialog').querySelector('details').open=false;
+get('share').hidden=!prepared.file;
+download();
+show('saveDialog',origin);
+}
+get('save').addEventListener('click',event => saveFile(event.currentTarget,true));
+get('csv').addEventListener('click',event => saveFile(event.currentTarget,false));
+get('again').addEventListener('click',download);
+get('selectText').addEventListener('click',()=>{get('saveText').focus();get('saveText').select();});
+get('share').addEventListener('click',async () => {
+const item=prepared;
+if (!item?.file) return;
+try {
+await navigator.share({files:[item.file]});
+if (item===prepared) get('saveInfo').textContent='Share sheet completed.';
+} catch (error) {
+if (item===prepared) get('saveInfo').textContent=error.name==='AbortError'?'Sharing canceled.':'Use Download again or copy the complete file text.';
+}
+});
+
+})();
+</script>
+</body>
+</html>

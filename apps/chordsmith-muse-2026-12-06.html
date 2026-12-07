@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>Daily Build 2026-12-06 — Chordsmith</title>
+<style>
+  /* ===== Palette & base ===== */
+  :root{
+    --paper:#f6efdb; --card:#fffaf0; --ink:#26221a; --ink-soft:#5c5546;
+    --green:#1d4a34; --green-deep:#123324; --gold:#b8862f; --gold-soft:#e9cf8f;
+    --line:#ddd0ac; --tonic:#2f7d4e; --sub:#9c6d14; --dom:#b0402a;
+    --radius:14px;
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height:1.45;
+  }
+  .wrap{ max-width:880px; margin:0 auto; padding:14px 14px 40px; }
+  h1,h2{ font-family:Georgia, "Iowan Old Style", "Times New Roman", serif; margin:0; }
+  h2{ font-size:1.15rem; letter-spacing:.01em; }
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px; margin-top:14px; box-shadow:0 1px 3px rgba(60,45,10,.08);
+  }
+  .card-head{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .hint{ color:var(--ink-soft); font-size:.85rem; }
+  button{
+    font:inherit; color:inherit; background:#fff; border:1px solid var(--line);
+    border-radius:10px; cursor:pointer; min-height:44px; padding:8px 14px;
+  }
+  button:active{ transform:translateY(1px); }
+  button:disabled{ opacity:.45; cursor:default; }
+  button:focus-visible, input:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
+  .btn-gold{ background:var(--gold); border-color:#96690f; color:#fff; font-weight:600; }
+  .btn-green{ background:var(--green); border-color:var(--green-deep); color:#fdf6e0; font-weight:600; }
+
+  /* ===== Key band (deep green) ===== */
+  .keyband{
+    background:var(--green); color:#f7efD8; border-radius:var(--radius);
+    padding:16px; margin-top:2px; box-shadow:0 2px 6px rgba(20,50,35,.25);
+  }
+  .keyband .lbl{ font-family:Georgia, serif; font-size:1.05rem; letter-spacing:.04em; }
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .chip{
+    min-width:48px; min-height:44px; padding:6px 10px; font-weight:600;
+    background:transparent; color:#f7efd8; border:1px solid rgba(247,239,216,.55); border-radius:999px;
+  }
+  .chip[aria-pressed="true"]{ background:var(--gold); border-color:var(--gold); color:#fff; }
+  .scale-notes{ margin:12px 0 0; font-size:1rem; letter-spacing:.06em; color:var(--gold-soft); }
+  .scale-notes b{ color:#fff; font-weight:600; }
+
+  /* ===== Toggle switch (button-based) ===== */
+  .toggle{ display:inline-flex; align-items:center; gap:9px; background:none; border:none; padding:6px 2px; min-height:44px; }
+  .toggle .track{
+    width:48px; height:27px; border-radius:999px; background:#cbbd93; position:relative; flex:none;
+    transition:background .15s ease;
+  }
+  .toggle .track::after{
+    content:""; position:absolute; top:3px; left:3px; width:21px; height:21px; border-radius:50%;
+    background:#fff; transition:left .15s ease; box-shadow:0 1px 2px rgba(0,0,0,.3);
+  }
+  .toggle[aria-pressed="true"] .track{ background:var(--gold); }
+  .toggle[aria-pressed="true"] .track::after{ left:24px; }
+  .keyband .toggle{ color:#f7efd8; }
+  .toggle .t-label{ font-size:.95rem; font-weight:600; }
+  .toggle .t-state{ font-size:.8rem; opacity:.75; min-width:2ch; }
+
+  /* ===== Chord palette ===== */
+  .palette{ display:grid; grid-template-columns:repeat(auto-fill,minmax(102px,1fr)); gap:10px; margin-top:12px; }
+  .chord-btn{
+    display:flex; flex-direction:column; align-items:center; gap:1px; padding:10px 6px 9px;
+    min-height:92px; background:#fff; border-radius:12px; text-align:center;
+  }
+  .chord-btn .roman{ font-family:Georgia, serif; font-size:1.3rem; font-weight:700; }
+  .chord-btn .cname{ font-size:1.02rem; font-weight:600; }
+  .chord-btn .fn{ font-size:.74rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; }
+  .fn-tonic{ color:var(--tonic); } .fn-sub{ color:var(--sub); } .fn-dom{ color:var(--dom); }
+  .chord-btn .bar{ width:26px; height:4px; border-radius:2px; margin-top:5px; }
+  .bar-tonic{ background:var(--tonic); } .bar-sub{ background:var(--sub); } .bar-dom{ background:var(--dom); }
+
+  /* ===== Progression slots ===== */
+  .slots{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:12px; }
+  @media (min-width:720px){ .slots{ grid-template-columns:repeat(8,1fr); } }
+  .slot{
+    position:relative; min-height:74px; border-radius:12px; border:1px solid var(--line);
+    background:#fff; display:flex; align-items:stretch; overflow:hidden;
+  }
+  .slot-main{
+    flex:1; border:none; background:none; border-radius:0; min-height:74px; padding:8px 4px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0;
+  }
+  .slot-main .s-name{ font-weight:700; font-size:1rem; }
+  .slot-main .s-roman{ font-family:Georgia, serif; font-size:.85rem; color:var(--ink-soft); }
+  .slot-x{
+    position:absolute; top:0; right:0; width:34px; height:34px; min-height:34px; padding:0;
+    border:none; background:transparent; border-radius:0 12px 0 10px; font-size:1rem; color:var(--ink-soft);
+  }
+  .slot.sel{ border-color:var(--gold); box-shadow:0 0 0 2px var(--gold-soft); }
+  .slot.playing{ background:#fdf3d3; border-color:var(--gold); }
+  .slot.empty{ border-style:dashed; background:transparent; }
+  .slot-empty-btn{
+    flex:1; border:none; background:none; min-height:74px; color:#a2936d; font-size:1rem; border-radius:12px;
+  }
+  .prog-actions{ display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; align-items:center; }
+
+  /* ===== Transport ===== */
+  .transport-row{ display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-top:6px; }
+  .play-btn{ min-width:118px; min-height:52px; font-size:1.05rem; border-radius:12px; }
+  .dots{ display:flex; gap:9px; align-items:center; padding:6px 2px; }
+  .dot{ width:13px; height:13px; border-radius:50%; background:#ddd0ac; }
+  .dot.on{ background:var(--gold); box-shadow:0 0 0 3px var(--gold-soft); }
+  .tempo{ display:flex; align-items:center; gap:10px; flex:1 1 220px; }
+  .tempo input[type="range"]{ flex:1; min-height:44px; accent-color:var(--gold); }
+  .tempo .bpm{ font-weight:700; white-space:nowrap; min-width:74px; }
+  .toggles-row{ display:flex; gap:8px 22px; flex-wrap:wrap; margin-top:10px; }
+  .loop-len{ font-weight:600; }
+
+  /* ===== Detail + piano ===== */
+  .detail-name{ font-family:Georgia, serif; font-size:1.9rem; font-weight:700; }
+  .detail-notes{ font-size:1.15rem; letter-spacing:.05em; margin-top:2px; }
+  .detail-meta{ display:flex; gap:8px 22px; flex-wrap:wrap; margin-top:10px; color:var(--ink-soft); font-size:.92rem; }
+  .detail-meta b{ color:var(--ink); }
+  .piano{ position:relative; margin-top:14px; height:118px; user-select:none; -webkit-user-select:none; }
+  .whites{ display:flex; height:100%; }
+  .wkey{
+    flex:1; background:#fffef9; border:1px solid #c9bb92; border-radius:0 0 6px 6px;
+    min-height:100%; padding:0; position:relative;
+  }
+  .wkey .klabel{ position:absolute; bottom:6px; left:0; right:0; text-align:center; font-size:.72rem; color:var(--ink-soft); }
+  .bkey{
+    position:absolute; top:0; width:9.5%; height:60%; transform:translateX(-50%);
+    background:#2b2620; border:1px solid #141109; border-radius:0 0 5px 5px; min-height:0; padding:0; z-index:2;
+  }
+  .wkey.lit{ background:var(--gold-soft); }
+  .bkey.lit{ background:var(--gold); border-color:#96690f; }
+
+  /* ===== Presets ===== */
+  .presets{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-top:12px; }
+  .preset{ text-align:left; padding:10px 12px; min-height:60px; }
+  .preset .p-name{ font-weight:700; display:block; }
+  .preset .p-seq{ font-family:Georgia, serif; color:var(--ink-soft); font-size:.9rem; }
+
+  /* ===== Keep / saved ===== */
+  .keep-row{ display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
+  .keep-row input[type="text"]{
+    flex:1 1 200px; font:inherit; padding:10px 12px; min-height:48px;
+    border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink);
+  }
+  .saved-list{ list-style:none; margin:14px 0 0; padding:0; display:flex; flex-direction:column; gap:8px; }
+  .saved-item{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    border:1px solid var(--line); border-radius:10px; padding:8px 10px 8px 14px; background:#fff;
+  }
+  .saved-item .s-info{ flex:1 1 180px; }
+  .saved-item .s-name{ font-weight:700; }
+  .saved-item .s-meta{ color:var(--ink-soft); font-size:.85rem; }
+  .saved-item button{ min-height:40px; }
+  .del-armed{ background:#b0402a !important; border-color:#7e2a1a !important; color:#fff !important; }
+  .file-row{ display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; align-items:center; }
+  .keys-help{ margin-top:14px; }
+
+  /* ===== Toast ===== */
+  #toast{
+    position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(16px);
+    background:var(--green-deep); color:#f7efd8; padding:12px 18px; border-radius:10px;
+    font-size:.95rem; max-width:min(92vw,480px); text-align:center; opacity:0; pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease; z-index:50; box-shadow:0 4px 14px rgba(0,0,0,.25);
+  }
+  #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; animation:none !important; }
+    button:active{ transform:none; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <!-- ===== Key band ===== -->
+  <section class="keyband" aria-label="Key and chord type">
+    <div class="card-head">
+      <span class="lbl">Key</span>
+      <button class="toggle" id="seventhToggle" aria-pressed="false">
+        <span class="t-label">7th chords</span>
+        <span class="track" aria-hidden="true"></span>
+        <span class="t-state" id="seventhState">Off</span>
+      </button>
+    </div>
+    <div class="chips" id="keyChips" role="group" aria-label="Choose a major key"></div>
+    <p class="scale-notes" id="scaleNotes"></p>
+  </section>
+
+  <!-- ===== Chord palette ===== -->
+  <section class="card" aria-label="Chords in the key">
+    <div class="card-head">
+      <h2>Chords in <span id="paletteKey">C major</span></h2>
+      <span class="hint">Tap a chord to hear it and add it</span>
+    </div>
+    <div class="palette" id="palette"></div>
+  </section>
+
+  <!-- ===== Progression ===== -->
+  <section class="card" aria-label="Your progression">
+    <div class="card-head">
+      <h2>Your progression</h2>
+      <span class="hint" id="progCount"></span>
+    </div>
+    <div class="slots" id="slots"></div>
+    <div class="prog-actions">
+      <button id="removeLastBtn">Remove last</button>
+      <button id="clearBtn">Clear</button>
+    </div>
+  </section>
+
+  <!-- ===== Transport ===== -->
+  <section class="card" aria-label="Playback">
+    <div class="transport-row">
+      <button class="play-btn btn-green" id="playBtn" aria-pressed="false">&#9654; Play</button>
+      <div class="dots" id="dots" aria-label="Beat indicator">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      </div>
+      <div class="tempo">
+        <label for="bpmSlider">Tempo</label>
+        <input type="range" id="bpmSlider" min="60" max="160" step="1" value="96" />
+        <span class="bpm" id="bpmLabel">96 BPM</span>
+      </div>
+      <span class="loop-len" id="loopLen"></span>
+    </div>
+    <div class="toggles-row">
+      <button class="toggle" id="strumToggle" aria-pressed="true">
+        <span class="t-label">Strum</span><span class="track" aria-hidden="true"></span><span class="t-state">On</span>
+      </button>
+      <button class="toggle" id="soundToggle" aria-pressed="true">
+        <span class="t-label">Sound</span><span class="track" aria-hidden="true"></span><span class="t-state">On</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===== Presets ===== -->
+  <section class="card" aria-label="Classic progressions">
+    <div class="card-head">
+      <h2>Classic progressions</h2>
+      <span class="hint">One tap — they follow your key</span>
+    </div>
+    <div class="presets" id="presets"></div>
+  </section>
+
+  <!-- ===== Chord detail + piano ===== -->
+  <section class="card" aria-label="Chord detail">
+    <div class="card-head"><h2>Chord detail</h2></div>
+    <div class="detail-name" id="detailName">C</div>
+    <div class="detail-notes" id="detailNotes">C – E – G</div>
+    <div class="detail-meta">
+      <span>Roman numeral <b id="detailRoman">I</b></span>
+      <span>Function <b id="detailFn">Tonic</b></span>
+      <span>Kind <b id="detailKind">Major triad</b></span>
+    </div>
+    <div class="piano" id="piano" aria-label="One octave piano, C to B"></div>
+  </section>
+
+  <!-- ===== Keep your progressions ===== -->
+  <section class="card" aria-label="Saved progressions">
+    <div class="card-head">
+      <h2>Keep your progressions</h2>
+      <span class="hint">Up to 20</span>
+    </div>
+    <div class="keep-row">
+      <input type="text" id="saveName" maxlength="40" placeholder="Name this progression" aria-label="Name for this progression" />
+      <button class="btn-gold" id="keepBtn">Keep it</button>
+    </div>
+    <ul class="saved-list" id="savedList"></ul>
+    <div class="file-row">
+      <button id="saveFileBtn">Save file</button>
+      <button id="openFileBtn">Open file</button>
+      <span class="hint">Save downloads a JSON file of everything here; Open restores one.</span>
+    </div>
+    <p class="hint keys-help">Keyboard: Space play/stop &middot; 1–7 add a chord &middot; Backspace remove last &middot; S save file &middot; O open file &middot; C clear</p>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="fileInput" accept=".json,application/json" hidden />
+</main>
+
+<script>
+'use strict';
+/* ================= Music theory =================
+   Each key spells its own scale, so chord tones always use the key's
+   note names (in Eb, vii° is D–F–Ab, never C#–E–G#). */
+var KEY_ORDER = ['C','G','D','A','E','B','F#','Db','Ab','Eb','Bb','F'];
+var KEYS = {
+  'C' : ['C','D','E','F','G','A','B'],
+  'G' : ['G','A','B','C','D','E','F#'],
+  'D' : ['D','E','F#','G','A','B','C#'],
+  'A' : ['A','B','C#','D','E','F#','G#'],
+  'E' : ['E','F#','G#','A','B','C#','D#'],
+  'B' : ['B','C#','D#','E','F#','G#','A#'],
+  'F#': ['F#','G#','A#','B','C#','D#','E#'],
+  'Db': ['Db','Eb','F','Gb','Ab','Bb','C'],
+  'Ab': ['Ab','Bb','C','Db','Eb','F','G'],
+  'Eb': ['Eb','F','G','Ab','Bb','C','D'],
+  'Bb': ['Bb','C','D','Eb','F','G','A'],
+  'F' : ['F','G','A','Bb','C','D','E']
+};
+/* Per degree: triad semitone intervals from the root, the added 7th
+   interval, name suffixes and kind labels for triad / 7th forms. */
+var DEGREES = [
+  { roman:'I',    fn:'Tonic',       cls:'tonic', tri:[0,4,7], sev:11, sufT:'',    sufS:'maj7', kindT:'Major triad',        kindS:'Major 7th' },
+  { roman:'ii',   fn:'Subdominant', cls:'sub',   tri:[0,3,7], sev:10, sufT:'m',   sufS:'m7',   kindT:'Minor triad',        kindS:'Minor 7th' },
+  { roman:'iii',  fn:'Tonic',       cls:'tonic', tri:[0,3,7], sev:10, sufT:'m',   sufS:'m7',   kindT:'Minor triad',        kindS:'Minor 7th' },
+  { roman:'IV',   fn:'Subdominant', cls:'sub',   tri:[0,4,7], sev:11, sufT:'',    sufS:'maj7', kindT:'Major triad',        kindS:'Major 7th' },
+  { roman:'V',    fn:'Dominant',    cls:'dom',   tri:[0,4,7], sev:10, sufT:'',    sufS:'7',    kindT:'Major triad',        kindS:'Dominant 7th' },
+  { roman:'vi',   fn:'Tonic',       cls:'tonic', tri:[0,3,7], sev:10, sufT:'m',   sufS:'m7',   kindT:'Minor triad',        kindS:'Minor 7th' },
+  { roman:'vii°', fn:'Dominant',    cls:'dom',   tri:[0,3,6], sev:10, sufT:'dim', sufS:'ø7',   kindT:'Diminished triad',   kindS:'Half-diminished 7th' }
+];
+var LETTER_PC = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+function pcOf(noteName){
+  var pc = LETTER_PC[noteName.charAt(0)];
+  if (noteName.charAt(1) === '#') pc += 1;
+  if (noteName.charAt(1) === 'b') pc -= 1;
+  return ((pc % 12) + 12) % 12;
+}
+/* Build the chord for a scale degree (0-6) in a key. Note names come
+   from scale steps root / +2 / +4 / +6, so spelling stays diatonic. */
+function chordFor(degree, keyName, seventh){
+  var scale = KEYS[keyName], d = DEGREES[degree];
+  var names = [scale[degree], scale[(degree + 2) % 7], scale[(degree + 4) % 7]];
+  var intervals = d.tri.slice();
+  if (seventh){ names.push(scale[(degree + 6) % 7]); intervals.push(d.sev); }
+  var rootMidi = 60 + pcOf(names[0]);
+  return {
+    degree: degree, roman: d.roman, fn: d.fn, cls: d.cls,
+    name: names[0] + (seventh ? d.sufS : d.sufT),
+    kind: seventh ? d.kindS : d.kindT,
+    names: names,
+    midis: intervals.map(function(iv){ return rootMidi + iv; }),
+    pcs: intervals.map(function(iv){ return (pcOf(names[0]) + iv) % 12; })
+  };
+}
+var PRESETS = [
+  { name:'Pop',       seq:[0,4,5,3] },
+  { name:'Doo-wop',   seq:[0,5,3,4] },
+  { name:'Sensitive', seq:[5,3,0,4] },
+  { name:'Jazz turn', seq:[1,4,0,5] },
+  { name:'Blues',     seq:[0,3,4,3] },
+  { name:'Riser',     seq:[5,2,3,4] }
+];
+
+/* ================= State ================= */
+var STORAGE_KEY = 'chordsmith.v1';
+function defaultState(){
+  return { version:1, key:'C', seventh:false, strum:true, sound:true, bpm:96,
+    prog:[0,4,5,3],
+    saved:[{ name:'Golden hour pop', key:'G', seventh:false, prog:[0,4,5,3] }] };
+}
+var state = defaultState();
+var selectedDegree = 0;   // chord shown in the detail panel
+var selSlot = 0;          // progression slot highlighted as selected (-1 = none)
+var playing = false, playTimer = null, beatCount = 0, currentBar = -1;
+
+/* ================= Validation =================
+   One strict validator shared by file import and browser autosave.
+   A bad file returns null and the current data is left untouched. */
+function isIntIn(v, min, max){
+  return typeof v === 'number' && Number.isFinite(v) && Math.floor(v) === v && v >= min && v <= max;
+}
+function validProg(p, allowEmpty){
+  if (!Array.isArray(p) || p.length > 8) return false;
+  if (!allowEmpty && p.length < 1) return false;
+  for (var i = 0; i < p.length; i++) if (!isIntIn(p[i], 0, 6)) return false;
+  return true;
+}
+function validateState(o){
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  if (o.version !== 1) return null;
+  if (KEY_ORDER.indexOf(o.key) < 0) return null;
+  if (typeof o.seventh !== 'boolean' || typeof o.strum !== 'boolean' || typeof o.sound !== 'boolean') return null;
+  if (!isIntIn(o.bpm, 60, 160)) return null;
+  if (!validProg(o.prog, true)) return null;
+  if (!Array.isArray(o.saved) || o.saved.length > 20) return null;
+  var seen = {}, saved = [];
+  for (var i = 0; i < o.saved.length; i++){
+    var s = o.saved[i];
+    if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
+    if (typeof s.name !== 'string') return null;
+    var nm = s.name.trim();
+    if (nm.length < 1 || nm.length > 40 || seen[nm]) return null;
+    seen[nm] = true;
+    if (KEY_ORDER.indexOf(s.key) < 0) return null;
+    if (typeof s.seventh !== 'boolean') return null;
+    if (!validProg(s.prog, false)) return null;
+    saved.push({ name:nm, key:s.key, seventh:s.seventh, prog:s.prog.slice() });
+  }
+  return { version:1, key:o.key, seventh:o.seventh, strum:o.strum, sound:o.sound,
+    bpm:o.bpm, prog:o.prog.slice(), saved:saved };
+}
+function persist(){
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
+}
+function loadStored(){
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    var v = validateState(JSON.parse(raw));
+    if (v){ state = v; selectedDegree = state.prog.length ? state.prog[0] : 0; selSlot = state.prog.length ? 0 : -1; }
+  } catch (e) { /* corrupt storage: keep the sample defaults */ }
+}
+
+/* ================= Audio (Web Audio synthesis) ================= */
+var actx = null, master = null;
+function ensureAudio(){
+  if (!actx){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    actx = new AC();
+    master = actx.createGain(); master.gain.value = 0.9; master.connect(actx.destination);
+  }
+  if (actx.state === 'suspended') actx.resume();
+  return true;
+}
+function playNote(midi, when, dur, vol){
+  var osc = actx.createOscillator(), g = actx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.linearRampToValueAtTime(vol, when + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  osc.connect(g); g.connect(master);
+  osc.start(when); osc.stop(when + dur + 0.05);
+}
+function playChord(degree, durSec){
+  if (!state.sound || !ensureAudio()) return;
+  var ch = chordFor(degree, state.key, state.seventh);
+  var t = actx.currentTime + 0.02;
+  playNote(ch.midis[0] - 12, t, durSec, 0.13); /* soft bass root */
+  ch.midis.forEach(function(m, i){
+    playNote(m, t + (state.strum ? i * 0.07 : 0), durSec, 0.21);
+  });
+}
+function playSingleNote(pc){
+  if (!state.sound || !ensureAudio()) return;
+  playNote(60 + pc, actx.currentTime + 0.02, 1.1, 0.24);
+}
+
+/* ================= DOM helpers ================= */
+function $(id){ return document.getElementById(id); }
+var toastTimer = null;
+function toast(msg){
+  var el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2400);
+}
+function romansOf(prog){ return prog.map(function(d){ return DEGREES[d].roman; }).join('–'); }
+
+/* ================= Rendering ================= */
+function renderKeyBand(){
+  var box = $('keyChips'); box.innerHTML = '';
+  KEY_ORDER.forEach(function(k){
+    var b = document.createElement('button');
+    b.className = 'chip'; b.textContent = k;
+    b.setAttribute('aria-pressed', k === state.key ? 'true' : 'false');
+    b.addEventListener('click', function(){
+      state.key = k; persist(); renderAll();
+      toast('Key of ' + k + ' major — same progression, new chords.');
+    });
+    box.appendChild(b);
+  });
+  $('scaleNotes').innerHTML = 'Scale: <b>' + KEYS[state.key].join(' · ') + '</b>';
+  $('paletteKey').textContent = state.key + ' major';
+  var t = $('seventhToggle');
+  t.setAttribute('aria-pressed', state.seventh ? 'true' : 'false');
+  $('seventhState').textContent = state.seventh ? 'On' : 'Off';
+}
+function renderPalette(){
+  var box = $('palette'); box.innerHTML = '';
+  for (var d = 0; d < 7; d++){
+    (function(deg){
+      var ch = chordFor(deg, state.key, state.seventh), info = DEGREES[deg];
+      var b = document.createElement('button');
+      b.className = 'chord-btn';
+      b.setAttribute('aria-label', 'Add ' + ch.name + ', ' + info.roman + ', ' + info.fn);
+      b.innerHTML = '<span class="roman">' + info.roman + '</span>' +
+        '<span class="cname">' + ch.name + '</span>' +
+        '<span class="fn fn-' + info.cls + '">' + info.fn + '</span>' +
+        '<span class="bar bar-' + info.cls + '"></span>';
+      b.addEventListener('click', function(){ addChord(deg); });
+      box.appendChild(b);
+    })(d);
+  }
+}
+function renderSlots(){
+  var box = $('slots'); box.innerHTML = '';
+  for (var i = 0; i < 8; i++){
+    (function(idx){
+      var slot = document.createElement('div');
+      slot.className = 'slot' + (idx < state.prog.length ? '' : ' empty');
+      slot.id = 'slot-' + idx;
+      if (idx === selSlot && idx < state.prog.length) slot.classList.add('sel');
+      if (idx < state.prog.length){
+        var ch = chordFor(state.prog[idx], state.key, state.seventh);
+        var main = document.createElement('button');
+        main.className = 'slot-main';
+        main.setAttribute('aria-label', 'Play ' + ch.name + ', slot ' + (idx + 1));
+        main.innerHTML = '<span class="s-name">' + ch.name + '</span><span class="s-roman">' + ch.roman + '</span>';
+        main.addEventListener('click', function(){
+          selSlot = idx; selectedDegree = state.prog[idx];
+          renderSlots(); renderDetail(); playChord(selectedDegree, 1.4);
+        });
+        var x = document.createElement('button');
+        x.className = 'slot-x'; x.textContent = '×';
+        x.setAttribute('aria-label', 'Remove ' + ch.name + ' from slot ' + (idx + 1));
+        x.addEventListener('click', function(){ removeAt(idx); });
+        slot.appendChild(main); slot.appendChild(x);
+      } else {
+        var empty = document.createElement('button');
+        empty.className = 'slot-empty-btn'; empty.textContent = idx + 1;
+        empty.setAttribute('aria-label', 'Empty slot ' + (idx + 1));
+        empty.addEventListener('click', function(){
+          toast('That slot is empty — tap a chord above to fill it.');
+        });
+        slot.appendChild(empty);
+      }
+      box.appendChild(slot);
+    })(i);
+  }
+  $('progCount').textContent = state.prog.length + ' of 8 chords';
+  $('removeLastBtn').disabled = state.prog.length === 0;
+  $('clearBtn').disabled = state.prog.length === 0;
+  renderLoopLen();
+}
+function renderLoopLen(){
+  var secs = state.prog.length * 4 * 60 / state.bpm;
+  $('loopLen').textContent = state.prog.length ? 'Loop: ' + secs.toFixed(1) + ' s' : 'Loop: —';
+}
+function renderTransport(){
+  $('bpmSlider').value = state.bpm;
+  $('bpmLabel').textContent = state.bpm + ' BPM';
+  setToggle($('strumToggle'), state.strum);
+  setToggle($('soundToggle'), state.sound);
+  var pb = $('playBtn');
+  pb.innerHTML = playing ? '&#9632; Stop' : '&#9654; Play';
+  pb.setAttribute('aria-pressed', playing ? 'true' : 'false');
+}
+function setToggle(btn, on){
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.querySelector('.t-state').textContent = on ? 'On' : 'Off';
+}
+function renderDetail(){
+  var ch = chordFor(selectedDegree, state.key, state.seventh);
+  $('detailName').textContent = ch.name;
+  $('detailNotes').textContent = ch.names.join(' – ');
+  $('detailRoman').textContent = ch.roman;
+  $('detailFn').textContent = ch.fn;
+  $('detailKind').textContent = ch.kind;
+  var lit = {};
+  ch.pcs.forEach(function(pc){ lit[pc] = true; });
+  var keys = $('piano').querySelectorAll('[data-pc]');
+  for (var i = 0; i < keys.length; i++){
+    keys[i].classList.toggle('lit', !!lit[keys[i].getAttribute('data-pc')]);
+  }
+}
+function renderPresets(){
+  var box = $('presets'); box.innerHTML = '';
+  PRESETS.forEach(function(p){
+    var b = document.createElement('button');
+    b.className = 'preset';
+    b.innerHTML = '<span class="p-name">' + p.name + '</span><span class="p-seq">' + romansOf(p.seq) + '</span>';
+    b.addEventListener('click', function(){
+      state.prog = p.seq.slice();
+      selectedDegree = p.seq[0]; selSlot = 0;
+      persist(); renderSlots(); renderDetail();
+      playChord(selectedDegree, 1.4);
+      toast(p.name + ' loaded in ' + state.key + ': ' + romansOf(p.seq) + '.');
+    });
+    box.appendChild(b);
+  });
+}
+var armedDelete = null, armedTimer = null;
+function renderSaved(){
+  var list = $('savedList'); list.innerHTML = '';
+  if (!state.saved.length){
+    var li = document.createElement('li');
+    li.className = 'hint'; li.textContent = 'Nothing kept yet — build a progression and press “Keep it”.';
+    list.appendChild(li); return;
+  }
+  state.saved.forEach(function(entry){
+    var li = document.createElement('li'); li.className = 'saved-item';
+    var info = document.createElement('div'); info.className = 's-info';
+    info.innerHTML = '<div class="s-name"></div><div class="s-meta">Key ' + entry.key +
+      (entry.seventh ? ' · 7ths on' : ' · triads') + ' · ' + romansOf(entry.prog) + '</div>';
+    info.querySelector('.s-name').textContent = entry.name;
+    var load = document.createElement('button'); load.textContent = 'Load';
+    load.addEventListener('click', function(){
+      state.key = entry.key; state.seventh = entry.seventh; state.prog = entry.prog.slice();
+      selectedDegree = entry.prog[0]; selSlot = 0;
+      persist(); renderAll();
+      playChord(selectedDegree, 1.4);
+      toast('Loaded “' + entry.name + '”.');
+    });
+    var del = document.createElement('button'); del.textContent = 'Delete';
+    del.setAttribute('aria-label', 'Delete ' + entry.name);
+    del.addEventListener('click', function(){
+      if (armedDelete === entry.name){
+        state.saved = state.saved.filter(function(s){ return s.name !== entry.name; });
+        armedDelete = null; persist(); renderSaved(); toast('Deleted “' + entry.name + '”.');
+      } else {
+        armedDelete = entry.name;
+        del.textContent = 'Sure?'; del.classList.add('del-armed');
+        clearTimeout(armedTimer);
+        armedTimer = setTimeout(function(){ armedDelete = null; renderSaved(); }, 3000);
+      }
+    });
+    li.appendChild(info); li.appendChild(load); li.appendChild(del);
+    list.appendChild(li);
+  });
+}
+function renderAll(){
+  renderKeyBand(); renderPalette(); renderSlots(); renderTransport(); renderDetail(); renderSaved();
+}
+
+/* ================= Piano (built once) ================= */
+function buildPiano(){
+  var piano = $('piano');
+  var whites = document.createElement('div'); whites.className = 'whites';
+  var whitePcs = [0,2,4,5,7,9,11], whiteNames = ['C','D','E','F','G','A','B'];
+  whitePcs.forEach(function(pc, i){
+    var k = document.createElement('button');
+    k.className = 'wkey'; k.setAttribute('data-pc', pc);
+    k.setAttribute('aria-label', 'Play note ' + whiteNames[i]);
+    k.innerHTML = '<span class="klabel">' + whiteNames[i] + '</span>';
+    k.addEventListener('click', function(){ playSingleNote(pc); });
+    whites.appendChild(k);
+  });
+  piano.appendChild(whites);
+  /* Black keys sit on the boundaries after C, D, F, G, A (in 1/7 steps). */
+  var blacks = [ {pc:1, after:1}, {pc:3, after:2}, {pc:6, after:4}, {pc:8, after:5}, {pc:10, after:6} ];
+  blacks.forEach(function(b){
+    var k = document.createElement('button');
+    k.className = 'bkey'; k.setAttribute('data-pc', b.pc);
+    k.style.left = (b.after * 100 / 7) + '%';
+    k.setAttribute('aria-label', 'Play black key, pitch class ' + b.pc);
+    k.addEventListener('click', function(){ playSingleNote(b.pc); });
+    piano.appendChild(k);
+  });
+}
+
+/* ================= Progression actions ================= */
+function addChord(deg){
+  selectedDegree = deg;
+  if (state.prog.length >= 8){
+    renderDetail();
+    toast('The progression is full (8 chords) — remove one to add more.');
+    playChord(deg, 1.2);
+    return;
+  }
+  state.prog.push(deg); selSlot = state.prog.length - 1;
+  persist(); renderSlots(); renderDetail();
+  playChord(deg, 1.4);
+}
+function removeAt(idx){
+  state.prog.splice(idx, 1);
+  if (selSlot >= state.prog.length) selSlot = state.prog.length - 1;
+  if (state.prog.length) selectedDegree = state.prog[Math.max(0, selSlot)];
+  persist(); renderSlots(); renderDetail();
+}
+function removeLast(){
+  if (!state.prog.length){ toast('Nothing to remove — the progression is already empty.'); return; }
+  removeAt(state.prog.length - 1);
+}
+function clearProg(){
+  if (!state.prog.length){ toast('The progression is already empty.'); return; }
+  state.prog = []; selSlot = -1;
+  persist(); renderSlots();
+  toast('Progression cleared. Tap a chord to start a new one.');
+}
+
+/* ================= Playback transport ================= */
+function beatMs(){ return 60000 / state.bpm; }
+function updateDots(){
+  var dots = $('dots').children, on = playing ? beatCount % 4 : -1;
+  for (var i = 0; i < 4; i++) dots[i].classList.toggle('on', i === on);
+}
+function markPlayingSlot(){
+  for (var i = 0; i < 8; i++){
+    var el = $('slot-' + i);
+    if (el) el.classList.toggle('playing', playing && i === currentBar);
+  }
+}
+function tickBeat(){
+  if (!state.prog.length){ stopPlayback(); return; }
+  var bar = Math.floor(beatCount / 4) % state.prog.length;
+  if (beatCount % 4 === 0){
+    currentBar = bar;
+    playChord(state.prog[bar], beatMs() * 4 / 1000 * 0.95);
+    markPlayingSlot();
+  }
+  updateDots();
+  beatCount++;
+}
+function startPlayback(){
+  if (!state.prog.length){ toast('Add a chord first — tap any chord button above.'); return; }
+  if (!ensureAudio() && state.sound){ /* no audio available: still run the visual loop */ }
+  playing = true; beatCount = 0; currentBar = -1;
+  renderTransport();
+  tickBeat();
+  playTimer = setInterval(tickBeat, beatMs());
+}
+function stopPlayback(){
+  playing = false; currentBar = -1;
+  if (playTimer){ clearInterval(playTimer); playTimer = null; }
+  renderTransport(); updateDots(); markPlayingSlot();
+}
+function togglePlay(){ playing ? stopPlayback() : startPlayback(); }
+function restartTimerIfPlaying(){
+  if (!playing) return;
+  clearInterval(playTimer);
+  playTimer = setInterval(tickBeat, beatMs());
+}
+
+/* ================= Save / Open files ================= */
+function downloadSave(){
+  var blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'chordsmith-progressions.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  toast('Saved chordsmith-progressions.json');
+}
+function openFile(){
+  var input = $('fileInput');
+  input.value = '';
+  input.click();
+}
+function handleFile(){
+  var f = $('fileInput').files[0];
+  if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var parsed;
+    try { parsed = JSON.parse(reader.result); }
+    catch (e) { toast('That file is not valid JSON — your current work is unchanged.'); return; }
+    var v = validateState(parsed); /* validate fully BEFORE touching state */
+    if (!v){ toast('That file failed validation — your current work is unchanged.'); return; }
+    stopPlayback();
+    state = v;
+    selectedDegree = state.prog.length ? state.prog[0] : 0;
+    selSlot = state.prog.length ? 0 : -1;
+    persist(); renderAll();
+    toast('File loaded — key of ' + state.key + ', ' + state.prog.length + ' chords, ' + state.saved.length + ' kept.');
+  };
+  reader.readAsText(f);
+}
+
+/* ================= Keep it ================= */
+function keepCurrent(){
+  var name = $('saveName').value.trim();
+  if (!name){ toast('Give it a name first, then press “Keep it”.'); return; }
+  if (!state.prog.length){ toast('The progression is empty — add a chord before keeping it.'); return; }
+  if (state.saved.length >= 20){ toast('You already have 20 kept progressions — delete one to make room.'); return; }
+  for (var i = 0; i < state.saved.length; i++){
+    if (state.saved[i].name === name){ toast('“' + name + '” is already kept — pick a different name.'); return; }
+  }
+  state.saved.push({ name:name, key:state.key, seventh:state.seventh, prog:state.prog.slice() });
+  $('saveName').value = '';
+  persist(); renderSaved();
+  toast('Kept “' + name + '”.');
+}
+
+/* ================= Wiring ================= */
+function wire(){
+  $('seventhToggle').addEventListener('click', function(){
+    state.seventh = !state.seventh; persist(); renderAll();
+  });
+  $('strumToggle').addEventListener('click', function(){
+    state.strum = !state.strum; persist(); renderTransport();
+    toast('Strum ' + (state.strum ? 'on — chord notes ripple in.' : 'off — chord notes land together.'));
+  });
+  $('soundToggle').addEventListener('click', function(){
+    state.sound = !state.sound; persist(); renderTransport();
+  });
+  $('playBtn').addEventListener('click', togglePlay);
+  $('bpmSlider').addEventListener('input', function(){
+    state.bpm = Number(this.value);
+    $('bpmLabel').textContent = state.bpm + ' BPM';
+    renderLoopLen(); restartTimerIfPlaying(); persist();
+  });
+  $('removeLastBtn').addEventListener('click', removeLast);
+  $('clearBtn').addEventListener('click', clearProg);
+  $('keepBtn').addEventListener('click', keepCurrent);
+  $('saveName').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); keepCurrent(); } });
+  $('saveFileBtn').addEventListener('click', downloadSave);
+  $('openFileBtn').addEventListener('click', openFile);
+  $('fileInput').addEventListener('change', handleFile);
+  document.addEventListener('keydown', function(e){
+    var t = e.target, tag = t && t.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key;
+    if (k === ' '){ e.preventDefault(); togglePlay(); }
+    else if (k >= '1' && k <= '7'){ addChord(Number(k) - 1); }
+    else if (k === 'Backspace'){ e.preventDefault(); removeLast(); }
+    else if (k === 's' || k === 'S'){ downloadSave(); }
+    else if (k === 'o' || k === 'O'){ openFile(); }
+    else if (k === 'c' || k === 'C'){ clearProg(); }
+  });
+}
+
+/* ================= Go ================= */
+loadStored();
+buildPiano();
+renderPresets();
+renderAll();
+wire();
+</script>
+</body>
+</html>

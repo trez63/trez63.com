@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Build 2026-12-07 — Parallax</title>
+<style>
+:root{
+  --bg:#0f1115;--panel:#171a21;--ink:#e8eaf0;--mute:#8d93a3;--line:#2a2f3a;
+  --accent:#5ad1ff;--accent-ink:#06202c;--danger:#ff7a7a;
+}
+html[data-theme="light"]{
+  --bg:#f3f4f7;--panel:#ffffff;--ink:#171a21;--mute:#636a7a;--line:#d9dce4;
+  --accent:#0a7bc2;--accent-ink:#ffffff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:hidden}
+header{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:22px;margin:0;letter-spacing:.04em}
+h1 small{font-weight:400;color:var(--mute);font-size:13px;margin-left:8px;letter-spacing:0}
+.spacer{flex:1}
+button,select,input[type=text]{font:inherit;min-width:44px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+input[type=text]{cursor:text;font-size:16px;min-width:0}
+button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button:active{transform:translateY(1px)}
+label.ctl{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute);min-width:0}
+label.ctl span b{color:var(--ink);font-weight:500}
+input[type=range]{width:100%;min-height:44px;margin:0;accent-color:var(--accent)}
+main{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px;max-width:1500px;margin:0 auto}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+section h2{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--mute);margin:0 0 8px}
+.canvaswrap{position:relative;width:100%;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:#000}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#depth{cursor:crosshair}
+.guides{position:absolute;top:8px;left:0;right:0;display:flex;justify-content:center;gap:0;pointer-events:none}
+.guides i{width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid #000;display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.tools button{min-width:44px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+#stereo{image-rendering:pixelated;image-rendering:crisp-edges}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#overlay.show{display:flex}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:560px;max-height:90vh;overflow:auto;width:100%}
+.card h3{margin:0 0 8px}
+.card kbd{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px}
+.card table{border-collapse:collapse;width:100%;font-size:14px}
+.card td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:top}
+#msg{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:10;max-width:90vw}
+#msg.err{background:var(--danger);color:#2a0000}
+@media (max-width:820px){
+  main{grid-template-columns:1fr;padding:10px}
+  #out{order:0}#edit{order:1}
+  h1 small{display:none}
+  header{gap:6px;padding:8px 10px}
+  header button{padding:0 10px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Parallax<small>paint a depth map, see it in 3D with your bare eyes</small></h1>
+  <div class="spacer"></div>
+  <button id="saveBtn" title="Save (Ctrl+S)">Save</button>
+  <button id="openBtn" title="Open">Open</button>
+  <button id="pngBtn" title="Export stereogram as PNG">PNG</button>
+  <button id="themeBtn" title="Theme (T)">Dark</button>
+  <button id="helpBtn" title="Help (Ctrl+/)">?</button>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</header>
+
+<main>
+<section id="out">
+  <h2>Stereogram — relax your eyes until the two dots become three</h2>
+  <div class="canvaswrap">
+    <canvas id="stereo"></canvas>
+    <div class="guides" id="guides"><i></i><i></i></div>
+  </div>
+  <div class="grid3">
+    <label class="ctl"><span>Pattern</span>
+      <select id="pattern"><option value="bw">Random dots</option><option value="color">Colour dots</option><option value="confetti">Confetti</option><option value="marble">Marble</option></select></label>
+    <label class="ctl"><span>Dot size <b id="dotV">2</b></span><input type="range" id="dot" min="1" max="4" value="2"></label>
+    <label class="ctl"><span>Eye gap <b id="eyeV">180</b> px</span><input type="range" id="eye" min="120" max="280" value="180"></label>
+    <label class="ctl"><span>Depth <b id="muV">0.33</b></span><input type="range" id="mu" min="10" max="60" value="33"></label>
+    <label class="ctl"><span>Viewing</span><select id="view"><option value="wall">Wall-eyed</option><option value="cross">Cross-eyed</option></select></label>
+    <label class="ctl"><span>Texture</span><button id="shuffle" title="New random texture (R)">Shuffle</button></label>
+  </div>
+</section>
+
+<section id="edit">
+  <h2>Depth map — bright is near, dark is far</h2>
+  <div class="canvaswrap"><canvas id="depth"></canvas></div>
+  <div class="row tools" id="tools">
+    <button data-tool="raise" class="on" title="Raise (B)">Raise</button>
+    <button data-tool="lower" title="Lower (E)">Lower</button>
+    <button data-tool="smooth" title="Smooth (S)">Smooth</button>
+    <button data-tool="sphere" title="Tap to stamp a sphere">Sphere</button>
+    <button data-tool="ring" title="Tap to stamp a ring">Ring</button>
+    <button data-tool="pyramid" title="Tap to stamp a pyramid">Pyramid</button>
+    <button data-tool="text" title="Tap to stamp the text">Text</button>
+  </div>
+  <div class="row">
+    <input type="text" id="word" value="HELLO" maxlength="12" placeholder="Text to stamp" style="flex:1">
+    <button id="undoBtn" title="Undo (Ctrl+Z)">Undo</button>
+    <button id="invertBtn" title="Invert depth (I)">Invert</button>
+    <button id="clearBtn" title="Clear">Clear</button>
+  </div>
+  <div class="grid3">
+    <label class="ctl"><span>Size <b id="sizeV">40</b></span><input type="range" id="size" min="6" max="120" value="40"></label>
+    <label class="ctl"><span>Strength <b id="strV">50</b>%</span><input type="range" id="str" min="5" max="100" value="50"></label>
+    <label class="ctl"><span>Height <b id="hgtV">80</b>%</span><input type="range" id="hgt" min="10" max="100" value="80"></label>
+  </div>
+  <p class="hint">Drag to paint with Raise, Lower and Smooth. Tap to stamp shapes. Shortcuts: <kbd>[</kbd> <kbd>]</kbd> size, <kbd>Ctrl+/</kbd> help.</p>
+</section>
+</main>
+
+<div id="overlay"><div class="card">
+  <h3>Parallax — how to see it</h3>
+  <p>The stereogram hides the depth map in a repeating texture. Hold the screen at arm's length, look <em>through</em> it as if at something far behind, and let the two guide dots drift into three. When they lock, the picture snaps into 3D. If it looks inside-out, switch to Cross-eyed viewing. Paint the depth map on the other panel and the stereogram regenerates as you draw.</p>
+  <table>
+    <tr><td><kbd>B</kbd> / <kbd>E</kbd> / <kbd>S</kbd></td><td>Raise / Lower / Smooth brush</td></tr>
+    <tr><td><kbd>[</kbd> / <kbd>]</kbd></td><td>Brush size down / up</td></tr>
+    <tr><td><kbd>I</kbd></td><td>Invert the depth map</td></tr>
+    <tr><td><kbd>R</kbd></td><td>Shuffle the texture</td></tr>
+    <tr><td><kbd>V</kbd></td><td>Toggle wall-eyed / cross-eyed</td></tr>
+    <tr><td><kbd>T</kbd></td><td>Toggle dark / light theme</td></tr>
+    <tr><td><kbd>Ctrl+Z</kbd></td><td>Undo</td></tr>
+    <tr><td><kbd>Ctrl+S</kbd></td><td>Save the depth map and settings as JSON</td></tr>
+    <tr><td><kbd>Ctrl+/</kbd> · <kbd>Esc</kbd></td><td>Open / close this help</td></tr>
+  </table>
+  <p class="hint">Save, Open and PNG export work when the file is opened directly in a browser (the artifact viewer blocks downloads). Nothing leaves the page.</p>
+  <div class="row"><button id="closeHelp" class="on">Close</button></div>
+</div></div>
+<div id="msg"></div>
+
+<script>
+'use strict';
+// ---------- state ----------
+const DW = 320, DH = 240;                      // depth grid (4:3)
+const S = { depth: new Float32Array(DW*DH), tool:'raise', size:40, str:50, hgt:80,
+  pattern:'bw', dot:2, eye:180, mu:0.33, view:'wall', seed:7, word:'HELLO' };
+const undo = [];
+const $ = id => document.getElementById(id);
+const depthC = $('depth'), stereoC = $('stereo');
+const dctx = depthC.getContext('2d'), sctx = stereoC.getContext('2d');
+depthC.width = DW; depthC.height = DH;
+
+// ---------- seeded random ----------
+function rng(seed){ let s = seed>>>0 || 1; return () => { s ^= s<<13; s ^= s>>>17; s ^= s<<5; return ((s>>>0) % 1e6)/1e6; }; }
+
+// ---------- depth editing ----------
+function snapshot(){ undo.push(new Float32Array(S.depth)); if (undo.length>25) undo.shift(); }
+function clamp01(v){ return v<0?0:v>1?1:v; }
+function brush(cx, cy, mode){
+  const r = S.size/2, k = S.str/100, d = S.depth, h = S.hgt/100;
+  const x0=Math.max(0,cx-r|0), x1=Math.min(DW-1,cx+r|0), y0=Math.max(0,cy-r|0), y1=Math.min(DH-1,cy+r|0);
+  for (let y=y0;y<=y1;y++) for (let x=x0;x<=x1;x++){
+    const dx=x-cx, dy=y-cy, t=Math.sqrt(dx*dx+dy*dy)/r; if (t>1) continue;
+    const w = (1-t*t)*(1-t*t)*k*0.25, i=y*DW+x;        // soft falloff
+    if (mode==='raise') d[i]=clamp01(d[i]+w*(h-d[i]+0.15));
+    else if (mode==='lower') d[i]=clamp01(d[i]-w*(d[i]+0.15));
+    else { // smooth: blend toward the 3x3 mean
+      let s=0,n=0; for (let yy=y-1;yy<=y+1;yy++) for (let xx=x-1;xx<=x+1;xx++) if (xx>=0&&yy>=0&&xx<DW&&yy<DH){ s+=d[yy*DW+xx]; n++; }
+      d[i]+= (s/n-d[i])*w*2;
+    }
+  }
+}
+function stamp(cx, cy, kind){
+  const r = Math.max(8, S.size*1.2), d = S.depth, h = S.hgt/100;
+  if (kind==='text') return stampText(cx, cy);
+  const x0=Math.max(0,cx-r|0), x1=Math.min(DW-1,cx+r|0), y0=Math.max(0,cy-r|0), y1=Math.min(DH-1,cy+r|0);
+  for (let y=y0;y<=y1;y++) for (let x=x0;x<=x1;x++){
+    const dx=(x-cx)/r, dy=(y-cy)/r, t=Math.sqrt(dx*dx+dy*dy); let z=0;
+    if (kind==='sphere') z = t<1 ? Math.sqrt(1-t*t) : 0;
+    else if (kind==='ring'){ const q=(t-0.68)/0.3; z = Math.abs(q)<1 ? Math.sqrt(1-q*q) : 0; }
+    else if (kind==='pyramid') z = Math.max(0, 1-Math.max(Math.abs(dx),Math.abs(dy)));
+    const i=y*DW+x; d[i]=Math.max(d[i], z*h);
+  }
+}
+function stampText(cx, cy){
+  const c=document.createElement('canvas'); c.width=DW; c.height=DH; const g=c.getContext('2d');
+  g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle';
+  g.font=`bold ${Math.max(20,S.size*1.6)}px system-ui,sans-serif`; g.fillText(S.word||'HI', cx, cy);
+  const px=g.getImageData(0,0,DW,DH).data, d=S.depth, h=S.hgt/100;
+  for (let i=0;i<DW*DH;i++) if (px[i*4+3]>128) d[i]=Math.max(d[i],h);
+}
+function drawDepth(){
+  const img=dctx.createImageData(DW,DH), p=img.data, d=S.depth;
+  for (let y=0;y<DH;y++) for (let x=0;x<DW;x++){
+    const i=y*DW+x, z=d[i];
+    const gx = (x<DW-1?d[i+1]:z)-(x>0?d[i-1]:z), gy=(y<DH-1?d[i+DW]:z)-(y>0?d[i-DW]:z);
+    const shade = 40+z*170 + (gx-gy)*600;           // relief shading so bumps read at a glance
+    const v = shade<0?0:shade>255?255:shade;
+    p[i*4]=v*0.85; p[i*4+1]=v*0.9; p[i*4+2]=v; p[i*4+3]=255;
+  }
+  dctx.putImageData(img,0,0);
+}
+
+// ---------- stereogram (Thimbleby, Inglis & Witten 1994, with hidden-surface removal) ----------
+function texture(w, h, kind, seed){
+  const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'), R=rng(seed);
+  const img=g.createImageData(w,h), p=img.data;
+  if (kind==='bw' || kind==='color'){
+    const pal=[[255,90,90],[90,200,255],[255,220,80],[120,230,140],[230,120,255],[255,255,255]];
+    for (let i=0;i<w*h;i++){ const c2 = kind==='bw' ? (R()<0.5?[0,0,0]:[255,255,255]) : pal[R()*pal.length|0]; p[i*4]=c2[0];p[i*4+1]=c2[1];p[i*4+2]=c2[2];p[i*4+3]=255; }
+    g.putImageData(img,0,0);
+  } else if (kind==='confetti'){
+    g.fillStyle='#1b2030'; g.fillRect(0,0,w,h);
+    for (let n=0;n<w*h/14;n++){ g.fillStyle=`hsl(${R()*360|0} 80% ${50+R()*30|0}%)`; const r=1+R()*2.5; g.beginPath(); g.arc(R()*w,R()*h,r,0,7); g.fill(); }
+  } else { // marble: layered value noise through a hue ramp
+    const grid=(gw,gh)=>{ const a=new Float32Array(gw*gh); for(let i=0;i<a.length;i++) a[i]=R(); return a; };
+    const oct=[[grid(9,9),8],[grid(17,17),16],[grid(33,33),32]];
+    for (let y=0;y<h;y++) for (let x=0;x<w;x++){
+      let v=0, amp=1, tot=0;
+      for (const [gr,n] of oct){ const fx=x/w*(n), fy=y/h*(n), ix=fx|0, iy=fy|0, u=fx-ix, t=fy-iy, N=n+1;
+        const s=(a,b)=>gr[(b%N)*N+(a%N)]; const l=s(ix,iy)*(1-u)+s(ix+1,iy)*u, m=s(ix,iy+1)*(1-u)+s(ix+1,iy+1)*u;
+        v+=(l*(1-t)+m*t)*amp; tot+=amp; amp*=0.5; }
+      v/=tot; const i=(y*w+x)*4, hue=200+v*160, L=30+Math.abs(Math.sin(v*18))*55;
+      const col=hsl(hue, 70, L); p[i]=col[0]; p[i+1]=col[1]; p[i+2]=col[2]; p[i+3]=255;
+    }
+    g.putImageData(img,0,0);
+  }
+  return g.getImageData(0,0,w,h).data;
+}
+function hsl(h,s,l){ s/=100; l/=100; const k=n=>(n+h/30)%12, a=s*Math.min(l,1-l), f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1)); return [f(0)*255,f(8)*255,f(4)*255]; }
+
+function sampleDepth(u, v){ // bilinear sample of the depth grid at unit coords
+  const x=u*(DW-1), y=v*(DH-1), ix=x|0, iy=y|0, fx=x-ix, fy=y-iy, d=S.depth;
+  const x1=Math.min(ix+1,DW-1), y1=Math.min(iy+1,DH-1);
+  return (d[iy*DW+ix]*(1-fx)+d[iy*DW+x1]*fx)*(1-fy) + (d[y1*DW+ix]*(1-fx)+d[y1*DW+x1]*fx)*fy;
+}
+function renderStereo(){
+  const cssW = stereoC.clientWidth || 600, cssH = Math.round(cssW*0.75);
+  const W = Math.max(60, Math.round(cssW/S.dot)), H = Math.round(W*0.75);
+  const E = S.eye/S.dot, mu = S.mu, cross = S.view==='cross';
+  const sepFar = Math.round(E*(1-0)/(2-0)); // separation of the far plane
+  const tex = texture(sepFar, H, S.pattern, S.seed);
+  const out = new Uint8ClampedArray(W*H*4), z = new Float32Array(W), same = new Int32Array(W);
+  for (let y=0;y<H;y++){
+    for (let x=0;x<W;x++){ const d=sampleDepth(x/(W-1), y/(H-1)); z[x]= cross ? 1-d : d; same[x]=x; }
+    for (let x=0;x<W;x++){
+      const zx=z[x], s=Math.round((1-mu*zx)*E/(2-mu*zx));
+      let left=x-(s>>1), right=left+s;
+      if (left<0 || right>=W) continue;
+      let visible=true, t=1, zt;
+      do { zt = zx + 2*(2-mu*zx)*t/(mu*E);
+           visible = (x-t<0 || z[x-t]<zt) && (x+t>=W || z[x+t]<zt); t++; } while (visible && zt<1);
+      if (!visible) continue;
+      let l=same[left];
+      while (l!==left && l!==right){
+        if (l<right){ left=l; l=same[left]; } else { same[left]=right; left=right; l=same[left]; right=l; }
+      }
+      same[left]=right;
+    }
+    for (let x=W-1;x>=0;x--){
+      const o=(y*W+x)*4;
+      if (same[x]===x){ const t=(y*sepFar + (x%sepFar))*4; out[o]=tex[t]; out[o+1]=tex[t+1]; out[o+2]=tex[t+2]; }
+      else { const q=(y*W+same[x])*4; out[o]=out[q]; out[o+1]=out[q+1]; out[o+2]=out[q+2]; }
+      out[o+3]=255;
+    }
+  }
+  const small=document.createElement('canvas'); small.width=W; small.height=H;
+  small.getContext('2d').putImageData(new ImageData(out,W,H),0,0);
+  const dpr=Math.min(3, window.devicePixelRatio||1);
+  stereoC.width=Math.round(cssW*dpr); stereoC.height=Math.round(cssH*dpr);
+  sctx.imageSmoothingEnabled=false; sctx.drawImage(small,0,0,stereoC.width,stereoC.height);
+  const g=$('guides'); g.style.gap=(sepFar*S.dot-12)+'px';
+}
+let pending=false;
+function refresh(){ if (pending) return; pending=true; requestAnimationFrame(()=>{ pending=false; drawDepth(); renderStereo(); }); }
+
+// ---------- pointer painting ----------
+let painting=false;
+function gridPos(ev){ const r=depthC.getBoundingClientRect(); return [ (ev.clientX-r.left)/r.width*DW, (ev.clientY-r.top)/r.height*DH ]; }
+depthC.addEventListener('pointerdown', ev=>{
+  ev.preventDefault(); depthC.setPointerCapture(ev.pointerId); snapshot();
+  const [x,y]=gridPos(ev);
+  if (['raise','lower','smooth'].includes(S.tool)){ painting=true; brush(x,y,S.tool); } else stamp(x,y,S.tool);
+  refresh();
+});
+depthC.addEventListener('pointermove', ev=>{ if(!painting) return; const [x,y]=gridPos(ev); brush(x,y,S.tool); refresh(); });
+const stop=()=>{ painting=false; };
+depthC.addEventListener('pointerup', stop); depthC.addEventListener('pointercancel', stop);
+
+// ---------- controls ----------
+function setTool(t){ S.tool=t; document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on', b.dataset.tool===t)); }
+$('tools').addEventListener('click', ev=>{ const b=ev.target.closest('button'); if (b) setTool(b.dataset.tool); });
+function bindRange(id, key, show, scale=1, after=refresh){
+  const el=$(id); el.addEventListener('input', ()=>{ S[key]=+el.value*scale; $(show).textContent=scale===1?el.value:(+el.value*scale).toFixed(2); after(); });
+}
+bindRange('size','size','sizeV',1,()=>{}); bindRange('str','str','strV',1,()=>{}); bindRange('hgt','hgt','hgtV',1,()=>{});
+bindRange('dot','dot','dotV'); bindRange('eye','eye','eyeV'); bindRange('mu','mu','muV',0.01);
+$('pattern').addEventListener('change', e=>{ S.pattern=e.target.value; refresh(); });
+$('view').addEventListener('change', e=>{ S.view=e.target.value; refresh(); });
+$('word').addEventListener('input', e=>{ S.word=e.target.value.toUpperCase(); });
+$('shuffle').addEventListener('click', ()=>{ S.seed=(Math.random()*1e9)|0; refresh(); });
+$('undoBtn').addEventListener('click', doUndo);
+$('invertBtn').addEventListener('click', ()=>{ snapshot(); S.depth.forEach((v,i,a)=>a[i]=1-v); refresh(); });
+$('clearBtn').addEventListener('click', ()=>{ snapshot(); S.depth.fill(0); refresh(); });
+function doUndo(){ if (!undo.length) return toast('Nothing to undo'); S.depth=undo.pop(); refresh(); }
+function syncUI(){
+  $('size').value=S.size; $('str').value=S.str; $('hgt').value=S.hgt; $('dot').value=S.dot; $('eye').value=S.eye; $('mu').value=Math.round(S.mu*100);
+  $('sizeV').textContent=S.size; $('strV').textContent=S.str; $('hgtV').textContent=S.hgt; $('dotV').textContent=S.dot; $('eyeV').textContent=S.eye; $('muV').textContent=S.mu.toFixed(2);
+  $('pattern').value=S.pattern; $('view').value=S.view; $('word').value=S.word; setTool(S.tool);
+}
+
+// ---------- theme / help / toast ----------
+const root=document.documentElement;
+function setTheme(t){ root.dataset.theme=t; $('themeBtn').textContent = t==='light'?'Dark':'Light'; try{ localStorage.setItem('parallax-theme',t);}catch(e){} }
+let saved=null; try{ saved=localStorage.getItem('parallax-theme'); }catch(e){}
+setTheme(saved || (matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));
+$('themeBtn').addEventListener('click', ()=>setTheme(root.dataset.theme==='light'?'dark':'light'));
+const overlay=$('overlay');
+const toggleHelp=on=>overlay.classList.toggle('show', on===undefined?!overlay.classList.contains('show'):on);
+$('helpBtn').addEventListener('click', ()=>toggleHelp(true)); $('closeHelp').addEventListener('click', ()=>toggleHelp(false));
+overlay.addEventListener('click', e=>{ if (e.target===overlay) toggleHelp(false); });
+let msgT; function toast(text, err){ const m=$('msg'); m.textContent=text; m.className=err?'err':''; m.style.display='block'; clearTimeout(msgT); msgT=setTimeout(()=>m.style.display='none', 2600); }
+
+// ---------- save / open / png ----------
+function rle(){ // quantise to bytes and run-length encode: [value, count, value, count, ...]
+  const out=[]; let prev=-1, n=0;
+  for (let i=0;i<S.depth.length;i++){ const v=Math.round(S.depth[i]*255); if (v===prev) n++; else { if (n) out.push(prev,n); prev=v; n=1; } }
+  out.push(prev,n); return out;
+}
+function unrle(arr){ const d=new Float32Array(DW*DH); let i=0; for (let k=0;k<arr.length;k+=2){ const v=arr[k]/255, n=arr[k+1]; for (let j=0;j<n&&i<d.length;j++) d[i++]=v; } return d; }
+function today(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function download(blob, name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+function serialize(){ const {depth, ...settings}=S; return JSON.stringify({app:'Parallax', version:1, w:DW, h:DH, settings, depth:rle()}); }
+function restore(obj){
+  if (!obj || obj.app!=='Parallax') throw new Error('Not a Parallax file (missing app name).');
+  if (obj.version!==1) throw new Error('Unsupported Parallax version '+obj.version+'.');
+  if (obj.w!==DW || obj.h!==DH || !Array.isArray(obj.depth)) throw new Error('Depth map has the wrong shape.');
+  snapshot(); Object.assign(S, obj.settings||{}); S.depth=unrle(obj.depth); syncUI(); refresh();
+}
+$('saveBtn').addEventListener('click', ()=>{ download(new Blob([serialize()],{type:'application/json'}), `parallax-${today()}.json`); toast('Saved parallax-'+today()+'.json'); });
+$('openBtn').addEventListener('click', ()=>$('file').click());
+$('file').addEventListener('change', ev=>{
+  const f=ev.target.files[0]; if (!f) return; const r=new FileReader();
+  r.onload=()=>{ try { restore(JSON.parse(r.result)); toast('Opened '+f.name); } catch(e){ toast('Could not open: '+e.message, true); } ev.target.value=''; };
+  r.readAsText(f);
+});
+$('pngBtn').addEventListener('click', ()=>stereoC.toBlob(b=>{ download(b, `parallax-${today()}.png`); toast('Exported PNG'); }));
+
+// ---------- keyboard ----------
+document.addEventListener('keydown', ev=>{
+  const tag=(ev.target.tagName||'').toLowerCase();
+  if (ev.key==='/' && (ev.ctrlKey||ev.metaKey)){ ev.preventDefault(); toggleHelp(); return; }
+  if (ev.key==='Escape'){ toggleHelp(false); return; }
+  if (tag==='input'||tag==='textarea'||tag==='select'||ev.target.isContentEditable) return;
+  const k=ev.key.toLowerCase(), mod=ev.ctrlKey||ev.metaKey;
+  if (mod && k==='z'){ ev.preventDefault(); doUndo(); return; }
+  if (mod && k==='s'){ ev.preventDefault(); $('saveBtn').click(); return; }
+  if (mod) return;
+  const map={ b:()=>setTool('raise'), e:()=>setTool('lower'), s:()=>setTool('smooth'),
+    '[':()=>{ S.size=Math.max(6,S.size-6); syncUI(); }, ']':()=>{ S.size=Math.min(120,S.size+6); syncUI(); },
+    i:()=>$('invertBtn').click(), r:()=>$('shuffle').click(), t:()=>$('themeBtn').click(),
+    v:()=>{ S.view=S.view==='wall'?'cross':'wall'; syncUI(); refresh(); } };
+  if (map[k]){ ev.preventDefault(); map[k](); }
+});
+
+// ---------- demo scene ----------
+function demo(){
+  S.depth.fill(0); S.hgt=85; S.size=52;
+  for (let i=0;i<S.depth.length;i++){ const y=(i/DW|0)/DH; S.depth[i]=y*0.12; }   // gentle floor
+  stamp(95,95,'sphere'); S.size=40; stamp(225,100,'ring'); S.size=34; stamp(160,185,'pyramid');
+  S.size=28; S.hgt=70; stampText(160,30); S.hgt=80; S.size=40;
+}
+demo(); syncUI(); refresh();
+addEventListener('resize', refresh);
+</script>
+</body>
+</html>

@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Daily Build 2026-12-07 — PolyGrid — Microtonal Temperament & Polyrhythmic Euclidean Sequencer Studio</title>
+<style>
+  :root {
+    --bg: #0b0d13; --surf: #131722; --card: #1a2030; --line: #2a334a;
+    --ink: #f1f5f9; --muted: #94a3b8; --pri: #a855f7; --sec: #22d3ee;
+    --hit: #f59e0b; --del: #fb7185; --r: 10px;
+  }
+  [data-theme="light"] {
+    --bg: #f8fafc; --surf: #ffffff; --card: #f1f5f9; --line: #cbd5e1;
+    --ink: #0f172a; --muted: #64748b; --pri: #7e22ce; --sec: #0891b2;
+    --hit: #d97706; --del: #e11d48;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--ink); min-height: 100dvh; display: flex; flex-direction: column; }
+  header { background: var(--surf); border-bottom: 1px solid var(--line); padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .title-wrap { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.98rem; }
+  .badge { width: 10px; height: 10px; border-radius: 3px; background: var(--sec); box-shadow: 0 0 10px var(--sec); }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, label.btn, select { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; font-size: 0.78rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: 0.14s; }
+  button:hover, label.btn:hover { border-color: var(--sec); color: var(--sec); }
+  button.play { background: var(--pri); color: #fff; border-color: var(--pri); }
+  input[type="file"] { display: none; }
+
+  .strip { background: var(--surf); border-bottom: 1px solid var(--line); padding: 10px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .stat { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+  .stat span { display: block; font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat strong { font-size: 0.96rem; margin-top: 2px; display: block; }
+
+  .workspace { max-width: 1380px; width: 100%; margin: 0 auto; padding: 16px; flex: 1; display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }
+  .box { background: var(--surf); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .box-h { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+
+  .tracks { display: flex; flex-direction: column; gap: 10px; }
+  .track { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; }
+  .track.active { border-color: var(--pri); box-shadow: 0 0 0 1px var(--pri); }
+  .track-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.78rem; }
+  .steps { display: grid; gap: 4px; width: 100%; }
+  .step { height: 32px; border-radius: 5px; border: 1px solid var(--line); background: var(--card); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; cursor: pointer; user-select: none; touch-action: manipulation; }
+  .step.on { background: var(--pri); border-color: var(--pri); color: #fff; }
+  .step.accent-hit.on { background: var(--sec); border-color: var(--sec); color: #061318; }
+  .step.now { outline: 2px solid var(--hit); outline-offset: -1px; }
+
+  .ctrl { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl label { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); }
+  .ctrl input[type="range"] { width: 100%; accent-color: var(--pri); }
+  .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  canvas { width: 100%; height: 175px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); display: block; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.18s; padding: 16px; z-index: 50; }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+  .modal { background: var(--surf); border: 1px solid var(--line); border-radius: 12px; max-width: 460px; width: 100%; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; font-size: 0.76rem; }
+  .kitem { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; display: flex; justify-content: space-between; }
+  kbd { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-weight: 700; }
+
+  @media (max-width: 900px) {
+    .workspace { grid-template-columns: 1fr; padding: 10px; }
+    .step { height: 36px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="title-wrap"><span class="badge"></span>PolyGrid — Microtonal Temperament & Polyrhythmic Euclidean Sequencer Studio</div>
+  <div class="bar">
+    <button id="playBtn" class="play">▶ Play Audio</button>
+    <button id="resetBtn">↺ Reset</button>
+    <button id="saveBtn">💾 Save JSON</button>
+    <label class="btn" for="openFile">📂 Open JSON</label>
+    <input type="file" id="openFile" accept=".json">
+    <button id="themeBtn">🌓 Theme</button>
+    <button id="helpBtn">❓ Help</button>
+  </div>
+</header>
+
+<div class="strip">
+  <div class="stat"><span>Temperament</span><strong id="stTemp" style="color:var(--sec);">19-EDO</strong></div>
+  <div class="stat"><span>Polyrhythm Ratio</span><strong id="stRatio" style="color:var(--pri);">5 : 7 : 8</strong></div>
+  <div class="stat"><span>Active Step</span><strong id="stStep" style="color:var(--hit);">Bar 1 · 01</strong></div>
+  <div class="stat"><span>Selected Voice</span><strong id="stVoice">Voice #1</strong></div>
+</div>
+
+<main class="workspace">
+  <section class="box">
+    <div class="box-h"><span>Euclidean Polyrhythm Matrix</span><span id="bpmTag">126 BPM</span></div>
+    <div id="trackList" class="tracks"></div>
+  </section>
+
+  <section class="box">
+    <div class="box-h"><span>Tuning &amp; Voice Sculptor</span><span id="rootTag">ROOT: 220 Hz</span></div>
+    <div class="ctrl">
+      <label>Tuning System</label>
+      <select id="tuningSel">
+        <option value="19edo">19-EDO (Neutral Thirds &amp; Soft Fifths)</option>
+        <option value="24edo">24-EDO (Quarter-Tone Microtonal)</option>
+        <option value="ji">Just Intonation (5-Limit Harmonic Ratios)</option>
+        <option value="bohlen">Bohlen-Pierce (Tritave 3:1 Scale)</option>
+      </select>
+    </div>
+    <div class="ctrl"><label>Tempo BPM: <span id="vBpm">126</span></label><input id="inBpm" type="range" min="60" max="200" step="2" value="126"></div>
+    <div class="ctrl"><label>Root Pitch Hz: <span id="vRoot">220</span></label><input id="inRoot" type="range" min="110" max="440" step="5" value="220"></div>
+    <hr style="border:none;border-top:1px solid var(--line);margin:2px 0;">
+    <div class="ctrl"><label>Steps N: <span id="vSteps">12</span></label><input id="inSteps" type="range" min="3" max="16" step="1" value="12"></div>
+    <div class="ctrl"><label>Pulses K (Euclidean): <span id="vPulses">5</span></label><input id="inPulses" type="range" min="1" max="16" step="1" value="5"></div>
+    <div class="ctrl"><label>Scale Degree Offset: <span id="vDeg">0</span></label><input id="inDeg" type="range" min="0" max="18" step="1" value="0"></div>
+    <div class="row3">
+      <button id="addVoice">+ Voice</button>
+      <button id="randSteps">✦ Euclid</button>
+      <button id="delVoice" style="color:var(--del);">✕ Remove</button>
+    </div>
+    <div class="box-h" style="margin-top:4px;"><span>Microtonal Pitch &amp; Phase Wheel</span><span id="centsTag">0.0¢</span></div>
+    <canvas id="wheelCanvas"></canvas>
+  </section>
+</main>
+
+<div class="overlay" id="helpOverlay">
+  <div class="modal">
+    <h3>PolyGrid Shortcuts</h3>
+    <p style="font-size:0.8rem;color:var(--muted);line-height:1.45;">Generates rotating Euclidean rhythm patterns mapped onto microtonal scales with live WebAudio synthesis. Click steps to toggle hits; drag or select voices to sculpt polyrhythms.</p>
+    <div class="keys">
+      <div class="kitem"><span>Play / Mute Synth</span> <kbd>Space</kbd></div>
+      <div class="kitem"><span>Add Voice</span> <kbd>N</kbd></div>
+      <div class="kitem"><span>Regen Euclidean</span> <kbd>E</kbd></div>
+      <div class="kitem"><span>Cycle Tuning</span> <kbd>M</kbd></div>
+      <div class="kitem"><span>Prev / Next Voice</span> <kbd>[</kbd> / <kbd>]</kbd></div>
+      <div class="kitem"><span>Remove Voice</span> <kbd>Del</kbd></div>
+      <div class="kitem"><span>Reset Session</span> <kbd>R</kbd></div>
+      <div class="kitem"><span>Save JSON</span> <kbd>S</kbd></div>
+      <div class="kitem"><span>Open JSON</span> <kbd>O</kbd></div>
+      <div class="kitem"><span>Toggle Theme</span> <kbd>T</kbd></div>
+      <div class="kitem"><span>Help / Close</span> <kbd>?</kbd> / <kbd>Esc</kbd></div>
+    </div>
+    <button id="closeHelp" class="play" style="justify-content:center;">Close</button>
+  </div>
+</div>
+
+<script>
+const TUNINGS = {
+  '19edo': { label: '19-EDO', divs: 19, periodRatio: 2, ratios: null },
+  '24edo': { label: '24-EDO', divs: 24, periodRatio: 2, ratios: null },
+  'ji': { label: 'Just Intonation', divs: 12, periodRatio: 2, ratios: [1, 16/15, 9/8, 6/5, 5/4, 4/3, 45/32, 3/2, 8/5, 5/3, 9/5, 15/8] },
+  'bohlen': { label: 'Bohlen-Pierce', divs: 13, periodRatio: 3, ratios: null }
+};
+const WAVE_TYPES = ['triangle', 'sine', 'sawtooth'];
+
+let state = { tuning: '19edo', bpm: 126, root: 220 };
+let voices = [], selId = null, nextId = 1, playing = false, tickCount = 0, timerId = null;
+let audioCtx = null;
+
+function euclidPattern(steps, pulses) {
+  const n = Math.max(1, steps), k = Math.max(0, Math.min(n, pulses));
+  const out = new Array(n).fill(false);
+  if (k === 0) return out;
+  let bucket = 0;
+  for (let i = 0; i < n; i++) {
+    bucket += k;
+    if (bucket >= n) { bucket -= n; out[i] = true; }
+  }
+  return out;
+}
+
+function degreeFreq(deg, octaveShift = 0) {
+  const t = TUNINGS[state.tuning] || TUNINGS['19edo'];
+  const idx = ((deg % t.divs) + t.divs) % t.divs;
+  const oct = Math.floor(deg / t.divs) + octaveShift;
+  let mult = 1;
+  if (t.ratios) {
+    mult = t.ratios[idx % t.ratios.length] * Math.pow(t.periodRatio, oct);
+  } else {
+    mult = Math.pow(t.periodRatio, idx / t.divs + oct);
+  }
+  return state.root * mult;
+}
+
+function triggerTone(voice, stepIdx) {
+  if (!playing) return;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  const deg = voice.deg + (stepIdx % 4 === 0 ? 7 : stepIdx % 2 === 0 ? 4 : 0);
+  osc.type = voice.wave;
+  osc.frequency.setValueAtTime(Math.min(2400, Math.max(65, degreeFreq(deg, voice.oct))), now);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(0.09, now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.19);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.21);
+}
+
+function resetDemo() {
+  nextId = 1; tickCount = 0;
+  state = { tuning: '19edo', bpm: 126, root: 220 };
+  const mk = (name, steps, pulses, deg, oct, wave, accentHit) => ({
+    id: nextId++, name, steps, pulses, deg, oct, wave, accentHit,
+    grid: euclidPattern(steps, pulses)
+  });
+  voices = [
+    mk('Voice #1 · Sub Pulse', 12, 5, 0, -1, 'triangle', false),
+    mk('Voice #2 · Fifth Lattice', 7, 4, 11, 0, 'sine', true),
+    mk('Voice #3 · Neutral Lead', 8, 3, 6, 0, 'sawtooth', false)
+  ];
+  selId = voices[0].id;
+  syncControls();
+  renderAll();
+}
+
+function addVoice() {
+  const id = nextId++;
+  const steps = [5, 7, 9, 11, 13, 15][id % 6];
+  const pulses = Math.max(2, Math.round(steps * 0.42));
+  const v = {
+    id, name: `Voice #${id}`, steps, pulses,
+    deg: (id * 3) % 16, oct: 0, wave: WAVE_TYPES[id % WAVE_TYPES.length], accentHit: id % 2 === 0,
+    grid: euclidPattern(steps, pulses)
+  };
+  voices.push(v);
+  selId = v.id;
+  syncControls();
+  renderAll();
+}
+
+function syncControls() {
+  const t = TUNINGS[state.tuning] || TUNINGS['19edo'];
+  document.getElementById('tuningSel').value = state.tuning;
+  document.getElementById('inBpm').value = state.bpm;
+  document.getElementById('vBpm').innerText = state.bpm;
+  document.getElementById('bpmTag').innerText = `${state.bpm} BPM`;
+  document.getElementById('inRoot').value = state.root;
+  document.getElementById('vRoot').innerText = state.root;
+  document.getElementById('rootTag').innerText = `ROOT: ${state.root} Hz`;
+  document.getElementById('inDeg').max = Math.max(6, t.divs - 1);
+
+  const cur = voices.find(v => v.id === selId) || voices[0];
+  document.getElementById('stVoice').innerText = cur ? cur.name : 'None';
+  if (cur) {
+    document.getElementById('inSteps').value = cur.steps;
+    document.getElementById('vSteps').innerText = cur.steps;
+    document.getElementById('inPulses').value = Math.min(cur.steps, cur.pulses);
+    document.getElementById('vPulses').innerText = Math.min(cur.steps, cur.pulses);
+    document.getElementById('inDeg').value = cur.deg;
+    document.getElementById('vDeg').innerText = cur.deg;
+  }
+}
+
+function renderMatrix() {
+  const wrap = document.getElementById('trackList');
+  wrap.innerHTML = '';
+  voices.forEach(v => {
+    const card = document.createElement('div');
+    card.className = 'track' + (v.id === selId ? ' active' : '');
+    card.addEventListener('click', () => { selId = v.id; syncControls(); renderAll(); });
+
+    const top = document.createElement('div');
+    top.className = 'track-top';
+    const curStep = tickCount % v.steps;
+    top.innerHTML = `<strong>${v.name}</strong><span>E(${v.pulses}, ${v.steps}) · Deg ${v.deg} · ${Math.round(degreeFreq(v.deg, v.oct))} Hz</span>`;
+
+    const gridEl = document.createElement('div');
+    gridEl.className = 'steps';
+    gridEl.style.gridTemplateColumns = `repeat(${v.steps}, minmax(0, 1fr))`;
+
+    for (let i = 0; i < v.steps; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'step' + (v.grid[i] ? ' on' : '') + (v.accentHit ? ' accent-hit' : '') + (playing && i === curStep ? ' now' : '');
+      cell.innerText = v.grid[i] ? '●' : String(i + 1).padStart(2, '0');
+      cell.addEventListener('click', ev => {
+        ev.stopPropagation();
+        selId = v.id;
+        v.grid[i] = !v.grid[i];
+        v.pulses = v.grid.filter(Boolean).length;
+        syncControls();
+        renderAll();
+      });
+      gridEl.appendChild(cell);
+    }
+
+    card.appendChild(top);
+    card.appendChild(gridEl);
+    wrap.appendChild(card);
+  });
+}
+
+function renderWheel() {
+  const canvas = document.getElementById('wheelCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth || 340, h = canvas.clientHeight || 175;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+
+  const cs = getComputedStyle(document.documentElement);
+  const line = cs.getPropertyValue('--line').trim();
+  const muted = cs.getPropertyValue('--muted').trim();
+  const pri = cs.getPropertyValue('--pri').trim();
+  const sec = cs.getPropertyValue('--sec').trim();
+  const hit = cs.getPropertyValue('--hit').trim();
+
+  const t = TUNINGS[state.tuning] || TUNINGS['19edo'];
+  const cx = w * 0.5, cy = h * 0.52, r = Math.min(w, h) * 0.36;
+
+  ctx.strokeStyle = line; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+
+  for (let i = 0; i < t.divs; i++) {
+    const ang = (i / t.divs) * Math.PI * 2 - Math.PI / 2;
+    const x1 = cx + Math.cos(ang) * (r - 5), y1 = cy + Math.sin(ang) * (r - 5);
+    const x2 = cx + Math.cos(ang) * (r + 5), y2 = cy + Math.sin(ang) * (r + 5);
+    ctx.strokeStyle = muted; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+
+  voices.forEach((v, idx) => {
+    const ang = ((v.deg % t.divs) / t.divs) * Math.PI * 2 - Math.PI / 2;
+    const active = v.id === selId;
+    const px = cx + Math.cos(ang) * (r * 0.72), py = cy + Math.sin(ang) * (r * 0.72);
+    ctx.strokeStyle = active ? hit : (idx % 2 === 0 ? pri : sec);
+    ctx.lineWidth = active ? 2.5 : 1.5;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+    ctx.fillStyle = active ? hit : (idx % 2 === 0 ? pri : sec);
+    ctx.beginPath(); ctx.arc(px, py, active ? 6 : 4.5, 0, Math.PI * 2); ctx.fill();
+  });
+
+  const cur = voices.find(v => v.id === selId) || voices[0];
+  const cents = cur ? ((cur.deg / t.divs) * 1200).toFixed(1) : '0.0';
+  document.getElementById('centsTag').innerText = `${cents}¢`;
+  ctx.restore();
+}
+
+function renderAll() {
+  const t = TUNINGS[state.tuning] || TUNINGS['19edo'];
+  document.getElementById('stTemp').innerText = t.label;
+  document.getElementById('stRatio').innerText = voices.map(v => v.steps).join(' : ') || '—';
+  document.getElementById('stStep').innerText = `Bar ${Math.floor(tickCount / 12) + 1} · ${String((tickCount % 12) + 1).padStart(2, '0')}`;
+  renderMatrix();
+  renderWheel();
+}
+
+function startClock() {
+  clearInterval(timerId);
+  const ms = Math.max(80, Math.round((60000 / state.bpm) / 2));
+  timerId = setInterval(() => {
+    if (!playing) return;
+    tickCount++;
+    voices.forEach(v => {
+      const s = tickCount % v.steps;
+      if (v.grid[s]) triggerTone(v, s);
+    });
+    renderAll();
+  }, ms);
+}
+
+function togglePlay() {
+  playing = !playing;
+  document.getElementById('playBtn').innerText = playing ? '⏹ Stop Audio' : '▶ Play Audio';
+  if (playing && !audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+  }
+  if (playing && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  startClock();
+  renderAll();
+}
+
+document.getElementById('playBtn').addEventListener('click', togglePlay);
+document.getElementById('resetBtn').addEventListener('click', () => { playing = false; document.getElementById('playBtn').innerText = '▶ Play Audio'; clearInterval(timerId); resetDemo(); });
+document.getElementById('tuningSel').addEventListener('change', e => { state.tuning = e.target.value; syncControls(); renderAll(); });
+document.getElementById('inBpm').addEventListener('input', e => { state.bpm = parseInt(e.target.value, 10); syncControls(); startClock(); });
+document.getElementById('inRoot').addEventListener('input', e => { state.root = parseInt(e.target.value, 10); syncControls(); renderAll(); });
+
+document.getElementById('inSteps').addEventListener('input', e => {
+  const cur = voices.find(v => v.id === selId);
+  if (cur) {
+    cur.steps = parseInt(e.target.value, 10);
+    cur.pulses = Math.min(cur.steps, cur.pulses);
+    cur.grid = euclidPattern(cur.steps, cur.pulses);
+    syncControls(); renderAll();
+  }
+});
+
+document.getElementById('inPulses').addEventListener('input', e => {
+  const cur = voices.find(v => v.id === selId);
+  if (cur) {
+    cur.pulses = Math.min(cur.steps, parseInt(e.target.value, 10));
+    cur.grid = euclidPattern(cur.steps, cur.pulses);
+    syncControls(); renderAll();
+  }
+});
+
+document.getElementById('inDeg').addEventListener('input', e => {
+  const cur = voices.find(v => v.id === selId);
+  if (cur) { cur.deg = parseInt(e.target.value, 10); syncControls(); renderAll(); }
+});
+
+document.getElementById('addVoice').addEventListener('click', addVoice);
+document.getElementById('randSteps').addEventListener('click', () => {
+  const cur = voices.find(v => v.id === selId);
+  if (cur) { cur.grid = euclidPattern(cur.steps, cur.pulses); renderAll(); }
+});
+document.getElementById('delVoice').addEventListener('click', () => {
+  if (voices.length > 1) {
+    voices = voices.filter(v => v.id !== selId);
+    selId = voices[0].id;
+    syncControls(); renderAll();
+  }
+});
+
+function saveJson() {
+  const blob = new Blob([JSON.stringify({ state, voices }, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `polygrid-2026-12-07.json`;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+document.getElementById('saveBtn').addEventListener('click', saveJson);
+document.getElementById('openFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (d.state && Array.isArray(d.voices) && d.voices.length > 0) {
+        state = { ...state, ...d.state }; voices = d.voices;
+        nextId = Math.max(...voices.map(x => x.id)) + 1;
+        selId = voices[0].id; syncControls(); startClock(); renderAll();
+      }
+    } catch { alert('Invalid PolyGrid JSON.'); }
+  };
+  rd.readAsText(f);
+});
+
+const helpOverlay = document.getElementById('helpOverlay');
+document.getElementById('helpBtn').addEventListener('click', () => helpOverlay.classList.add('show'));
+document.getElementById('closeHelp').addEventListener('click', () => helpOverlay.classList.remove('show'));
+document.getElementById('themeBtn').addEventListener('click', () => {
+  document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  renderAll();
+});
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  else if (k === 'n') { e.preventDefault(); addVoice(); }
+  else if (k === 'e') { e.preventDefault(); document.getElementById('randSteps').click(); }
+  else if (k === 'm') {
+    e.preventDefault();
+    const keys = Object.keys(TUNINGS);
+    state.tuning = keys[(keys.indexOf(state.tuning) + 1) % keys.length];
+    syncControls(); renderAll();
+  }
+  else if (e.key === '[' || e.key === ']') {
+    e.preventDefault();
+    const idx = voices.findIndex(v => v.id === selId);
+    selId = voices[(idx + (e.key === ']' ? 1 : voices.length - 1)) % voices.length].id;
+    syncControls(); renderAll();
+  }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); document.getElementById('delVoice').click(); }
+  else if (k === 'r') { e.preventDefault(); document.getElementById('resetBtn').click(); }
+  else if (k === 's') { e.preventDefault(); saveJson(); }
+  else if (k === 'o') { e.preventDefault(); document.getElementById('openFile').click(); }
+  else if (e.key === 't') { e.preventDefault(); document.getElementById('themeBtn').click(); }
+  else if (e.key === '?') { e.preventDefault(); helpOverlay.classList.add('show'); }
+  else if (e.key === 'Escape') helpOverlay.classList.remove('show');
+});
+
+window.addEventListener('resize', renderWheel);
+resetDemo();
+</script>
+</body>
+</html>

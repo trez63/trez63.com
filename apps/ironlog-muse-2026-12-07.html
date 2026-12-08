@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Daily Build 2026-12-07 — Ironlog</title>
+<style>
+  /* ---------- Iron & chalk theme ---------- */
+  :root{ --bg:#101216; --card:#1b1e25; --card2:#14171d; --line:#2a2f3a; --chalk:#f2efe9; --muted:#9aa1ad; --ember:#ff5a2a; --ember-dark:#d9431c; --steel:#6ea8fe; --volt:#c8f04a; --radius:16px; }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{ margin:0; background:var(--bg); color:var(--chalk); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; font-size:16px; line-height:1.45; }
+  .wrap{max-width:660px;margin:0 auto;padding:18px 16px 96px}
+  h1,h2{margin:0;line-height:1.15}
+  h2{font-size:1.25rem;font-weight:800;letter-spacing:.01em}
+  button,input,select{font:inherit;color:inherit}
+  button{min-height:44px;cursor:pointer;border-radius:10px;border:1px solid var(--line); background:#232833;color:var(--chalk);padding:10px 16px;font-weight:650}
+  button:active{transform:translateY(1px)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+  input,select{min-height:48px;width:100%;min-width:0;background:var(--card2); border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px}
+  label{display:block;font-size:.82rem;font-weight:650;color:var(--muted);margin-bottom:6px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius); padding:18px;margin-top:16px}
+  .muted{color:var(--muted)}
+  .num{font-variant-numeric:tabular-nums}
+  /* ---------- Top bar: unit + sound ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .today{color:var(--muted);font-size:.92rem;font-weight:600}
+  .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .segmented{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .segmented button{border:0;border-radius:0;background:var(--card);min-width:56px;padding:10px 14px}
+  .segmented button.active{background:var(--ember);color:#fff}
+  /* ---------- Stats strip ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 12px;min-width:0}
+  .stat .value{font-size:1.28rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .stat .label{color:var(--muted);font-size:.76rem;font-weight:650;margin-top:2px;line-height:1.3}
+  /* ---------- Workout header ---------- */
+  .workout-head{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:14px}
+  .workout-head .name-field{flex:1 1 200px;min-width:0}
+  .elapsed{text-align:right;min-width:76px}
+  .elapsed .time{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .elapsed .label{color:var(--muted);font-size:.76rem;font-weight:650}
+  .primary{background:var(--ember);border-color:var(--ember);color:#fff}
+  .primary:hover{background:var(--ember-dark)}
+  .empty{color:var(--muted);padding:22px 6px 8px;text-align:center}
+  /* ---------- Exercise cards ---------- */
+  .exercise{background:var(--card2);border:1px solid var(--line);border-radius:14px; padding:16px;margin-top:14px}
+  .ex-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+  .ex-name{font-size:1.08rem;font-weight:800;overflow-wrap:anywhere}
+  .ex-meta{color:var(--muted);font-size:.9rem;margin-top:3px}
+  .best{color:var(--volt);font-weight:700;white-space:nowrap}
+  .best.none{color:var(--muted);font-weight:600}
+  .danger-ghost{background:transparent;color:#ff8a70;border-color:#4a2c26;flex:0 0 auto}
+  button.armed{background:#5a1f14;border-color:var(--ember);color:#ffd9cf}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{display:inline-flex;align-items:center;gap:4px;background:#232833;border:1px solid var(--line); border-radius:999px;padding:2px 4px 2px 14px;font-weight:650;font-variant-numeric:tabular-nums;min-height:44px}
+  .chip .pr{background:var(--volt);color:#161a08;border-radius:999px;padding:1px 8px; font-size:.72rem;font-weight:850;letter-spacing:.04em}
+  .chip button{min-height:44px;min-width:44px;padding:6px 10px;border:0;background:transparent; color:var(--muted);border-radius:999px;font-size:1.05rem}
+  .chip button.armed{color:#ffd9cf;background:#5a1f14;font-size:.85rem}
+  .no-sets{color:var(--muted);font-size:.92rem;margin-top:12px}
+  .ex-volume{color:var(--muted);font-size:.9rem;margin-top:12px}
+  .ex-volume strong{color:var(--chalk);font-variant-numeric:tabular-nums}
+  .log-row{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:flex-end;margin-top:12px}
+  .log-row .primary{min-height:48px;white-space:nowrap}
+  /* ---------- Rest timer ---------- */
+  .timer{text-align:center}
+  .timer h2{text-align:left}
+  .timer-time{font-size:3.4rem;font-weight:850;line-height:1.05;margin-top:10px; font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  .timer-status{color:var(--muted);font-weight:650;min-height:1.45em}
+  .timer.done .timer-status{color:var(--volt)}
+  .track{height:10px;background:#232833;border-radius:999px;overflow:hidden;margin:14px 0 16px}
+  #timerBar{height:100%;width:100%;background:var(--steel);border-radius:999px;transition:width .25s linear}
+  .timer.done #timerBar{background:var(--volt)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+  .timer.done .timer-time{animation:pulse 1s ease-in-out 3}
+  @media (prefers-reduced-motion:reduce){
+    .timer.done .timer-time{animation:none}
+    #timerBar{transition:none}
+    button:active{transform:none}
+  }
+  .chip-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .chip-row button{min-width:68px}
+  .chip-row button.active{background:var(--steel);border-color:var(--steel);color:#0b1526}
+  .timer-actions{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+  .timer-actions button{min-width:128px}
+  /* ---------- Add exercise / history / data ---------- */
+  .add-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
+  .add-form{margin-top:14px}
+  .add-form .primary{width:100%;margin-top:14px;min-height:48px}
+  .hist-head{display:flex;align-items:center;gap:10px}
+  .count{background:#232833;border:1px solid var(--line);border-radius:999px; padding:2px 11px;font-weight:750;font-variant-numeric:tabular-nums}
+  .hist-row{display:flex;gap:12px;align-items:center;justify-content:space-between; border-top:1px solid var(--line);padding:14px 0;flex-wrap:wrap}
+  .hist-row:first-of-type{border-top:0}
+  .hist-main{min-width:0;flex:1 1 240px}
+  .hist-name{font-weight:800;overflow-wrap:anywhere}
+  .hist-meta{color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}
+  .hist-ex{color:var(--muted);font-size:.86rem;margin-top:2px;overflow-wrap:anywhere}
+  .hist-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .data-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .data-grid button{min-height:48px}
+  .hint{color:var(--muted);font-size:.85rem;margin-top:12px}
+  /* ---------- Toast ---------- */
+  #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom)); transform:translate(-50%,16px);background:#f2efe9;color:#14161c;font-weight:700; padding:13px 20px;border-radius:999px;box-shadow:0 10px 32px rgba(0,0,0,.5); opacity:0;pointer-events:none;transition:opacity .2s,transform .2s; max-width:calc(100vw - 32px);text-align:center;z-index:10}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (prefers-reduced-motion:reduce){
+    #toast{transition:none}
+  }
+  /* ---------- Phone layout ---------- */
+  @media (max-width:560px){
+    .wrap{padding:14px 12px 96px}
+    .stats{grid-template-columns:1fr 1fr}
+    .card{padding:16px 14px}
+    .timer-time{font-size:3rem}
+    .workout-head .primary{flex:1 1 100%}
+    .log-row{grid-template-columns:1fr 1fr}
+    .log-row .primary{grid-column:1 / -1;width:100%}
+    .hist-actions{width:100%}
+    .hist-actions button{flex:1}
+    .data-grid{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <!-- Unit + sound controls -->
+  <div class="topbar">
+    <div class="today" id="todayLabel"></div>
+    <div class="controls">
+      <div class="segmented" role="group" aria-label="Weight unit">
+        <button type="button" id="unitKg" aria-pressed="true">kg</button>
+        <button type="button" id="unitLb" aria-pressed="false">lb</button>
+      </div>
+      <button type="button" id="soundBtn" aria-pressed="true">Sound: On</button>
+    </div>
+  </div>
+  <!-- Stats strip -->
+  <section class="stats" aria-label="Training stats">
+    <div class="stat"><div class="value" id="stSessions">0</div><div class="label">Sessions · last 7 days</div></div>
+    <div class="stat"><div class="value" id="stVolume">0 kg</div><div class="label">Volume today</div></div>
+    <div class="stat"><div class="value" id="stSets">0</div><div class="label">Sets today</div></div>
+    <div class="stat"><div class="value" id="stBest">—</div><div class="label">Heaviest set today</div></div>
+  </section>
+  <!-- Today's workout -->
+  <section class="card" aria-label="Today's workout">
+    <h2>Today&rsquo;s workout</h2>
+    <div class="workout-head">
+      <div class="name-field">
+        <label for="workoutName">Workout name</label>
+        <input id="workoutName" type="text" maxlength="60" autocomplete="off">
+      </div>
+      <div class="elapsed">
+        <div class="time" id="workoutElapsed">00:00</div>
+        <div class="label">Elapsed</div>
+      </div>
+      <button type="button" class="primary" id="finishBtn">Finish workout</button>
+    </div>
+    <div class="empty" id="workoutEmpty" hidden>No exercises yet — add your first one below.</div>
+    <div id="workoutList"></div>
+  </section>
+  <!-- Rest timer -->
+  <section class="card timer" id="timerCard" aria-label="Rest timer">
+    <h2>Rest timer</h2>
+    <div class="timer-time" id="timerTime">01:30</div>
+    <div class="timer-status" id="timerStatus" role="status">Ready</div>
+    <div class="track"><div id="timerBar"></div></div>
+    <div class="chip-row" role="group" aria-label="Rest duration">
+      <button type="button" data-rest="60">60s</button> <button type="button" data-rest="90">90s</button>
+      <button type="button" data-rest="120">120s</button> <button type="button" data-rest="180">180s</button>
+    </div>
+    <div class="timer-actions">
+      <button type="button" class="primary" id="timerStart">Start</button>
+      <button type="button" id="timerReset">Reset</button>
+    </div>
+  </section>
+  <!-- Add exercise -->
+  <section class="card" aria-label="Add exercise">
+    <h2>Add exercise</h2>
+    <div class="add-form">
+      <label for="liftSelect">Exercise</label>
+      <select id="liftSelect">
+        <option>Bench Press</option> <option>Squat</option> <option>Deadlift</option> <option>Overhead Press</option> <option>Barbell Row</option> <option>Pull-Up</option> <option>Incline DB Press</option> <option>Romanian Deadlift</option> <option>Lat Pulldown</option> <option>Leg Press</option> <option>Biceps Curl</option> <option>Triceps Pushdown</option> <option value="custom">Custom...</option>
+      </select>
+      <div id="customWrap" hidden>
+        <label for="customLift" style="margin-top:12px">Custom exercise name</label>
+        <input id="customLift" type="text" maxlength="60" autocomplete="off" placeholder="e.g. Cable Fly">
+      </div>
+      <div class="add-grid">
+        <div>
+          <label for="addSets">Target sets</label> <input id="addSets" type="number" inputmode="numeric" min="1" max="10" step="1" value="3">
+        </div>
+        <div>
+          <label for="addReps">Target reps</label> <input id="addReps" type="number" inputmode="numeric" min="1" max="100" step="1" value="8">
+        </div>
+        <div>
+          <label for="addWeight">Weight (<span class="unit-label">kg</span>)</label> <input id="addWeight" type="number" inputmode="decimal" min="0" max="1000" step="any" value="60">
+        </div>
+      </div>
+      <button type="button" class="primary" id="addExBtn">Add exercise</button>
+    </div>
+  </section>
+  <!-- History -->
+  <section class="card" aria-label="History">
+    <div class="hist-head"><h2>History</h2><span class="count" id="histCount">0</span></div>
+    <div class="empty" id="historyEmpty" hidden>No past workouts yet — finish today's to start the log.</div>
+    <div id="historyList"></div>
+  </section>
+  <!-- Save / open / copy / reset -->
+  <section class="card" aria-label="Your data">
+    <h2>Your data</h2>
+    <div class="data-grid">
+      <button type="button" id="saveBtn">Save</button> <button type="button" id="openBtn">Open</button>
+      <button type="button" id="copyBtn">Copy summary</button> <button type="button" id="resetBtn">Reset to sample</button>
+    </div>
+    <p class="hint">Save downloads your log as a JSON file; Open restores one. Shortcuts: S save · O open · R rest timer.</p>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+/* ================= Helpers ================= */
+var LB_PER_KG = 2.20462;
+var STORE_KEY = "ironlog-v1";
+function $(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function pad2(n){ return (n < 10 ? "0" : "") + n; }
+function isoDate(d){ return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+function isoDaysAgo(n){ var d = new Date(); d.setDate(d.getDate() - n); return isoDate(d); }
+function uid(prefix){
+  return prefix + "-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1e9).toString(36);
+}
+/* Trim a kg number to at most 1 decimal: 80 -> "80", 32.5 -> "32.5" */
+function trimKg(kg){
+  var v = Math.round(kg * 10) / 10;
+  return (v % 1 === 0) ? String(Math.trunc(v)) : v.toFixed(1);
+}
+function withCommas(s){
+  var parts = String(s).split(".");
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return parts.join(".");
+}
+/* ================= Sample data ================= */
+function makeSets(count, reps, weight, baseAt){
+  var sets = [];
+  for (var i = 0; i < count; i++)
+    sets.push({ reps: reps, weight: weight, at: baseAt + i * 180000 });
+  return sets;
+}
+function histExercise(id, name, sets, reps, weight, baseAt){
+  return { id: id, name: name, targetSets: sets, targetReps: reps, targetWeight: weight, sets: makeSets(sets, reps, weight, baseAt) };
+}
+function sampleState(){
+  var now = Date.now();
+  var day = 86400000;
+  return {
+    version: 1, unit: "kg", sound: true, restSecs: 90, workout: {
+      name: "Push Day", startedAt: now, exercises: [ { id: "ex-bench", name: "Bench Press", targetSets: 4, targetReps: 8, targetWeight: 80,
+          sets: [ {reps:8,weight:80,at:now}, {reps:8,weight:80,at:now}, {reps:7,weight:80,at:now} ] },
+        { id: "ex-ohp", name: "Overhead Press", targetSets: 3, targetReps: 8, targetWeight: 45,
+          sets: [ {reps:8,weight:45,at:now}, {reps:8,weight:45,at:now} ] },
+        { id: "ex-incline", name: "Incline DB Press", targetSets: 3, targetReps: 10, targetWeight: 26, sets: [ {reps:10,weight:26,at:now} ] },
+        { id: "ex-triceps", name: "Triceps Pushdown", targetSets: 3, targetReps: 12, targetWeight: 32.5, sets: [] } ]
+    }, history: [ { id: "hist-leg", name: "Leg Day", date: isoDaysAgo(2), durationMin: 58, exercises: [
+          histExercise("h-squat", "Squat", 5, 5, 100, now - 2 * day), histExercise("h-rdl", "Romanian Deadlift", 3, 8, 90, now - 2 * day),
+          histExercise("h-legpress", "Leg Press", 3, 10, 160, now - 2 * day) ] },
+      { id: "hist-pull", name: "Pull Day", date: isoDaysAgo(4), durationMin: 52, exercises: [
+          histExercise("h-deadlift", "Deadlift", 3, 5, 140, now - 4 * day), histExercise("h-row", "Barbell Row", 4, 8, 70, now - 4 * day),
+          histExercise("h-pullup", "Pull-Up", 3, 8, 0, now - 4 * day) ] }, { id: "hist-push", name: "Push Day", date: isoDaysAgo(6), durationMin: 49,
+        exercises: [ histExercise("h-bench", "Bench Press", 4, 8, 77.5, now - 6 * day),
+          histExercise("h-ohp", "Overhead Press", 3, 8, 42.5, now - 6 * day),
+          histExercise("h-incline", "Incline DB Press", 3, 10, 25, now - 6 * day) ] } ]
+  };
+}
+/* ================= Strict validation ================= */
+function isPlainObject(v){
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
+  var proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+function isName(v){
+  return typeof v === "string" && v === v.trim() && v.trim().length >= 1 && v.trim().length <= 60;
+}
+function isFiniteNum(v){ return typeof v === "number" && Number.isFinite(v); }
+function validExercises(list){
+  if (!Array.isArray(list) || list.length > 30) return false;
+  var seen = {};
+  for (var i = 0; i < list.length; i++){
+    var ex = list[i];
+    if (!isPlainObject(ex)) return false;
+    if (typeof ex.id !== "string" || ex.id.length === 0) return false;
+    if (seen[ex.id]) return false;
+    seen[ex.id] = true;
+    if (!isName(ex.name)) return false;
+    if (!Number.isInteger(ex.targetSets) || ex.targetSets < 1 || ex.targetSets > 10) return false;
+    if (!Number.isInteger(ex.targetReps) || ex.targetReps < 1 || ex.targetReps > 100) return false;
+    if (!isFiniteNum(ex.targetWeight) || ex.targetWeight < 0 || ex.targetWeight > 1000) return false;
+    if (!Array.isArray(ex.sets) || ex.sets.length > 50) return false;
+    for (var j = 0; j < ex.sets.length; j++){
+      var s = ex.sets[j];
+      if (!isPlainObject(s)) return false;
+      if (!Number.isInteger(s.reps) || s.reps < 1 || s.reps > 100) return false;
+      if (!isFiniteNum(s.weight) || s.weight < 0 || s.weight > 1000) return false;
+      if (!isFiniteNum(s.at) || s.at < 0) return false;
+    }
+  }
+  return true;
+}
+function isRealDate(v){
+  if (typeof v !== "string") return false;
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return false;
+  var y = +m[1], mo = +m[2], d = +m[3];
+  var dt = new Date(Date.UTC(2000, mo - 1, d));
+  dt.setUTCFullYear(y);
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
+function validState(v){
+  if (!isPlainObject(v)) return false;
+  if (v.version !== 1) return false;
+  if (v.unit !== "kg" && v.unit !== "lb") return false;
+  if (typeof v.sound !== "boolean") return false;
+  if (!isFiniteNum(v.restSecs) || v.restSecs < 30 || v.restSecs > 300) return false;
+  if (!isPlainObject(v.workout)) return false;
+  if (!isName(v.workout.name)) return false;
+  if (!(v.workout.startedAt === null || (isFiniteNum(v.workout.startedAt) && v.workout.startedAt >= 0))) return false;
+  if (!validExercises(v.workout.exercises)) return false;
+  if (!Array.isArray(v.history) || v.history.length > 100) return false;
+  var seen = {};
+  for (var i = 0; i < v.history.length; i++){
+    var h = v.history[i];
+    if (!isPlainObject(h)) return false;
+    if (typeof h.id !== "string" || h.id.length === 0) return false;
+    if (seen[h.id]) return false;
+    seen[h.id] = true;
+    if (!isName(h.name)) return false;
+    if (!isRealDate(h.date)) return false;
+    if (!isFiniteNum(h.durationMin) || h.durationMin < 0 || h.durationMin > 600) return false;
+    if (!validExercises(h.exercises)) return false;
+  }
+  return true;
+}
+/* Deep-copy only the known fields, so loaded data is always clean. */
+function cleanExercises(list){
+  return list.map(function(ex){
+    return { id: ex.id, name: ex.name, targetSets: ex.targetSets, targetReps: ex.targetReps, targetWeight: ex.targetWeight,
+      sets: ex.sets.map(function(s){
+        return { reps: s.reps, weight: s.weight, at: s.at };
+      }) };
+  });
+}
+function cleanState(v){
+  return {
+    version: 1, unit: v.unit, sound: v.sound, restSecs: v.restSecs, workout: { name: v.workout.name, startedAt: v.workout.startedAt,
+      exercises: cleanExercises(v.workout.exercises) }, history: v.history.map(function(h){
+      return { id: h.id, name: h.name, date: h.date, durationMin: h.durationMin, exercises: cleanExercises(h.exercises) };
+    })
+  };
+}
+/* ================= State + autosave ================= */
+var state = loadInitial();
+function loadInitial(){
+  try {
+    var raw = localStorage.getItem(STORE_KEY);
+    if (raw){
+      var parsed = JSON.parse(raw);
+      if (validState(parsed)) return cleanState(parsed);
+    }
+  } catch (e) { /* corrupt or unavailable storage: fall back to sample */ }
+  return sampleState();
+}
+function persist(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  catch (e) { /* storage full/blocked: the log still works in memory */ }
+}
+/* ================= Formatting (weights stored in kg) ================= */
+function fmtWeight(kg){
+  if (kg === 0) return "BW";
+  if (state.unit === "lb") return Math.round(kg * LB_PER_KG) + " lb";
+  return trimKg(kg) + " kg";
+}
+function fmtVolume(kg){
+  if (state.unit === "lb")
+    return withCommas(String(Math.round(kg * LB_PER_KG))) + " lb";
+  return withCommas(trimKg(kg)) + " kg";
+}
+/* Weight value for an input field, in the current unit. */
+function inputWeight(kg){
+  if (state.unit === "lb") return String(Math.round(kg * LB_PER_KG));
+  return trimKg(kg);
+}
+function toKg(value){ return state.unit === "lb" ? value / LB_PER_KG : value; }
+function fmtClock(totalSecs){
+  var s = Math.max(0, Math.ceil(totalSecs));
+  return pad2(Math.floor(s / 60)) + ":" + pad2(s % 60);
+}
+/* ================= Derived numbers ================= */
+function exerciseVolume(ex){ return ex.sets.reduce(function(sum, s){ return sum + s.reps * s.weight; }, 0); }
+function workoutVolume(){
+  return state.workout.exercises.reduce(function(sum, ex){
+    return sum + exerciseVolume(ex);
+  }, 0);
+}
+function workoutSetCount(){
+  return state.workout.exercises.reduce(function(n, ex){ return n + ex.sets.length; }, 0);
+}
+function heaviestSet(){
+  var best = null;
+  state.workout.exercises.forEach(function(ex){
+    ex.sets.forEach(function(s){
+      if (!best || s.weight > best.weight) best = s;
+    });
+  });
+  return best;
+}
+/* Best weight ever logged under this exercise name. scope "history" = past sessions only; "all" = history + today. */
+function bestFor(name, scope){
+  var key = name.trim().toLowerCase();
+  var best = 0, found = false;
+  function scan(exercises){
+    exercises.forEach(function(ex){
+      if (ex.name.trim().toLowerCase() !== key) return;
+      ex.sets.forEach(function(s){
+        found = true;
+        if (s.weight > best) best = s.weight;
+      });
+    });
+  }
+  state.history.forEach(function(h){ scan(h.exercises); });
+  if (scope === "all") scan(state.workout.exercises);
+  return found ? best : null;
+}
+function sessionsLast7(){
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var count = 0;
+  state.history.forEach(function(h){
+    var parts = h.date.split("-");
+    var d = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+    var diff = Math.round((today - d) / 86400000);
+    if (diff >= 0 && diff <= 6) count++;
+  });
+  if (workoutSetCount() > 0) count++;
+  return count;
+}
+/* ================= Toast ================= */
+var toastTimer = null;
+function toast(msg){
+  var el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2600);
+}
+/* ================= Two-tap confirm ================= */
+var armed = null; /* {key, btn, label, timer} */
+function disarm(){
+  if (!armed) return;
+  clearTimeout(armed.timer);
+  if (armed.btn && armed.btn.isConnected){
+    armed.btn.textContent = armed.label;
+    armed.btn.classList.remove("armed");
+  }
+  armed = null;
+}
+/* Returns true when this tap is the confirming second tap. */
+function twoTap(key, btn){
+  if (armed && armed.key === key){ disarm(); return true; }
+  disarm();
+  armed = { key: key, btn: btn, label: btn.textContent, timer: setTimeout(disarm, 3000) };
+  btn.textContent = "Sure?";
+  btn.classList.add("armed");
+  return false;
+}
+/* ================= Rendering ================= */
+function renderSettings(){
+  $("unitKg").classList.toggle("active", state.unit === "kg");
+  $("unitLb").classList.toggle("active", state.unit === "lb");
+  $("unitKg").setAttribute("aria-pressed", state.unit === "kg");
+  $("unitLb").setAttribute("aria-pressed", state.unit === "lb");
+  $("soundBtn").textContent = "Sound: " + (state.sound ? "On" : "Off");
+  $("soundBtn").setAttribute("aria-pressed", state.sound);
+  var labels = document.querySelectorAll(".unit-label");
+  for (var i = 0; i < labels.length; i++) labels[i].textContent = state.unit;
+  var chips = document.querySelectorAll("[data-rest]");
+  for (var j = 0; j < chips.length; j++)
+    chips[j].classList.toggle("active", +chips[j].dataset.rest === state.restSecs);
+}
+function renderStats(){
+  $("stSessions").textContent = sessionsLast7();
+  $("stVolume").textContent = fmtVolume(workoutVolume());
+  $("stSets").textContent = workoutSetCount();
+  var heavy = heaviestSet();
+  $("stBest").textContent = heavy ? fmtWeight(heavy.weight) + " x " + heavy.reps : "—";
+}
+function renderWorkout(){
+  disarm();
+  $("workoutName").value = state.workout.name;
+  var list = $("workoutList");
+  $("workoutEmpty").hidden = state.workout.exercises.length > 0;
+  list.innerHTML = state.workout.exercises.map(function(ex){
+    var best = bestFor(ex.name, "all");
+    var bestHtml = best === null
+      ? '<span class="best none">Best: —</span>' : '<span class="best">Best: ' + esc(fmtWeight(best)) + "</span>";
+    /* A set is a PR if it beat every earlier best for this lift. */
+    var running = bestFor(ex.name, "history");
+    var chips = ex.sets.map(function(s, idx){
+      var isPr = running !== null && running > 0 && s.weight > running;
+      if (running === null || s.weight > running) running = s.weight;
+      return '<span class="chip">' + s.reps + " x " + esc(fmtWeight(s.weight)) + (isPr ? ' <span class="pr">PR</span>' : "") +
+        '<button type="button" data-act="del-set" data-id="' + esc(ex.id) + '" data-idx="' + idx + '" aria-label="Delete set ' + (idx + 1) +
+        ' of ' + esc(ex.name) + '">&times;</button></span>';
+    }).join("");
+    var last = ex.sets[ex.sets.length - 1];
+    var repsVal = last ? last.reps : ex.targetReps;
+    var wtVal = inputWeight(last ? last.weight : ex.targetWeight);
+    return '<article class="exercise">' + '<div class="ex-top"><div>' +
+        '<div class="ex-name">' + esc(ex.name) + "</div>" + '<div class="ex-meta">Target: ' + ex.targetSets + " x " + ex.targetReps +
+          " @ " + esc(fmtWeight(ex.targetWeight)) + " · " + bestHtml + "</div>" + "</div>" +
+      '<button type="button" class="danger-ghost" data-act="del-ex" data-id="' + esc(ex.id) + '">Remove</button></div>' +
+      (ex.sets.length ? '<div class="chips">' + chips + "</div>" : '<div class="no-sets">No sets logged yet.</div>') +
+      '<div class="ex-volume">Volume: <strong>' + esc(fmtVolume(exerciseVolume(ex))) + "</strong></div>" +
+      '<div class="log-row">' + "<div><label for=\"reps-" + esc(ex.id) + '">Reps</label>' +
+          '<input id="reps-' + esc(ex.id) + '" type="number" inputmode="numeric" ' + 'min="1" max="100" step="1" value="' + repsVal + '"></div>' +
+        "<div><label for=\"wt-" + esc(ex.id) + '">Weight (' + state.unit + ")</label>" +
+          '<input id="wt-' + esc(ex.id) + '" type="number" inputmode="decimal" ' + 'min="0" max="1000" step="any" value="' + wtVal + '"></div>' +
+        '<button type="button" class="primary" data-act="log-set" data-id="' + esc(ex.id) + '">Log set</button>' + "</div></article>";
+  }).join("");
+  updateElapsed();
+}
+function renderHistory(){
+  $("histCount").textContent = state.history.length;
+  $("historyEmpty").hidden = state.history.length > 0;
+  $("historyList").innerHTML = state.history.map(function(h){
+    var vol = h.exercises.reduce(function(sum, ex){ return sum + exerciseVolume(ex); }, 0);
+    var sets = h.exercises.reduce(function(n, ex){ return n + ex.sets.length; }, 0);
+    var parts = h.date.split("-");
+    var friendly = new Date(+parts[0], +parts[1] - 1, +parts[2])
+      .toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    var summary = h.exercises.map(function(ex){
+      return ex.name + " " + ex.sets.length + "x" + ex.targetReps + " @ " + fmtWeight(ex.targetWeight);
+    }).join(" · ");
+    return '<div class="hist-row"><div class="hist-main">' + '<div class="hist-name">' + esc(h.name) + "</div>" +
+      '<div class="hist-meta">' + esc(h.date) + " · " + esc(friendly) + " · " +
+        esc(fmtVolume(vol)) + " · " + sets + (sets === 1 ? " set" : " sets") + " · " + trimKg(h.durationMin) + " min</div>" +
+      (summary ? '<div class="hist-ex">' + esc(summary) + "</div>" : "") + '</div><div class="hist-actions">' +
+      '<button type="button" data-act="load-hist" data-id="' + esc(h.id) + '">Load</button>' +
+      '<button type="button" class="danger-ghost" data-act="del-hist" data-id="' + esc(h.id) + '">Delete</button>' + "</div></div>";
+  }).join("");
+}
+function renderAll(){
+  renderSettings();
+  renderStats();
+  renderWorkout();
+  renderHistory();
+}
+function commit(){ persist(); renderAll(); }
+/* ================= Elapsed clock ================= */
+function updateElapsed(){
+  var started = state.workout.startedAt;
+  var secs = started === null ? 0 : (Date.now() - started) / 1000;
+  $("workoutElapsed").textContent = fmtClock(Math.floor(secs));
+}
+setInterval(updateElapsed, 1000);
+/* ================= Rest timer ================= */
+var timer = { remaining: state.restSecs, running: false, endAt: 0, int: null, done: false };
+function updateTimerUI(status){
+  $("timerTime").textContent = fmtClock(timer.remaining);
+  if (status !== undefined) $("timerStatus").textContent = status;
+  var pct = state.restSecs > 0
+    ? Math.max(0, Math.min(100, timer.remaining / state.restSecs * 100)) : 0;
+  $("timerBar").style.width = pct + "%";
+  $("timerStart").textContent = timer.running ? "Pause" : "Start";
+  $("timerCard").classList.toggle("done", timer.done);
+}
+function stopTick(){
+  if (timer.int !== null){ clearInterval(timer.int); timer.int = null; }
+  timer.running = false;
+}
+function timerTick(){
+  timer.remaining = Math.max(0, (timer.endAt - Date.now()) / 1000);
+  if (timer.remaining <= 0){
+    stopTick();
+    timer.remaining = 0;
+    timer.done = true;
+    updateTimerUI("Rest up!");
+    chime();
+    return;
+  }
+  updateTimerUI("Resting…");
+}
+function startTimer(){
+  if (timer.remaining <= 0) timer.remaining = state.restSecs;
+  timer.done = false;
+  timer.endAt = Date.now() + timer.remaining * 1000;
+  stopTick();
+  timer.running = true;
+  timer.int = setInterval(timerTick, 250);
+  updateTimerUI("Resting…");
+}
+function pauseTimer(){
+  timer.remaining = Math.max(0, (timer.endAt - Date.now()) / 1000);
+  stopTick();
+  updateTimerUI("Paused");
+}
+function toggleTimer(){ if (timer.running) pauseTimer(); else startTimer(); }
+function resetTimer(){
+  stopTick();
+  timer.remaining = state.restSecs;
+  timer.done = false;
+  updateTimerUI("Ready");
+}
+function restartRest(){
+  timer.remaining = state.restSecs;
+  startTimer();
+}
+/* Short two-note chime, only when sound is on. */
+var audioCtx = null;
+function chime(){
+  if (!state.sound) return;
+  try {
+    if (!audioCtx)
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    [880, 1174.66].forEach(function(freq, i){
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      var t = audioCtx.currentTime + i * 0.18;
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.36);
+    });
+  } catch (e) { /* audio unavailable: the visual "Rest up!" still shows */ }
+}
+/* ================= Workout actions ================= */
+function findExercise(id){
+  for (var i = 0; i < state.workout.exercises.length; i++)
+    if (state.workout.exercises[i].id === id) return state.workout.exercises[i];
+  return null;
+}
+function logSet(id){
+  var ex = findExercise(id);
+  if (!ex) return;
+  var repsRaw = $("reps-" + id).value.trim();
+  var wtRaw = $("wt-" + id).value.trim();
+  var reps = Number(repsRaw);
+  var weightInput = Number(wtRaw);
+  if (repsRaw === "" || !Number.isInteger(reps) || reps < 1 || reps > 100){
+    toast("Enter reps as a whole number from 1 to 100.");
+    return;
+  }
+  if (wtRaw === "" || !Number.isFinite(weightInput) || weightInput < 0 || weightInput > 1000){
+    toast("Enter a weight from 0 to 1000 (0 = bodyweight).");
+    return;
+  }
+  var weightKg = Math.round(toKg(weightInput) * 1000) / 1000;
+  var prevBest = bestFor(ex.name, "all");
+  var isPr = prevBest !== null && prevBest > 0 && weightKg > prevBest;
+  if (state.workout.startedAt === null) state.workout.startedAt = Date.now();
+  ex.sets.push({ reps: reps, weight: weightKg, at: Date.now() });
+  commit();
+  restartRest();
+  toast(isPr ? "New PR!" : "Set logged — rest timer started.");
+}
+function maybeResetClock(){ if (workoutSetCount() === 0) state.workout.startedAt = null; }
+function finishWorkout(){
+  if (workoutSetCount() === 0){
+    toast("Log a set first before finishing.");
+    return;
+  }
+  var minutes = state.workout.startedAt === null ? 1 : Math.max(1, Math.round((Date.now() - state.workout.startedAt) / 60000));
+  state.history.unshift({
+    id: uid("hist"), name: state.workout.name, date: isoDate(new Date()), durationMin: minutes, exercises: cleanExercises(state.workout.exercises)
+  });
+  state.workout = { name: "Workout", startedAt: null, exercises: [] };
+  commit();
+  toast("Workout saved to history.");
+}
+function loadHistory(id){
+  var entry = null;
+  state.history.forEach(function(h){ if (h.id === id) entry = h; });
+  if (!entry) return;
+  state.workout = {
+    name: entry.name, startedAt: null, exercises: entry.exercises.map(function(ex){
+      return { id: ex.id, name: ex.name, targetSets: ex.targetSets, targetReps: ex.targetReps, targetWeight: ex.targetWeight, sets: [] };
+    })
+  };
+  commit();
+  toast("Loaded " + entry.name + " — ready when you are.");
+}
+/* ================= Add exercise ================= */
+function addExercise(){
+  var select = $("liftSelect");
+  var name = select.value === "custom"
+    ? $("customLift").value.trim() : select.value;
+  if (select.value === "custom" && name === ""){
+    toast("Give your custom exercise a name first.");
+    return;
+  }
+  if (name.length > 60){
+    toast("Exercise names can be at most 60 characters.");
+    return;
+  }
+  var duplicate = state.workout.exercises.some(function(ex){
+    return ex.name.trim().toLowerCase() === name.toLowerCase();
+  });
+  if (duplicate){
+    toast(name + " is already in today's workout.");
+    return;
+  }
+  var setsRaw = $("addSets").value.trim();
+  var repsRaw = $("addReps").value.trim();
+  var wtRaw = $("addWeight").value.trim();
+  var sets = Number(setsRaw), reps = Number(repsRaw), wt = Number(wtRaw);
+  if (setsRaw === "" || !Number.isInteger(sets) || sets < 1 || sets > 10){
+    toast("Target sets must be a whole number from 1 to 10."); return;
+  }
+  if (repsRaw === "" || !Number.isInteger(reps) || reps < 1 || reps > 100){
+    toast("Target reps must be a whole number from 1 to 100."); return;
+  }
+  if (wtRaw === "" || !Number.isFinite(wt) || wt < 0 || wt > 1000){
+    toast("Target weight must be from 0 to 1000 (0 = bodyweight)."); return;
+  }
+  state.workout.exercises.push({
+    id: uid("ex"), name: name, targetSets: sets, targetReps: reps, targetWeight: Math.round(toKg(wt) * 1000) / 1000, sets: []
+  });
+  if (select.value === "custom") $("customLift").value = "";
+  commit();
+  toast("Added " + name + ".");
+}
+/* ================= Save / open / copy / reset ================= */
+function saveFile(){
+  var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "ironlog-2026-12-07.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  toast("Saved ironlog-2026-12-07.json");
+}
+function openFile(file){
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var parsed = null;
+    try { parsed = JSON.parse(String(reader.result)); }
+    catch (e) { parsed = null; }
+    if (!validState(parsed)){
+      toast("That file isn't a valid Ironlog save — nothing changed.");
+      return;
+    }
+    state = cleanState(parsed);
+    commit();
+    resetTimer();
+    toast("Log loaded.");
+  };
+  reader.onerror = function(){
+    toast("Couldn't read that file — nothing changed.");
+  };
+  reader.readAsText(file);
+}
+function copySummary(){
+  var heavy = heaviestSet();
+  var lines = [state.workout.name + " — " + isoDate(new Date()), ""];
+  if (state.workout.exercises.length === 0) lines.push("No exercises yet.");
+  state.workout.exercises.forEach(function(ex){
+    var sets = ex.sets.length
+      ? ex.sets.map(function(s){ return s.reps + " x " + fmtWeight(s.weight); }).join(", ") : "no sets logged";
+    lines.push(ex.name + ": " + sets);
+  });
+  lines.push("");
+  lines.push("Total volume: " + fmtVolume(workoutVolume()));
+  lines.push("Heaviest set: " + (heavy ? fmtWeight(heavy.weight) + " x " + heavy.reps : "—"));
+  var text = lines.join("\n");
+  function done(){ toast("Summary copied."); }
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); done(); }
+    catch (e) { toast("Copy failed in this browser."); }
+    ta.remove();
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done, fallback);
+  else fallback();
+}
+/* ================= Wiring ================= */
+function setUnit(unit){
+  if (state.unit === unit) return;
+  /* Convert the add-exercise weight so it keeps meaning the same load. */
+  var addWt = $("addWeight");
+  var current = Number(addWt.value);
+  if (addWt.value.trim() !== "" && Number.isFinite(current)){
+    var kg = unit === "lb" ? current : current / LB_PER_KG;
+    addWt.value = unit === "lb"
+      ? String(Math.round(kg * LB_PER_KG)) : trimKg(kg);
+  }
+  state.unit = unit;
+  commit();
+}
+$("unitKg").addEventListener("click", function(){ setUnit("kg"); });
+$("unitLb").addEventListener("click", function(){ setUnit("lb"); });
+$("soundBtn").addEventListener("click", function(){
+  state.sound = !state.sound;
+  commit();
+  toast("Sound " + (state.sound ? "on" : "off") + ".");
+});
+$("finishBtn").addEventListener("click", finishWorkout);
+$("workoutName").addEventListener("change", function(){
+  var name = this.value.trim();
+  if (name.length < 1 || name.length > 60){
+    toast("Workout name must be 1 to 60 characters.");
+    this.value = state.workout.name;
+    return;
+  }
+  state.workout.name = name;
+  this.value = name;
+  persist();
+});
+$("timerStart").addEventListener("click", toggleTimer);
+$("timerReset").addEventListener("click", resetTimer);
+document.querySelectorAll("[data-rest]").forEach(function(chip){
+  chip.addEventListener("click", function(){
+    state.restSecs = +chip.dataset.rest;
+    persist();
+    renderSettings();
+    resetTimer();
+  });
+});
+$("liftSelect").addEventListener("change", function(){
+  $("customWrap").hidden = this.value !== "custom";
+  if (this.value === "custom") $("customLift").focus();
+});
+$("addExBtn").addEventListener("click", addExercise);
+$("saveBtn").addEventListener("click", saveFile);
+$("openBtn").addEventListener("click", function(){ $("fileInput").click(); });
+$("fileInput").addEventListener("change", function(){
+  openFile(this.files && this.files[0]);
+  this.value = "";
+});
+$("copyBtn").addEventListener("click", copySummary);
+$("resetBtn").addEventListener("click", function(){
+  if (!twoTap("reset-sample", this)) return;
+  state = sampleState();
+  commit();
+  resetTimer();
+  toast("Back to the sample log.");
+});
+/* Delegated exercise + history actions. */
+document.addEventListener("click", function(event){
+  var btn = event.target.closest("[data-act]");
+  if (!btn) return;
+  var act = btn.dataset.act, id = btn.dataset.id;
+  if (act === "log-set"){ logSet(id); return; }
+  if (act === "del-set"){
+    if (!twoTap("del-set:" + id + ":" + btn.dataset.idx, btn)) return;
+    var ex = findExercise(id);
+    if (ex) ex.sets.splice(+btn.dataset.idx, 1);
+    maybeResetClock();
+    commit();
+    toast("Set deleted.");
+    return;
+  }
+  if (act === "del-ex"){
+    if (!twoTap("del-ex:" + id, btn)) return;
+    state.workout.exercises = state.workout.exercises.filter(function(ex){
+      return ex.id !== id;
+    });
+    maybeResetClock();
+    commit();
+    toast("Exercise removed.");
+    return;
+  }
+  if (act === "del-hist"){
+    if (!twoTap("del-hist:" + id, btn)) return;
+    state.history = state.history.filter(function(h){ return h.id !== id; });
+    commit();
+    toast("History entry deleted.");
+    return;
+  }
+  if (act === "load-hist"){
+    if (workoutSetCount() > 0 && !twoTap("load-hist:" + id, btn)) return;
+    loadHistory(id);
+  }
+});
+/* Keyboard: S save, O open, R rest timer. Ignored while typing. */
+document.addEventListener("keydown", function(event){
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  var t = event.target;
+  var tag = t && t.tagName;
+  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || (t && t.isContentEditable)) return;
+  var key = event.key.toLowerCase();
+  if (key === "s") saveFile();
+  else if (key === "o") $("fileInput").click();
+  else if (key === "r") toggleTimer();
+});
+/* ================= First paint ================= */
+$("todayLabel").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+renderAll();
+resetTimer();
+persist();
+</script>
+</body>
+</html>

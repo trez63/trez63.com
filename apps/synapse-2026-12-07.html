@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Daily Build 2026-12-07 — Synapse</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --fg: #e8eaed;
+  --panel: #1a1d27;
+  --accent: #5b8cff;
+  --a: #ff5b7a;
+  --b: #3de8c2;
+  --grid: #2a2e3a;
+  --text: #c5c9d1;
+  --border: #2e3340;
+  --shadow: rgba(0,0,0,.4);
+}
+[data-theme="light"] {
+  --bg: #f6f7fb;
+  --fg: #1a1d27;
+  --panel: #ffffff;
+  --accent: #3a6bff;
+  --a: #e63956;
+  --b: #00a88a;
+  --grid: #e6e9f0;
+  --text: #4a5160;
+  --border: #dce0e8;
+  --shadow: rgba(0,0,0,.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--fg); font: 15px/1.4 system-ui, -apple-system, sans-serif; overflow: hidden; }
+#app { display: flex; flex-direction: column; height: 100%; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+h1 { font-size: 1.15rem; font-weight: 650; letter-spacing: -.02em; }
+.spacer { flex: 1; }
+button, .btn { background: var(--panel); color: var(--fg); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; font: inherit; cursor: pointer; transition: .15s; }
+button:hover, .btn:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: #fff; border-color: transparent; }
+button.active { background: var(--accent); color: #fff; }
+#main { flex: 1; display: flex; min-height: 0; }
+#canvas-wrap { flex: 1; position: relative; min-width: 0; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+#side { width: 280px; background: var(--panel); border-left: 1px solid var(--border); padding: 16px; overflow-y: auto; flex-shrink: 0; }
+@media (max-width: 720px) {
+  #main { flex-direction: column; }
+  #side { width: 100%; border-left: none; border-top: 1px solid var(--border); max-height: 42vh; }
+}
+label { display: block; margin: 12px 0 4px; color: var(--text); font-size: .85rem; }
+input[type=range] { width: 100%; }
+.row { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+.stat { background: var(--bg); border-radius: 8px; padding: 8px 10px; margin: 6px 0; font-variant-numeric: tabular-nums; }
+#help { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 20; padding: 16px; }
+#help.open { display: flex; }
+.help-box { background: var(--panel); color: var(--fg); border-radius: 12px; padding: 20px; max-width: 480px; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 50px var(--shadow); }
+.help-box h2 { margin-bottom: 10px; }
+.help-box ul { padding-left: 18px; margin: 8px 0; }
+.help-box li { margin: 4px 0; }
+kbd { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: .8em; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Synapse</h1>
+    <div class="spacer"></div>
+    <button id="themeBtn" title="Toggle theme (T)">Theme</button>
+    <button id="helpBtn" title="Help (H)">?</button>
+  </header>
+  <div id="main">
+    <div id="canvas-wrap"><canvas id="c"></canvas></div>
+    <aside id="side">
+      <div class="row">
+        <button id="modeA" class="active">Class A</button>
+        <button id="modeB">Class B</button>
+      </div>
+      <div class="row">
+        <button id="trainBtn" class="primary">Train</button>
+        <button id="pauseBtn">Pause</button>
+        <button id="stepBtn">Step</button>
+      </div>
+      <div class="row">
+        <button id="clearBtn">Clear points</button>
+        <button id="resetNetBtn">Reset net</button>
+      </div>
+      <label>Learning rate <span id="lrVal">0.15</span></label>
+      <input type="range" id="lr" min="0.01" max="0.5" step="0.01" value="0.15">
+      <label>Hidden units <span id="hidVal">6</span></label>
+      <input type="range" id="hid" min="2" max="12" step="1" value="6">
+      <div class="stat">Loss: <span id="loss">—</span></div>
+      <div class="stat">Accuracy: <span id="acc">—</span></div>
+      <div class="stat">Epochs: <span id="epochs">0</span></div>
+      <div class="row" style="margin-top:14px">
+        <button id="saveBtn">Save</button>
+        <button id="openBtn">Open</button>
+        <input type="file" id="file" accept=".json" hidden>
+      </div>
+      <p style="margin-top:12px;color:var(--text);font-size:.85rem">Click canvas to place points. Boundary updates live while training.</p>
+    </aside>
+  </div>
+</div>
+<div id="help">
+  <div class="help-box">
+    <h2>Synapse — Neural Decision Boundary</h2>
+    <p>A tiny multilayer perceptron learns to separate two classes of points you draw. Watch the decision boundary form in real time.</p>
+    <ul>
+      <li><kbd>A</kbd> / <kbd>B</kbd> — switch class mode</li>
+      <li><kbd>Space</kbd> — train / pause</li>
+      <li><kbd>S</kbd> — single training step</li>
+      <li><kbd>C</kbd> — clear points</li>
+      <li><kbd>R</kbd> — reset network weights</li>
+      <li><kbd>T</kbd> — toggle theme</li>
+      <li><kbd>H</kbd> or <kbd>?</kbd> — this help</li>
+    </ul>
+    <p>Save downloads a JSON of points + network. Open restores it. Theme preference is remembered.</p>
+    <button id="closeHelp" style="margin-top:12px">Close</button>
+  </div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const c = $('#c'), ctx = c.getContext('2d');
+let W, H, dpr = 1;
+function resize() {
+  const r = c.parentElement.getBoundingClientRect();
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  W = r.width; H = r.height;
+  c.width = W * dpr; c.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+addEventListener('resize', resize);
+
+let theme = localStorage.getItem('synapse-theme') || 'dark';
+document.documentElement.dataset.theme = theme;
+function toggleTheme() {
+  theme = theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem('synapse-theme', theme); } catch(e) {}
+  draw();
+}
+$('#themeBtn').onclick = toggleTheme;
+
+let points = [];
+let mode = 0; // 0=A, 1=B
+let training = false;
+let epochs = 0;
+let lr = 0.15;
+let nHid = 6;
+let net = null;
+
+function makeNet() {
+  const nin = 2, nh = nHid, no = 1;
+  const rand = () => (Math.random() * 2 - 1) * 0.5;
+  return {
+    w1: Array.from({length: nh}, () => Array.from({length: nin}, rand)),
+    b1: Array(nh).fill(0),
+    w2: Array.from({length: no}, () => Array.from({length: nh}, rand)),
+    b2: Array(no).fill(0)
+  };
+}
+function sigmoid(x) { return 1 / (1 + Math.exp(-Math.max(-20, Math.min(20, x)))); }
+function dsig(y) { return y * (1 - y); }
+
+function forward(x, y) {
+  const h = net.b1.map((b, i) => sigmoid(net.w1[i][0]*x + net.w1[i][1]*y + b));
+  const o = sigmoid(net.w2[0].reduce((s, w, i) => s + w * h[i], net.b2[0]));
+  return { h, o };
+}
+
+function trainStep() {
+  if (!points.length || !net) return;
+  let loss = 0, correct = 0;
+  const dw1 = net.w1.map(r => r.map(() => 0));
+  const db1 = Array(nHid).fill(0);
+  const dw2 = net.w2.map(r => r.map(() => 0));
+  const db2 = Array(1).fill(0);
+  for (const p of points) {
+    const { h, o } = forward(p.x, p.y);
+    const t = p.label;
+    const err = o - t;
+    loss += err * err;
+    if ((o > 0.5) === (t > 0.5)) correct++;
+    const do_ = err * dsig(o);
+    for (let i = 0; i < nHid; i++) {
+      dw2[0][i] += do_ * h[i];
+      const dh = do_ * net.w2[0][i] * dsig(h[i]);
+      db1[i] += dh;
+      dw1[i][0] += dh * p.x;
+      dw1[i][1] += dh * p.y;
+    }
+    db2[0] += do_;
+  }
+  const n = points.length;
+  for (let i = 0; i < nHid; i++) {
+    for (let j = 0; j < 2; j++) net.w1[i][j] -= lr * dw1[i][j] / n;
+    net.b1[i] -= lr * db1[i] / n;
+  }
+  for (let i = 0; i < nHid; i++) net.w2[0][i] -= lr * dw2[0][i] / n;
+  net.b2[0] -= lr * db2[0] / n;
+  epochs++;
+  $('#loss').textContent = (loss / n).toFixed(4);
+  $('#acc').textContent = Math.round(100 * correct / n) + '%';
+  $('#epochs').textContent = epochs;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  // boundary
+  if (net) {
+    const step = 6;
+    for (let y = 0; y < H; y += step) {
+      for (let x = 0; x < W; x += step) {
+        const nx = (x / W) * 2 - 1;
+        const ny = (y / H) * 2 - 1;
+        const { o } = forward(nx, ny);
+        ctx.fillStyle = o > 0.5 ? 'rgba(255,91,122,.18)' : 'rgba(61,232,194,.18)';
+        ctx.fillRect(x, y, step, step);
+      }
+    }
+  }
+  // points
+  for (const p of points) {
+    const px = (p.x + 1) / 2 * W;
+    const py = (p.y + 1) / 2 * H;
+    ctx.beginPath();
+    ctx.arc(px, py, 7, 0, 6.28);
+    ctx.fillStyle = p.label ? '#ff5b7a' : '#3de8c2';
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+}
+
+function addPoint(clientX, clientY) {
+  const r = c.getBoundingClientRect();
+  const x = ((clientX - r.left) / r.width) * 2 - 1;
+  const y = ((clientY - r.top) / r.height) * 2 - 1;
+  points.push({ x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)), label: mode });
+  draw();
+}
+c.addEventListener('pointerdown', e => { e.preventDefault(); addPoint(e.clientX, e.clientY); });
+
+function setMode(m) {
+  mode = m;
+  $('#modeA').classList.toggle('active', m === 0);
+  $('#modeB').classList.toggle('active', m === 1);
+}
+$('#modeA').onclick = () => setMode(0);
+$('#modeB').onclick = () => setMode(1);
+
+let raf;
+function loop() {
+  if (training) {
+    for (let i = 0; i < 4; i++) trainStep();
+    draw();
+    raf = requestAnimationFrame(loop);
+  }
+}
+function startTrain() { if (!training) { training = true; loop(); } }
+function stopTrain() { training = false; cancelAnimationFrame(raf); }
+$('#trainBtn').onclick = startTrain;
+$('#pauseBtn').onclick = stopTrain;
+$('#stepBtn').onclick = () => { trainStep(); draw(); };
+$('#clearBtn').onclick = () => { points = []; epochs = 0; $('#epochs').textContent = 0; $('#loss').textContent = '—'; $('#acc').textContent = '—'; draw(); };
+$('#resetNetBtn').onclick = () => { net = makeNet(); epochs = 0; $('#epochs').textContent = 0; draw(); };
+
+$('#lr').oninput = e => { lr = +e.target.value; $('#lrVal').textContent = lr.toFixed(2); };
+$('#hid').oninput = e => { nHid = +e.target.value; $('#hidVal').textContent = nHid; net = makeNet(); draw(); };
+
+function save() {
+  const data = { points, nHid, lr, epochs, net, theme };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'synapse-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function openFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      points = data.points || [];
+      nHid = data.nHid || 6;
+      lr = data.lr || 0.15;
+      epochs = data.epochs || 0;
+      net = data.net || makeNet();
+      $('#hid').value = nHid; $('#hidVal').textContent = nHid;
+      $('#lr').value = lr; $('#lrVal').textContent = lr.toFixed(2);
+      $('#epochs').textContent = epochs;
+      draw();
+    } catch(e) { alert('Invalid file'); }
+  };
+  reader.readAsText(file);
+}
+$('#saveBtn').onclick = save;
+$('#openBtn').onclick = () => $('#file').click();
+$('#file').onchange = e => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; };
+
+function showHelp(on) { $('#help').classList.toggle('open', on); }
+$('#helpBtn').onclick = () => showHelp(true);
+$('#closeHelp').onclick = () => showHelp(false);
+$('#help').onclick = e => { if (e.target === $('#help')) showHelp(false); };
+
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (k === 'h' || e.key === '?') { e.preventDefault(); showHelp(!$('#help').classList.contains('open')); }
+  else if (k === 't') { e.preventDefault(); toggleTheme(); }
+  else if (k === 'a') setMode(0);
+  else if (k === 'b') setMode(1);
+  else if (k === ' ') { e.preventDefault(); training ? stopTrain() : startTrain(); }
+  else if (k === 's') { e.preventDefault(); trainStep(); draw(); }
+  else if (k === 'c') { e.preventDefault(); points = []; epochs = 0; $('#epochs').textContent = 0; draw(); }
+  else if (k === 'r') { e.preventDefault(); net = makeNet(); epochs = 0; $('#epochs').textContent = 0; draw(); }
+});
+
+// demo state
+function demo() {
+  const cluster = (cx, cy, n, lab, spread=0.22) => {
+    for (let i = 0; i < n; i++) {
+      points.push({
+        x: Math.max(-1, Math.min(1, cx + (Math.random()-0.5)*spread*2)),
+        y: Math.max(-1, Math.min(1, cy + (Math.random()-0.5)*spread*2)),
+        label: lab
+      });
+    }
+  };
+  cluster(-0.45, 0.35, 18, 0);
+  cluster(0.4, -0.3, 18, 1);
+  cluster(-0.2, -0.55, 8, 0);
+  cluster(0.15, 0.55, 8, 1);
+  net = makeNet();
+  for (let i = 0; i < 80; i++) trainStep();
+  draw();
+}
+resize();
+demo();
+</script>
+</body>
+</html>

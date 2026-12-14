@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<!-- Plot Count | Created 2026-12-12 (America/Los_Angeles)
+Purpose: Learn how plot placement and sample size affect a whole-field estimate.
+Interaction: Pick equal-area squares in a virtual meadow, compare a matched random sample, and reveal the census.
+Visual approach: A midnight field atlas with illustrated habitat squares and a paper results panel.
+Distinction: Spatial field estimation and deliberate selection, distinct from Drawbag's token probabilities, Dropzone's trajectories, and Sprout's plant growth.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17192b">
+<title>Daily Build 2026-12-12 — Plot Count</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317192b'/%3E%3Cpath d='M6 6H26V26H6Z M16 6V26 M6 16H26' fill='none' stroke='%23f8dd91' stroke-width='2'/%3E%3Ccircle cx='21' cy='11' r='2' fill='%23b2cdff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--night:#17192b;--panel:#22243a;--ink:#25283a;--page:#f6f1df;--white:#f7f3e9;--muted:#b6bdd0;--line:#494d65;--gold:#f8dd91;--blue:#b2cdff;--mono:ui-monospace,Consolas,monospace;font:100%/1.45 system-ui,sans-serif;background:var(--night);color:var(--white)}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}h1,h2,h3,p{margin:0}button,select,textarea{font:inherit}button,select{touch-action:manipulation;min-height:44px}button{cursor:pointer;background:var(--panel);color:var(--white);border:1px solid var(--line);border-radius:7px;padding:8px 13px;font-weight:680}button:hover{border-color:var(--gold)}button:disabled{cursor:default;opacity:.55}:focus-visible{outline:3px solid #fae4ac;outline-offset:3px}button.primary{background:var(--gold);border-color:var(--gold);color:var(--night)}[hidden]{display:none!important}
+.top{border-bottom:1px solid var(--line)}.wrap{max-width:1180px;margin:0 auto;padding-inline:clamp(12px,3vw,38px)}.topin{min-height:70px;padding-block:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.brand{display:flex;align-items:center;gap:10px;font-size:1.13rem;font-weight:780}.logo{width:27px;height:27px;display:inline-grid;place-items:center;background:var(--gold);color:var(--night);border-radius:6px;font:900 1.1rem var(--mono)}.actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.hero{padding-block:25px 20px}.hero h1{font:400 clamp(2.5rem,6.35vw,5rem)/.96 Georgia,serif;letter-spacing:-.057em;text-wrap:balance}.hero p{color:var(--muted);margin-top:10px;max-width:65ch}.status{color:var(--muted);padding-bottom:7px;overflow-wrap:anywhere}.status:empty{display:none}.status.bad{color:#ffae9d}
+.work{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(306px,1fr);gap:18px;align-items:start;padding-bottom:30px}.field{min-width:0;border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:clamp(8px,1.5vw,16px)}.field-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:9px}.field-head h2{font-size:1rem}.field-head label{min-width:0;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.8rem}.field-head select{max-width:100%;background:var(--night);border:1px solid var(--line);color:var(--white);font-size:1rem;padding:7px;border-radius:7px}.board{position:relative;display:grid;aspect-ratio:1;isolation:isolate;background:#363f6b;border-radius:7px}.board canvas,#plots{position:absolute;width:100%;height:100%;inset:0}.board canvas{border-radius:inherit}.board #plots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr))}.plot{position:relative;min-width:0;min-height:0;padding:0;border:1px solid #b7c1df41;border-radius:0;background:transparent;color:white;display:flex;justify-content:space-between;align-items:start}.plot:hover{border-color:var(--white)}.plot::after{content:'';position:absolute;inset:1px;pointer-events:none}.plot[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--gold)}.plot[data-drawn=true]::after{border:2px dashed var(--blue)}.plot[aria-pressed=true][data-drawn=true]::after{inset:4px}.plot:focus-visible{outline-offset:-5px;z-index:1;outline-color:white}.coord,.count{font:750 clamp(.65rem,1.47vw,.85rem)/1 var(--mono);margin:4px;min-width:0;padding:3px 4px;background:#1b2037e8;border-radius:3px}.coord{color:#e8e9f1}.count{align-self:end;color:var(--gold);margin-left:0}.legend{display:flex;gap:5px 15px;align-items:center;flex-wrap:wrap;padding-top:11px;color:var(--muted);font-size:.79rem}.legend span{display:inline-flex;align-items:center;gap:6px}.mark{width:15px;height:12px;border:2px solid var(--gold);border-radius:2px}.mark.random{border:2px dashed var(--blue)}.mark.closed{background:#414b78;border:1px solid #8b9dc8}
+.report{min-width:0;color:var(--ink);background:var(--page);border-radius:13px;padding:clamp(13px,2.3vw,26px);color-scheme:light}.report h2{font:400 clamp(1.75rem,3.3vw,2.8rem)/1 Georgia,serif;letter-spacing:-.035em}.report h3{font-size:.83rem}.report .intro{font-size:.9rem;margin-top:7px;color:#52556b}.report button{background:#fffbef;border-color:#b4aea1;color:var(--ink);font-size:.9rem}.report button:hover{border-color:#30345a}.report button.primary{background:#313963;border-color:#313963;color:white}.report :focus-visible{outline-color:#313963}.report .actions{margin-top:11px}.samples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}.sample{border:1px solid #c6bfa9;border-radius:8px;padding:10px 11px;background:#fff8e5;min-width:0}.sample.random{background:#e9ebfc;border-color:#babfd9}.sample strong,.actual strong{font:500 clamp(1.7rem,4.1vw,3.2rem)/1 Georgia,serif;letter-spacing:-.045em;font-variant-numeric:lining-nums tabular-nums;display:block;margin-block:5px}.sample .basis,.sample .error,.actual .basis{font-size:.77rem;color:#52556b}.sample .error{font-weight:750;margin-top:5px;color:#472853}.actual{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:55px;margin-top:9px;padding:7px 10px;border-block:1px solid #c6bfa9}.actual strong{font-size:1.65rem;text-align:right}.lesson{font-size:.82rem;margin-top:11px;color:#40455a}.report details{border-top:1px solid #c6bfa9;margin-top:12px}.report summary,dialog summary{cursor:pointer;min-height:44px;padding-block:10px;font-weight:680}.ledger{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.8rem}.ledger ul{margin:.4rem 0 0;padding-left:1.15rem;columns:2}.ledger li{white-space:nowrap}.ledger p{margin-top:4px}.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+dialog{background:var(--panel);color:var(--white);border:1px solid var(--line);border-radius:11px;padding:clamp(15px,3vw,24px);width:min(480px,calc(100% - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)));max-height:calc(100dvh - 26px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:#101124b9}dialog h2{font:400 1.7rem/1.15 Georgia,serif}dialog p,dialog ol,dialog .actions{margin-top:10px}dialog li+li{margin-top:7px}dialog textarea{display:block;width:100%;min-height:130px;border:1px solid var(--line);border-radius:6px;background:var(--night);color:var(--white);padding:8px;font-family:var(--mono);resize:vertical}
+.count{align-self:start}
+@media(max-width:760px){.work{grid-template-columns:1fr;max-width:570px;margin-inline:auto;gap:11px}.hero{padding-block:20px 15px}.hero h1{max-width:15ch}.field-head label>span{display:none}.ledger ul{columns:1}}
+@media(max-width:370px){.field{padding:6px}.topin{justify-content:center}.brand{width:100%;justify-content:center}.coord,.count{margin:2px;padding:3px 2px}.legend{gap:5px 8px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap topin"><div class="brand"><span class="logo" aria-hidden="true">✣</span>Plot Count</div><div class="actions"><button id="guide" type="button">Guide</button><button id="open" type="button">Open</button><button class="primary" id="save" type="button">Save</button><input hidden id="file" type="file" accept=".json,application/json"></div></div></header>
+<main class="wrap">
+<section class="hero"><h1>A few plots. A whole meadow.</h1><p>Tap squares to count their flowers. Compare your estimate with an equally sized random sample, then reveal the true total.</p></section>
+<p id="status" class="status" role="status"></p>
+<div class="work">
+<section class="field" aria-labelledby="meadow"><div class="field-head"><h2 id="meadow">Meadow map</h2><label><span>Habitat</span><select id="habitat" aria-label="Habitat"><option value="pockets">Wildflower pockets</option><option value="edge">Path edge</option><option value="even">Even meadow</option></select></label></div>
+<div class="board"><canvas id="atlas" width="720" height="720" aria-hidden="true"></canvas><div id="plots" role="group" aria-label="36 equal plots"></div></div>
+<div class="legend" aria-label="Map legend"><span><i class="mark"></i>Your picks</span><span><i class="mark random"></i>Random draw</span><span><i class="mark closed"></i>Uncounted habitat</span></div></section>
+<section class="report" aria-labelledby="resultTitle"><h2 id="resultTitle">Field notes</h2><p class="intro" id="scope"></p>
+<div class="samples"><article class="sample"><h3>Your estimate</h3><strong id="pickedTotal"></strong><p class="basis" id="pickedBasis"></p><p class="error" id="pickedError" hidden></p></article><article class="sample random"><h3>Random estimate</h3><strong id="randomTotal"></strong><p class="basis" id="randomBasis"></p><p class="error" id="randomError" hidden></p></article></div>
+<div class="actual"><div><h3>Full census</h3><p id="censusBasis" class="basis"></p></div><strong id="actualTotal"></strong></div>
+<div class="actions"><button class="primary" id="reveal" type="button" aria-pressed="false">Reveal census</button><button id="draw" type="button">Redraw random</button><button id="clear" type="button">Clear picks</button></div>
+<p id="lesson" class="lesson"></p><p id="announcement" class="sr" role="status" aria-atomic="true"></p>
+<details id="ledger"><summary>Plot counts and calculation</summary><div class="ledger"><div><h3>Your picks</h3><ul id="pickedList"></ul><p id="emptyPicks" hidden>No plots chosen.</p></div><div><h3>Random draw</h3><ul id="randomList"></ul><p id="emptyRandom" hidden>Choose a plot to set the sample size.</p></div></div></details></section>
+</div>
+</main>
+<dialog id="guideDialog" aria-labelledby="guideTitle"><h2 id="guideTitle">How to sample the meadow</h2><ol><li>Toggle squares on the map to include or remove them from your picks. The random draw uses the same number of squares, sampled without replacement.</li><li>Each estimate uses the average flowers per sampled square × 36. The app rounds the displayed estimate to one decimal when needed.</li><li>Reveal the census to check both estimates. Error is the estimate minus the exact count. Typical spread is one standard deviation of the random estimates at that sample size.</li><li>Change habitats to compare the same locations in a different field. Redraw to see how much a random estimate can vary.</li></ol><p>Random sampling avoids favoring any location. One random draw can still be farther from the census than your picks.</p><div class="actions"><button class="primary" type="button" data-close autofocus>Back to meadow</button></div></dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmText"><h2 id="confirmTitle">Replace this study?</h2><p id="confirmText">The current study has changes. Keep it and save a copy first if you want to preserve them.</p><div class="actions"><button id="keep" type="button" autofocus>Keep current</button><button id="replace" class="primary" type="button">Open file</button></div></dialog>
+<dialog id="saveDialog" aria-labelledby="saveTitle"><h2 id="saveTitle">Save your study</h2><p id="saveInfo" role="status"></p><div class="actions"><button id="again" type="button">Download again</button><button id="share" type="button" hidden>Share to Files</button><button class="primary" type="button" data-close autofocus>Done</button></div><details><summary>Copy file text</summary><label for="saveText">Complete JSON file</label><textarea id="saveText" readonly></textarea><button id="selectText" type="button">Select all text</button></details></dialog>
+<script>
+(() => {
+'use strict';
+
+const side=6;
+const plotCount=side*side;
+const maxProjectBytes=8192;
+const maxDraw=1000000;
+const habitats={pockets:{name:'Wildflower pockets',seed:4072},edge:{name:'Path edge',seed:7913},even:{name:'Even meadow',seed:9019}};
+let state={habitat:'pockets',picks:[7,8,13,14],draw:1,revealed:false};
+
+function randomGenerator(seed) {
+let bits=seed>>>0;
+return ()=>{
+bits=(bits^bits<<13)>>>0;
+bits=(bits^bits>>>17)>>>0;
+bits=(bits^bits<<5)>>>0;
+return bits;
+};
+}
+function field(habitat) {
+const random=randomGenerator(habitats[habitat].seed);
+return Array.from({length:plotCount},(_,i)=>{
+const x=i%side;
+const y=Math.floor(i/side);
+let richness;
+if (habitat==='pockets') {
+const pocketA=Math.exp(-((x-1.25)**2+(y-1.2)**2)/2.35);
+const pocketB=Math.exp(-((x-4.65)**2+(y-4)**2)/1.18);
+richness=Math.min(1,pocketA+pocketB*.85);
+} else if (habitat==='edge') {
+richness=Math.exp(-((x-4.65+.21*y)**2)/1.55);
+} else {
+richness=.36+.14*random()/4294967296;
+}
+return {richness,count:Math.max(0,Math.round(richness*12+random()%5-1))};
+});
+}
+function randomOrder(draw) {
+const random=randomGenerator((Math.imul(draw,0x9e3779b9)^0x8d25e15e)||1);
+const order=Array.from({length:plotCount},(_,i)=>i);
+for (let i=order.length-1;i>0;i--) {
+// Reject the partial tail of the integer range before taking the remainder.
+// Xorshift cycles through the nonzero 32-bit integers.
+const bound=Math.floor(4294967295/(i+1))*(i+1);
+let value;
+do {value=random()-1;} while(value>=bound);
+const j=value%(i+1);
+[order[i],order[j]]=[order[j],order[i]];
+}
+return order;
+}
+function estimateSample(plots,indices) {
+const observed=indices.reduce((sum,i)=>sum+plots[i].count,0);
+return {observed,estimate:indices.length?plotCount*observed/indices.length:null};
+}
+function randomSpread(plots,n,actual) {
+const mean=actual/plotCount;
+const variance=plots.reduce((sum,p)=>sum+(p.count-mean)**2,0)/(plotCount-1);
+return plotCount*Math.sqrt((1-n/plotCount)*variance/n);
+}
+function serialize(project) {
+return JSON.stringify({app:'plot-count',version:1,study:project},null,2);
+}
+function parseProject(raw) {
+let project;
+try {project=JSON.parse(raw);} catch {throw Error('That file contains invalid JSON.');}
+if (project?.app!=='plot-count'||project.version!==1) throw Error('Choose a Plot Count version 1 study.');
+const s=project.study;
+if (!s || typeof s.habitat!=='string' || !Object.hasOwn(habitats,s.habitat) ||
+!Array.isArray(s.picks) || s.picks.length>plotCount || new Set(s.picks).size!==s.picks.length ||
+!s.picks.every(i=>Number.isInteger(i)&&i>=0&&i<plotCount) ||
+!Number.isInteger(s.draw) || s.draw<1 || s.draw>maxDraw || typeof s.revealed!=='boolean') {
+throw Error('That study contains invalid field settings or plot selections.');
+}
+return {habitat:s.habitat,picks:[...s.picks],draw:s.draw,revealed:s.revealed};
+}
+
+
+const get=id=>document.getElementById(id);
+function msg(id,text,bad=false) {
+get(id).textContent=text;
+get(id).classList.toggle('bad',bad);
+}
+const coords=i=>`${'ABCDEF'[Math.floor(i/side)]}${i%side+1}`;
+const format=new Intl.NumberFormat('en-US',{maximumFractionDigits:1});
+const signed=new Intl.NumberFormat('en-US',{maximumFractionDigits:1,signDisplay:'exceptZero'});
+const integer=n=>n===1?'plot':'plots';
+const flowers=n=>n===1?'flower':'flowers';
+const plots=Array.from({length:plotCount},(_,i)=>{
+const button=document.createElement('button');
+button.type='button';
+button.className='plot';
+button.id='plot-'+i;
+const label=document.createElement('span');
+label.className='coord';
+label.textContent=coords(i);
+const count=document.createElement('span');
+count.className='count';
+button.append(label,count);
+button.addEventListener('click',()=>{
+const index=state.picks.indexOf(i);
+if (index<0) state.picks.push(i);
+else state.picks.splice(index,1);
+render();
+});
+get('plots').append(button);
+return {button,count};
+});
+const painter=get('atlas').getContext('2d');
+const tile=get('atlas').width/side;
+let terrainName='';
+let terrain=[];
+
+function paint(meadow,measured) {
+if (!painter) return;
+for (let i=0;i<meadow.length;i++) {
+const {richness,count}=meadow[i];
+const random=randomGenerator(Math.imul(i+1,305939431));
+const unit=()=>random()/4294967296;
+painter.save();
+painter.translate(i%side*tile,Math.floor(i/side)*tile);
+painter.beginPath();
+painter.rect(0,0,tile,tile);
+painter.clip();
+const light=26+richness*11;
+const gradient=painter.createLinearGradient(0,0,tile,tile);
+gradient.addColorStop(0,`hsl(${238-32*richness}, 27%, ${light+4}%)`);
+gradient.addColorStop(1,`hsl(${252-55*richness}, 29%, ${light-5}%)`);
+painter.fillStyle=gradient;
+painter.fillRect(0,0,tile,tile);
+for (let j=0;j<21;j++) {
+const x=unit()*tile;
+const y=unit()*tile;
+const extent=2+richness*10+unit()*6;
+painter.strokeStyle=`rgba(187, 207, 183, ${.09+unit()*.22})`;
+painter.lineWidth=1.25;
+painter.beginPath();
+painter.moveTo(x,y);
+painter.quadraticCurveTo(x+2,y-extent*.7,x+extent*.41,y-extent);
+painter.moveTo(x,y);
+painter.quadraticCurveTo(x-2,y-extent*.6,x-extent*.35,y-extent*.8);
+painter.stroke();
+}
+if (measured.has(i)) {
+// Jitter a lattice so every dot remains a visible, individually countable flower.
+const order=Array.from({length:15},(_,j)=>j);
+for (let j=14;j>0;j--) {
+const k=Math.floor(unit()*(j+1));
+[order[j],order[k]]=[order[k],order[j]];
+}
+for (const position of order.slice(0,count)) {
+const x=11+position%5*22.8+unit()*4;
+const y=41+Math.floor(position/5)*29+unit()*4;
+const leaf=richness>.55?'#dccd89':'#abbfbc';
+painter.strokeStyle=leaf;
+painter.lineWidth=1.3;
+painter.beginPath();
+painter.moveTo(x,y+3);
+painter.lineTo(x-2,y+12);
+painter.moveTo(x-1,y+8);
+painter.lineTo(x+4,y+5);
+painter.stroke();
+painter.fillStyle=position%3===0?'#f6c4d6':'#fff0a8';
+for (let petal=0;petal<4;petal++) {
+const angle=petal*Math.PI/2+.5;
+painter.beginPath();
+painter.arc(x+3.4*Math.cos(angle),y+3.4*Math.sin(angle),2.45,0,Math.PI*2);
+painter.fill();
+}
+painter.fillStyle='#3f3047';
+painter.beginPath();
+painter.arc(x,y,1.65,0,Math.PI*2);
+painter.fill();
+}
+}
+painter.restore();
+}
+}
+function reportSample(prefix,sample,n,actual) {
+get(prefix+'Total').textContent=n?format.format(sample.estimate):'—';
+get(prefix+'Basis').textContent=n?`${sample.observed} ${flowers(sample.observed)} ÷ ${n} ${integer(n)} × ${plotCount}`:'No sample yet';
+const error=get(prefix+'Error');
+error.hidden=!n || !state.revealed;
+error.textContent=error.hidden?'':`Error ${signed.format(sample.estimate-actual)}`;
+}
+function fillLedger(id,indices) {
+get(id).replaceChildren(...indices.map(i=>{
+const li=document.createElement('li');
+li.textContent=`${coords(i)} · ${terrain[i].count}`;
+return li;
+}));
+}
+function render() {
+if (terrainName!==state.habitat) {
+terrainName=state.habitat;
+terrain=field(terrainName);
+}
+get('habitat').value=state.habitat;
+const n=state.picks.length;
+const randomIndices=randomOrder(state.draw).slice(0,n);
+const picked=new Set(state.picks);
+const drawn=new Set(randomIndices);
+const measured=new Set([...picked,...drawn]);
+if (state.revealed) for (let i=0;i<plotCount;i++) measured.add(i);
+paint(terrain,measured);
+for (let i=0;i<plotCount;i++) {
+const {button,count}=plots[i];
+const visible=measured.has(i);
+const value=terrain[i].count;
+const habitat=terrain[i].richness>.58?'lush':terrain[i].richness>.24?'mixed':'sparse';
+button.setAttribute('aria-pressed',String(picked.has(i)));
+button.dataset.drawn=String(drawn.has(i));
+count.hidden=!visible;
+count.textContent=visible?String(value):'';
+button.setAttribute('aria-label',`Plot ${coords(i)}, ${habitat} habitat${visible?`, ${value} ${flowers(value)}`:', uncounted'}${drawn.has(i)?', in random draw':''}`);
+}
+const actual=terrain.reduce((sum,p)=>sum+p.count,0);
+const yourSample=estimateSample(terrain,state.picks);
+const randomSample=estimateSample(terrain,randomIndices);
+get('scope').textContent=`${n} of ${plotCount} plots in each sample · Random draw ${state.draw}`;
+reportSample('picked',yourSample,n,actual);
+reportSample('random',randomSample,n,actual);
+get('actualTotal').textContent=state.revealed?format.format(actual):'—';
+get('censusBasis').textContent=state.revealed?`All ${plotCount} plots counted`:'Count all 36 plots to check your estimates.';
+get('reveal').setAttribute('aria-pressed',String(state.revealed));
+get('reveal').textContent=state.revealed?'Hide census':'Reveal census';
+get('draw').disabled=n===0 || n===plotCount || state.draw===maxDraw;
+get('clear').disabled=n===0;
+let lesson='Try the lush patches, then the sparse ones. Which locations change the estimate most?';
+if (!n) lesson='Pick a square to start comparing estimates.';
+else if (n===plotCount) lesson='You sampled every plot. Both estimates are exact.';
+else if (state.revealed) lesson=`Typical spread of random estimates at this sample size is ${format.format(randomSpread(terrain,n,actual))} flowers (one standard deviation). Try more plots to narrow it.`;
+get('lesson').textContent=lesson;
+fillLedger('pickedList',state.picks);
+fillLedger('randomList',randomIndices);
+get('emptyPicks').hidden=Boolean(n);
+get('emptyRandom').hidden=Boolean(n);
+get('announcement').textContent=n?`${n} ${integer(n)} per sample. Your estimate ${format.format(yourSample.estimate)}. Random estimate ${format.format(randomSample.estimate)}.${state.revealed?` Full census ${actual}.`:''}`:'No plots selected.';
+}
+get('habitat').addEventListener('change',event=>{state.habitat=event.currentTarget.value;render();});
+get('reveal').addEventListener('click',()=>{state.revealed=!state.revealed;render();});
+get('draw').addEventListener('click',()=>{state.draw++;render();});
+get('clear').addEventListener('click',()=>{state.picks=[];render();get('reveal').focus({preventScroll:true});});
+// Suppress repeat activation while holding Enter on a button. Native single presses and text editing remain available.
+document.addEventListener('keydown',event=>{
+if (event.repeat && event.key==='Enter' && !event.isComposing && !event.ctrlKey &&
+!event.altKey && !event.shiftKey && !event.metaKey && event.target instanceof HTMLButtonElement) {
+event.preventDefault();
+}
+});
+render();
+
+
+const origins=new Map();
+let baseline=serialize(state);
+let pending=null;
+let prepared=null;
+let reading=false;
+const status=(text,bad)=>msg('status',text,bad);
+const dialogOpen=()=>document.querySelector('dialog[open]');
+
+function show(id,origin) {
+origins.set(id,origin);
+get(id).showModal();
+}
+for (const dialog of document.querySelectorAll('dialog')) {
+dialog.addEventListener('close',() => {
+if (dialog.open) return;
+if (dialog.id==='saveDialog') {
+prepared=null;
+get('saveText').value='';
+}
+if (dialog.id==='confirmDialog') pending=null;
+const origin=origins.get(dialog.id);
+const active=document.activeElement;
+if (origin?.isConnected && !origin.disabled && !dialogOpen() &&
+(active===document.body || dialog.contains(active))) origin.focus();
+});
+}
+for (const button of document.querySelectorAll('[data-close]')) {
+button.addEventListener('click',() => button.closest('dialog').close());
+}
+get('guide').addEventListener('click',event => show('guideDialog',event.currentTarget));
+
+function restore(next) {
+state=next;
+baseline=serialize(state);
+render();
+status('Study opened. Habitat, picks, random draw and census restored.');
+}
+function keep() {
+pending=null;
+status('Current study kept.');
+}
+get('confirmDialog').addEventListener('cancel',keep);
+get('keep').addEventListener('click',() => { keep();get('confirmDialog').close(); });
+get('replace').addEventListener('click',() => {
+const next=pending;
+pending=null;
+get('confirmDialog').close();
+if (next) restore(next);
+});
+get('open').addEventListener('click',() => {
+if (reading) return;
+get('file').value='';
+try { get('file').click(); }
+catch {status('The file picker could not open.',true);}
+});
+get('file').addEventListener('cancel',() => status('Open canceled. Current study kept.'));
+get('file').addEventListener('change',async event => {
+const file=event.currentTarget.files?.[0];
+if (!file || reading) return;
+reading=true;
+get('open').disabled=true;
+try {
+if (file.size>maxProjectBytes) throw Error('Choose a Plot Count file of 8 KB or less.');
+let text;
+try {text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());}
+catch {throw Error('The file could not be read as UTF-8.');}
+const next=parseProject(text);
+if (dialogOpen()) throw Error('Close the current dialog and try again.');
+if (serialize(state)!==baseline) {
+pending=next;
+show('confirmDialog',get('open'));
+} else restore(next);
+} catch (error) {
+status(error.message+' Current study kept.',true);
+} finally {
+get('file').value='';
+reading=false;
+get('open').disabled=false;
+if (document.activeElement===document.body && !dialogOpen()) get('open').focus();
+}
+});
+
+function download() {
+if (!prepared) return;
+const link=document.createElement('a');
+let url;
+try {
+try {if (prepared.blob) url=URL.createObjectURL(prepared.blob);} catch {}
+link.href=url || 'data:'+prepared.mime+';charset=utf-8,'+encodeURIComponent(prepared.text);
+link.download=prepared.name;
+document.body.append(link);
+link.click();
+get('saveInfo').textContent='Check Downloads for '+prepared.name+'.';
+} catch {
+get('saveInfo').textContent='Downloading is unavailable. Copy the complete file text below.';
+} finally {
+link.remove();
+if (url) setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+}
+function saveFile(origin) {
+if (reading) return;
+status('');
+const text=serialize(state);
+const mime='application/json';
+const name='plot-count-study.json';
+prepared={text,mime,name,blob:null,file:null};
+try {
+prepared.blob=new Blob([text],{type:mime});
+const file=new File([prepared.blob],name,{type:mime});
+if (navigator.share && navigator.canShare?.({files:[file]})) prepared.file=file;
+} catch {}
+
+get('saveText').value=text;
+get('saveDialog').querySelector('details').open=false;
+get('share').hidden=!prepared.file;
+download();
+show('saveDialog',origin);
+}
+get('save').addEventListener('click',event => saveFile(event.currentTarget));
+get('again').addEventListener('click',download);
+get('selectText').addEventListener('click',()=>{get('saveText').focus();get('saveText').select();});
+get('share').addEventListener('click',async () => {
+const item=prepared;
+if (!item?.file) return;
+try {
+await navigator.share({files:[item.file]});
+if (item===prepared) get('saveInfo').textContent='Share sheet completed.';
+} catch (error) {
+if (item===prepared) get('saveInfo').textContent=error.name==='AbortError'?'Sharing canceled.':'Use Download again or copy the complete file text.';
+}
+});
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<!-- Rain Ledger | Created 2026-12-10 (America/Los_Angeles)
+Purpose: Reconstruct fictional hourly rainfall from overlapping gauge totals in six deduction puzzles.
+Main interaction: Highlight a gauge window, compare the sum of its hours with its report, and enter missing rainfall.
+Visual approach: A violet storm header above a pale hydrology ledger, aligned report bars, and rising blue hour columns.
+Distinct from Tideglass, Drawbag and Griddle: each clue is an interval sum, and exact prefix-sum constraints provide checks and hints.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#292845">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Daily Build 2026-12-10 — Rain Ledger</title>
+<style>
+:root{font:16px/1.48 system-ui,sans-serif;background:#edeefa;color:#24253f;--ink:#24253f;--muted:#525874;--line:#a4a9c2;--paper:#fcfcff;--blue:#354788;--rain:#b0d7f7;--mist:#dfe4ff}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+button,select,textarea{font:inherit;color:inherit}
+button,select{min-height:46px;padding:8px 11px;border:1px solid #858daa;border-radius:5px;background:white}
+button{font-weight:700;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.52;cursor:default}
+button.primary{background:#3b4c91;color:white;border-color:#3b4c91}
+button:focus-visible,select:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid #ad4934;outline-offset:2px}
+[hidden]{display:none!important}
+.frame{max-width:1110px;margin:auto;padding-inline:max(25px,env(safe-area-inset-left)) max(25px,env(safe-area-inset-right))}
+header{background:#292845;color:#f8f8ff;padding-top:max(13px,env(safe-area-inset-top));padding-bottom:16px}
+.mast,.actions,.heading{display:flex;flex-wrap:wrap;align-items:center;gap:7px 10px}
+.mast,.heading{justify-content:space-between}
+.mast{border-bottom:1px solid #65668b;padding-bottom:10px}
+.mast button{background:#3d3e60;color:white;border-color:#898ab0}
+.mast #save{background:#c5dcff;color:#24253f;border-color:#c5dcff}
+.mast button:focus-visible{outline-color:#ffce89}
+.brand{font-weight:800;display:flex;align-items:center;gap:8px}
+.brand i{width:26px;height:20px;background:repeating-linear-gradient(115deg,transparent 0 4px,#abc9f0 4px 6px);display:block}
+.intro{display:flex;justify-content:space-between;align-items:end;gap:20px;padding-top:16px}
+h1{font:normal clamp(3.05rem,7vw,6.05rem)/.88 Georgia,serif;letter-spacing:-.072em}
+.intro p{max-width:36ch;color:#e4e1fa}
+main{padding-top:12px;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:13px;min-width:0}
+.panel h2{font-size:1.32rem;letter-spacing:-.037em}
+.help{font-size:.84rem;color:var(--muted);overflow-wrap:anywhere}
+.navigator{display:flex;align-items:end;gap:6px;flex-wrap:wrap}
+label{font-size:.82rem;font-weight:730}
+select{display:block;max-width:100%;width:100%;font-size:16px;margin-top:2px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.54fr);gap:10px;margin-top:10px}
+.toolbox{padding:10px;border:1px solid #a5acc4;border-radius:6px;background:#eff3ff}
+.toolbox strong{font-size:1rem}
+.pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:6px}
+.pad button{padding-inline:5px}
+.insight{background:#e5ecff;border:1px solid #a5acc4;border-radius:6px;padding:10px}
+.insight h2{font-size:1.02rem}
+.insight p{font-size:.84rem}
+.status{font-size:.85rem;overflow-wrap:anywhere}
+.status:not(:empty){margin-top:6px}
+.status[data-bad=true]{color:#9b302c}
+header .status[data-bad=true]{color:#ffd9bf}
+.record-scroll{overflow:auto;margin-top:8px;padding:4px 4px 8px;scrollbar-color:#8b9bc7 #e5eafb}
+.record{min-width:calc(var(--hours) * 50px);display:grid;gap:6px}
+.hours,.report-row{display:grid;grid-template-columns:repeat(var(--hours),minmax(0,1fr));gap:3px}
+.hour{position:relative;display:flex;justify-content:end;align-items:center;flex-direction:column;min-height:112px;padding:3px 1px;background:#f4f6ff;overflow:hidden;isolation:isolate}
+.hour span,.hour strong{z-index:1}
+.hour span{font-size:.72rem;font-weight:640}
+.hour strong{font-size:1.42rem;font-variant-numeric:tabular-nums}
+.hour i{position:absolute;inset:auto 0 0;background:#cae4f8;height:var(--fill);z-index:-1}
+.hour[data-scope=true]{border-color:#6a77a7;background:#e5eaff}
+.hour[aria-pressed=true],.report[aria-pressed=true]{outline:3px solid #37468d;outline-offset:-3px}
+.hour .given-label{position:absolute;top:5px;color:#42478a}
+.report{min-width:0;min-height:44px;padding:5px;background:#e0e6fa;border-color:#8c9bc7;text-align:center;font-size:.83rem}
+.report[data-state=match]{background:#d1eedb;border-color:#7aa790}
+.report[data-state=conflict]{background:#ffe0d2;border-color:#bc7c64}
+.exercise-footer{margin-top:8px}
+dialog{width:min(510px,calc(100% - 28px));max-height:calc(100vh - 26px);max-height:calc(100dvh - 26px);overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:16px}
+dialog::backdrop{background:#181826b8}
+dialog p,dialog li+li,dialog .actions{margin-top:8px}
+summary{min-height:44px;padding-block:9px;cursor:pointer}
+textarea{display:block;width:100%;min-height:110px;font:16px/1.4 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:5px;padding:8px;background:#fff}
+@media(hover:hover){button:enabled:hover{filter:brightness(.93)}}
+@media(max-width:690px){.frame{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}.intro{display:block;padding-top:12px}.intro p{margin-top:9px}.panel{padding:10px}.work{grid-template-columns:1fr}.hour{min-height:98px}}
+@media(max-width:365px){.mast .actions{width:100%}.pad{grid-template-columns:repeat(3,minmax(0,1fr))}.panel{padding:8px}}
+</style>
+</head>
+<body>
+<header>
+<div class="frame"><div class="mast"><span class="brand"><i aria-hidden="true"></i>Rain Ledger</span><nav class="actions" aria-label="Puzzle files"><button type="button" id="open">Open</button><button type="button" id="save">Save</button><button type="button" id="guide">Guide</button></nav></div>
+<input id="file" type="file" accept=".json,application/json" hidden><p id="status" class="status" role="status"></p>
+<div class="intro"><h1>Rain Ledger</h1><p>Rebuild the missing hourly rainfall. Each gauge reports a total across the hours it covers.</p></div></div>
+</header>
+<main class="frame">
+<section class="panel" aria-labelledby="caseTitle">
+<div class="heading"><div><h2 id="caseTitle"></h2><p id="caseProgress" class="help"></p></div><div class="navigator"><label>Case<select id="case"></select></label></div></div>
+<div class="work">
+<div class="toolbox">
+<div class="heading"><strong id="hourLabel" role="status"></strong><div class="actions"><button type="button" id="prev" aria-label="Previous hour">Previous</button><button type="button" id="next" aria-label="Next hour">Next</button></div></div>
+<div class="pad" id="pad" role="group" aria-label="Enter millimeters"><button type="button" data-value="0" aria-label="0 millimeters">0</button><button type="button" data-value="1" aria-label="1 millimeter">1</button><button type="button" data-value="2" aria-label="2 millimeters">2</button><button type="button" data-value="3" aria-label="3 millimeters">3</button><button type="button" data-value="4" aria-label="4 millimeters">4</button><button type="button" data-value="">Clear</button></div>
+</div>
+<aside class="insight" aria-labelledby="reportTitle"><h2 id="reportTitle"></h2><p id="reportDetail" role="status"></p></aside>
+</div>
+<p class="help exercise-footer">Select an hour to enter 0–4 mm. Select a gauge below to see which hours it covers.</p>
+<div class="record-scroll" id="recordScroll"><div class="record" id="record"><div class="hours" id="hours" role="group" aria-label="Hourly readings"></div><div class="record" id="reports" role="group" aria-label="Gauge reports"></div></div></div>
+<div class="actions exercise-footer"><button type="button" class="primary" id="check">Check ledger</button><button type="button" id="hint">Hint for this hour</button><button type="button" id="reset">Reset case</button></div>
+<p id="feedback" class="status" role="status"></p>
+</section>
+</main>
+<dialog id="guideDialog" aria-labelledby="guideTitle"><h2 id="guideTitle" tabindex="-1" autofocus>Read the gauges</h2><ol><li>Some hours have an original reading marked Given. Fill the other hours with a whole number from 0 to 4 mm.</li><li>Select a gauge to highlight the hours it covers. Its total must match the sum of those readings. Overlapping gauges help narrow the possibilities.</li><li>Check ledger tests your entries together. A hint explains what the selected hour requires if the other entries can still fit. It leaves your entries in place.</li></ol><p>Use Tab and the on-screen controls with a keyboard. Save keeps progress across all six cases. Open restores the saved ledger.</p><div class="actions"><button data-close type="button" class="primary">Done</button></div></dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Replace this ledger?</h2><p>Opening the file replaces your progress across all cases.</p><div class="actions"><button id="keep" type="button" autofocus>Keep progress</button><button id="replace" type="button" class="primary">Replace</button></div></dialog>
+<dialog id="resetDialog" aria-labelledby="resetTitle"><h2 id="resetTitle">Reset this case?</h2><p>Clear your entries for the current case.</p><div class="actions"><button type="button" data-close autofocus>Keep entries</button><button id="confirmReset" type="button" class="primary">Reset case</button></div></dialog>
+<dialog id="saveDialog" aria-labelledby="saveTitle"><h2 id="saveTitle" tabindex="-1" autofocus>Save this ledger</h2><p id="saveInfo" role="status"></p><div class="actions"><button id="share" type="button">Share or save to Files</button><button id="again" type="button">Download again</button></div><details><summary>Complete file text</summary><label for="saveText">Copy the complete file text</label><textarea id="saveText" readonly spellcheck="false"></textarea><button id="selectText" type="button">Select text</button></details><div class="actions"><button data-close type="button" class="primary">Done</button></div></dialog>
+<script>
+(() => {
+'use strict';
+
+const cap=4;
+const maxProjectBytes=16384;
+const levels=[
+{name:'East Pier',given:[1,null,null,null,null,1],reports:[[0,2,4],[1,3,3],[1,4,5],[4,6,5]]},
+{name:'Cedar Crossing',given:[null,null,4,null,null,null,null],reports:[[0,4,7],[1,4,5],[3,5,3],[3,6,5],[4,6,5],[5,7,3]]},
+{name:'Market Roof',given:[3,null,null,null,null,null,null],reports:[[0,3,5],[0,5,11],[0,6,12],[2,4,4],[4,7,8],[5,7,4]]},
+{name:'Silt Lane',given:[null,null,null,2,null,null,null,null],reports:[[0,4,8],[0,5,8],[1,5,7],[1,7,13],[1,8,16],[2,8,12],[4,6,4]]},
+{name:'North Headland',given:[null,null,null,null,null,null,null,null,null],reports:[[0,2,2],[1,3,4],[1,4,7],[1,7,15],[2,4,7],[2,6,11],[5,7,7],[5,9,9],[6,8,4]]},
+{name:'Night Station',given:[null,null,null,null,null,null,null,null,null,null],reports:[[0,6,12],[1,5,6],[2,5,5],[2,7,11],[2,8,12],[3,8,10],[3,9,10],[4,9,10],[4,10,13],[6,10,8]]}
+];
+const whole=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+const keys=(obj,list)=>obj!==null&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).length===list.length&&list.every(key=>Object.hasOwn(obj,key));
+
+function readings(level,guesses){
+return level.given.map((value,i)=>value??guesses[i]);
+}
+function bounds(level,values){
+// Prefix sums turn every report and every filled hour into difference constraints.
+const length=level.given.length+1;
+const d=Array.from({length},(_,i)=>Array.from({length},(_,j)=>i===j?0:Infinity));
+function connect(from,to,min,max){
+d[from][to]=Math.min(d[from][to],max);
+d[to][from]=Math.min(d[to][from],-min);
+}
+values.forEach((value,i)=>connect(i,i+1,value??0,value??cap));
+for(const [from,to,total] of level.reports)connect(from,to,total,total);
+for(let k=0;k<length;k++){
+for(let i=0;i<length;i++){
+for(let j=0;j<length;j++)d[i][j]=Math.min(d[i][j],d[i][k]+d[k][j]);
+}
+}
+if(d.some((row,i)=>row[i]<0))return null;
+return values.map((_,i)=>[-d[i+1][i]||0,d[i][i+1]]);
+}
+function reportState(values,report){
+const [from,to,target]=report;
+const range=values.slice(from,to);
+const known=range.reduce((acc,value)=>acc+(value??0),0);
+const blank=range.filter(value=>value===null).length;
+const remaining=target-known;
+const status=remaining<0||remaining>blank*cap?'conflict':blank===0?'match':'open';
+return {known,blank,remaining,status};
+}
+function blankBoard(level){
+return {values:level.given.map(()=>null),hour:level.given.findIndex(value=>value===null),report:0};
+}
+function initial(){
+return {active:0,boards:levels.map(blankBoard)};
+}
+function isSolved(level,board){
+const value=readings(level,board.values);
+return value.every(n=>n!==null)&&level.reports.every(report=>reportState(value,report).status==='match');
+}
+function validate(state){
+if(!keys(state,['active','boards'])||!whole(state.active,0,levels.length-1)||
+!Array.isArray(state.boards)||state.boards.length!==levels.length)throw Error('The case list is incomplete.');
+return {active:state.active,boards:state.boards.map((board,i)=>{
+const level=levels[i];
+if(!keys(board,['values','hour','report'])||!Array.isArray(board.values)||board.values.length!==level.given.length||
+!whole(board.hour,0,level.given.length-1)||!whole(board.report,0,level.reports.length-1)||
+!board.values.every((value,j)=>value===null||(level.given[j]===null&&whole(value,0,cap)))){
+throw Error('A case contains invalid hourly entries or selections.');
+}
+return {values:[...board.values],hour:board.hour,report:board.report};
+})};
+}
+function serialize(state){
+return JSON.stringify({app:'rain-ledger',version:1,work:validate(state)},null,2);
+}
+function parseProject(raw){
+let file;
+try{file=JSON.parse(raw.replace(/^\uFEFF/,''));}
+catch{throw Error('The file is not valid JSON.');}
+if(!keys(file,['app','version','work'])||file.app!=='rain-ledger')throw Error('Choose a Rain Ledger file.');
+if(file.version!==1)throw Error('This Rain Ledger version is not supported.');
+return validate(file.work);
+}
+
+
+const get=id=>document.getElementById(id);
+const msg=(id,text,bad=false)=>{get(id).textContent=text;get(id).dataset.bad=String(bad);};
+const level=()=>levels[state.active];
+const current=()=>state.boards[state.active];
+let state=initial();
+
+function el(tag,text,className){
+const node=document.createElement(tag);
+if(text)node.textContent=text;
+if(className)node.className=className;
+return node;
+}
+function hourDescription(value,given){
+return value===null?'unrecorded':value+' mm'+(given?', given':'');
+}
+function drawHours(values,selected,report){
+const [from,to]=report;
+get('record').style.setProperty('--hours',String(values.length));
+get('hours').replaceChildren(...values.map((value,i)=>{
+const given=level().given[i]!==null;
+const cell=el('button',null,'hour');
+cell.type='button';cell.dataset.hour=String(i);
+cell.dataset.given=String(given);
+cell.dataset.scope=String(i>=from&&i<to);
+cell.setAttribute('aria-label','Hour '+(i+1)+', '+hourDescription(value,given));
+cell.setAttribute('aria-pressed',String(selected===i));
+const fill=el('i');
+fill.setAttribute('aria-hidden','true');
+fill.style.setProperty('--fill',String((value??0)*21)+'%');
+cell.append(fill,el('strong',value===null?'–':String(value)),el('span','Hour '+(i+1)));
+if(given)cell.append(el('span','Given','given-label'));
+return cell;
+}));
+}
+function drawReports(values,selected){
+const data=level().reports;
+get('reports').replaceChildren(...data.map(([from,to,total],i)=>{
+const row=el('div',null,'report-row');
+const {status}=reportState(values,data[i]);
+const button=el('button',(from+1)+'–'+to+' · '+total+' mm','report');
+button.type='button';
+button.style.gridColumn=(from+1)+' / '+(to+1);
+button.dataset.report=String(i);
+button.dataset.state=status;
+button.setAttribute('aria-pressed',String(i===selected));
+button.setAttribute('aria-label','Gauge for hours '+(from+1)+' through '+to+', '+total+' mm'+
+(status==='match'?', matches':status==='conflict'?', conflict':''));
+row.append(button);
+return row;
+}));
+}
+function render(){
+const board=current(),active=level(),values=readings(active,board.values);
+const solved=levels.filter((level,i)=>isSolved(level,state.boards[i])).length;
+const recorded=values.filter(value=>value!==null).length;
+get('caseTitle').textContent=active.name;
+get('caseProgress').textContent=recorded+' of '+values.length+' hours recorded · '+solved+' of '+levels.length+' cases solved';
+get('case').replaceChildren(...levels.map((level,i)=>new Option(level.name+(isSolved(level,state.boards[i])?' (solved)':''),String(i))));
+get('case').value=state.active;
+get('hourLabel').textContent='Hour '+(board.hour+1)+' · '+hourDescription(values[board.hour],active.given[board.hour]!==null);
+get('prev').disabled=board.hour===0;
+get('next').disabled=board.hour===values.length-1;
+for(const button of get('pad').querySelectorAll('button'))button.disabled=active.given[board.hour]!==null;
+const report=active.reports[board.report];
+const [from,to,total]=report;
+const {known,blank,remaining,status}=reportState(values,report);
+get('reportTitle').textContent='Hours '+(from+1)+'–'+to+' · '+total+' mm';
+const remainingText=blank?remaining+' mm to place across '+blank+(blank===1?' blank hour.':' blank hours.'):'All hours in this gauge are filled.';
+msg('reportDetail',status==='conflict'?'These entries cannot add to the gauge total.':
+status==='match'?'The entered readings match this gauge.':known+' mm recorded. '+remainingText,status==='conflict');
+drawHours(values,board.hour,report);
+drawReports(values,board.report);
+}
+function revealHour(focus=false){
+const cell=get('hours').querySelector('[aria-pressed=true]');
+if(focus)cell.focus({preventScroll:true});
+const scroller=get('recordScroll');
+const area=scroller.getBoundingClientRect();
+const target=cell.getBoundingClientRect();
+if(target.left<area.left)scroller.scrollLeft+=target.left-area.left-4;
+if(target.right>area.right)scroller.scrollLeft+=target.right-area.right+4;
+}
+function selectHour(index,focus){
+current().hour=index;render();
+msg('feedback','');
+revealHour(focus);
+}
+get('case').addEventListener('change',event=>{
+state.active=Number(event.currentTarget.value);
+render();
+msg('feedback','');
+get('recordScroll').scrollLeft=0;
+revealHour();
+});
+get('hours').addEventListener('click',event=>{
+const button=event.target.closest('[data-hour]');
+if(button)selectHour(Number(button.dataset.hour),true);
+});
+for(const [id,step,alternate] of [['prev',-1,'next'],['next',1,'prev']]){
+get(id).addEventListener('click',()=>{
+selectHour(current().hour+step,false);
+if(get(id).disabled)get(alternate).focus();
+});
+}
+get('reports').addEventListener('click',event=>{
+const button=event.target.closest('[data-report]');
+if(!button)return;
+current().report=Number(button.dataset.report);
+render();
+get('reports').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+});
+get('pad').addEventListener('click',event=>{
+const button=event.target.closest('[data-value]');
+const board=current();
+if(!button||level().given[board.hour]!==null)return;
+board.values[board.hour]=button.dataset.value===''?null:Number(button.dataset.value);
+render();
+msg('feedback',isSolved(level(),board)?'Case solved. Every gauge matches.':'');
+});
+get('check').addEventListener('click',()=>{
+const values=readings(level(),current().values);
+const possible=bounds(level(),values);
+if(!possible)msg('feedback','These entries cannot satisfy every gauge together. Try clearing a guess.',true);
+else if(isSolved(level(),current()))msg('feedback','Case solved. Every gauge matches.');
+else msg('feedback','These entries can fit. Keep filling the blank hours.');
+});
+get('hint').addEventListener('click',()=>{
+const active=level(),board=current(),index=board.hour;
+const value=readings(active,board.values);
+if(active.given[index]!==null){msg('feedback','Hour '+(index+1)+' is given. Select a missing hour.');return;}
+value[index]=null;
+const fit=bounds(active,value);
+if(!fit){msg('feedback','Other entries conflict. Clear a guess in another hour first.',true);return;}
+const [lo,hi]=fit[index];
+msg('feedback','The gauges require '+(lo===hi?lo:lo+' to '+hi)+' mm in hour '+(index+1)+'.');
+});
+get('reset').addEventListener('click',event=>{
+if(current().values.every(value=>value===null)){msg('feedback','This case has no entries to reset.');return;}
+show('resetDialog',event.currentTarget);
+});
+get('confirmReset').addEventListener('click',()=>{
+state.boards[state.active]=blankBoard(level());
+get('resetDialog').close();
+render();
+msg('feedback','Case reset.');
+});
+render();
+
+
+const origins=new Map();
+let baseline=serialize(state);
+let pending=null;
+let prepared=null;
+let reading=false;
+const status=(text,bad)=>msg('status',text,bad);
+const dialogOpen=()=>document.querySelector('dialog[open]');
+
+function show(id,origin) {
+origins.set(id,origin);
+get(id).showModal();
+}
+for (const dialog of document.querySelectorAll('dialog')) {
+dialog.addEventListener('close',() => {
+if (dialog.open) return;
+if (dialog.id==='saveDialog') {
+prepared=null;
+get('saveText').value='';
+}
+if (dialog.id==='confirmDialog') pending=null;
+const origin=origins.get(dialog.id);
+const active=document.activeElement;
+if (origin?.isConnected && !origin.disabled && !dialogOpen() &&
+(active===document.body || dialog.contains(active))) origin.focus();
+});
+}
+for (const button of document.querySelectorAll('[data-close]')) {
+button.addEventListener('click',() => button.closest('dialog').close());
+}
+get('guide').addEventListener('click',event => show('guideDialog',event.currentTarget));
+
+function restore(next) {
+state=next;
+baseline=serialize(state);
+
+render();
+revealHour();
+msg('feedback','');
+status('Ledger opened. All case progress and selections restored.');
+}
+function keep() {
+pending=null;
+status('Current ledger kept.');
+}
+get('confirmDialog').addEventListener('cancel',keep);
+get('keep').addEventListener('click',() => { keep();get('confirmDialog').close(); });
+get('replace').addEventListener('click',() => {
+const next=pending;
+pending=null;
+get('confirmDialog').close();
+if (next) restore(next);
+});
+get('open').addEventListener('click',() => {
+if (reading) return;
+get('file').value='';
+try { get('file').click(); }
+catch {status('The file picker could not open.',true);}
+});
+get('file').addEventListener('cancel',() => status('Open canceled. Current ledger kept.'));
+get('file').addEventListener('change',async event => {
+const file=event.currentTarget.files?.[0];
+if (!file || reading) return;
+reading=true;
+get('open').disabled=true;
+try {
+if (file.size>maxProjectBytes) throw Error('Choose a Rain Ledger file of 16 KB or less.');
+let text;
+try {text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());}
+catch {throw Error('The file could not be read as UTF-8.');}
+const next=parseProject(text);
+if (dialogOpen()) throw Error('Close the current dialog and try again.');
+if (serialize(state)!==baseline) {
+pending=next;
+show('confirmDialog',get('open'));
+} else restore(next);
+} catch (error) {
+status(error.message+' Current ledger kept.',true);
+} finally {
+get('file').value='';
+reading=false;
+get('open').disabled=false;
+if (document.activeElement===document.body && !dialogOpen()) get('open').focus();
+}
+});
+
+function download() {
+if (!prepared) return;
+const link=document.createElement('a');
+let url;
+try {
+try {if (prepared.blob) url=URL.createObjectURL(prepared.blob);} catch {}
+link.href=url || 'data:'+prepared.mime+';charset=utf-8,'+encodeURIComponent(prepared.text);
+link.download=prepared.name;
+document.body.append(link);
+link.click();
+get('saveInfo').textContent='Check Downloads for '+prepared.name+'.';
+} catch {
+get('saveInfo').textContent='Downloading is unavailable. Copy the complete file text below.';
+} finally {
+link.remove();
+if (url) setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+}
+function saveFile(origin) {
+if (reading) return;
+status('');
+const text=serialize(state);
+const mime='application/json';
+const name='rain-ledger-progress.json';
+prepared={text,mime,name,blob:null,file:null};
+try {
+prepared.blob=new Blob([text],{type:mime});
+const file=new File([prepared.blob],name,{type:mime});
+if (navigator.share && navigator.canShare?.({files:[file]})) prepared.file=file;
+} catch {}
+
+get('saveText').value=text;
+get('saveDialog').querySelector('details').open=false;
+get('share').hidden=!prepared.file;
+download();
+show('saveDialog',origin);
+}
+get('save').addEventListener('click',event => saveFile(event.currentTarget));
+get('again').addEventListener('click',download);
+get('selectText').addEventListener('click',()=>{get('saveText').focus();get('saveText').select();});
+get('share').addEventListener('click',async () => {
+const item=prepared;
+if (!item?.file) return;
+try {
+await navigator.share({files:[item.file]});
+if (item===prepared) get('saveInfo').textContent='Share sheet completed.';
+} catch (error) {
+if (item===prepared) get('saveInfo').textContent=error.name==='AbortError'?'Sharing canceled.':'Use Download again or copy the complete file text.';
+}
+});
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<!-- Swing Trace | Created 2026-12-08 (America/Los_Angeles)
+Purpose: Check where a swinging door first meets a rectangular furniture footprint.
+Main interaction: Place footprints on a scale plan, scrub the requested opening angle, and watch the leaf stop at first contact.
+Visual approach: A dark cyan drafting grid with an illuminated sweep, amber contact marks, and warm technical form panels.
+Distinct from Hangline, Sightline and Poise: computes continuous angular contact in a floor plan for layout, rather than mounting, perspective or balance.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101e2c">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Daily Build 2026-12-08 — Swing Trace</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#f8fbfc;background:#101e2c;--ink:#192a39;--paper:#f9f7eb;--line:#b7bdb8;--cyan:#97eee1;--orange:#ffc875;--muted:#506170}
+*{box-sizing:border-box}
+body,h1,h2,p,figure{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,input:not([type=range]){min-height:46px;border:1px solid #89989a;border-radius:6px;background:#fffef5;color:var(--ink);padding:8px 11px}
+button{font-weight:700;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:#1b4b55;color:#fff;border-color:#1b4b55}
+button[aria-pressed=true]{background:#d3f3ea;color:#18383a;border-color:#527b7b}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #b45c2c;outline-offset:3px}
+[hidden]{display:none!important}
+.frame{max-width:1240px;margin:auto;padding-inline:max(24px,env(safe-area-inset-left)) max(24px,env(safe-area-inset-right))}
+header{padding-top:max(15px,env(safe-area-inset-top))}
+.mast,.actions,.heading{display:flex;flex-wrap:wrap;align-items:center;gap:7px 10px}
+.mast,.heading{justify-content:space-between}
+.mast{border-bottom:1px solid #587082;padding-bottom:11px}
+.mast button{background:#20354a;color:#f8fbfc;border-color:#788d9b}
+.mast button#save{background:var(--cyan);color:var(--ink);border-color:var(--cyan)}
+.mast button:focus-visible{outline-color:var(--orange)}
+.brand{display:flex;gap:8px;align-items:center;font-weight:800}
+.brand i{display:block;width:24px;height:24px;border-top:2px solid var(--cyan);border-left:2px solid var(--cyan);border-radius:0 100% 0 0;background:#235362}
+.intro{display:flex;align-items:end;justify-content:space-between;gap:14px;padding:16px 0 14px}
+h1{font-size:clamp(2.75rem,7vw,5.3rem);line-height:.92;letter-spacing:-.078em}
+.intro p{max-width:37ch;color:#cee0e8}
+.layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);align-items:start;gap:12px;padding-bottom:max(22px,env(safe-area-inset-bottom))}
+.board,.panel{border:1px solid #7792a0;border-radius:9px;min-width:0}
+.board{overflow:hidden;background:#142b3e}
+.board-head{padding:10px 13px;border-bottom:1px solid #456072}
+.board h2{font-size:1.05rem}
+.board-head p{font:12px/1.45 ui-monospace,Consolas,monospace;color:#c9dce5}
+#plot{margin:auto;max-width:540px}
+#plot svg{display:block;width:100%;height:auto;max-height:476px}
+#plot[data-place=true]{cursor:crosshair}
+#plot:not([data-place=true]) .placement-corner{display:none}
+.readout{padding:10px 13px 11px;border-top:1px solid #456072;background:#182e43}
+.readout strong{color:var(--cyan);font-size:1.15rem;display:block;overflow-wrap:anywhere}
+.readout strong[data-hit=true]{color:var(--orange)}
+.readout p{font-size:.84rem;color:#d2e4eb;overflow-wrap:anywhere}
+.slider{margin-top:10px}
+.slider label{display:flex;gap:8px;justify-content:space-between;align-items:baseline;font-size:.89rem;font-weight:720}
+.slider input{display:block;width:100%;margin:0;height:44px;accent-color:var(--cyan)}
+.slider input:focus-visible{outline-color:var(--orange)}
+.panel{background:var(--paper);color:var(--ink);padding:14px}
+.panel h2{font-size:1.35rem;letter-spacing:-.034em}
+.help{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
+fieldset{min-width:0;margin:11px 0 0;padding:8px;border:1px solid var(--line);border-radius:6px}
+legend{font-weight:740;padding:0 5px}
+label{display:block;min-width:0;font-size:.81rem;font-weight:700}
+input:not([type=range]),select{width:100%;min-width:0;display:block;margin-top:2px;font-size:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.grid>.wide{grid-column:1/-1}
+.group-actions{margin-top:7px}
+.below{margin-top:9px}
+.status{font-size:.85rem;overflow-wrap:anywhere}
+.status:not(:empty){margin-top:7px}
+.status[data-bad=true]{color:#982e29}
+header .status[data-bad=true]{color:#ffc1ad}
+.notes{border-top:1px solid #bcc2b7;margin-top:12px;padding-top:8px}
+dialog{width:min(500px,calc(100% - 26px));max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);padding:17px}
+dialog::backdrop{background:#081320b8}
+dialog p,dialog li+li,dialog .actions{margin-top:8px}
+summary{min-height:44px;padding-block:8px;cursor:pointer}
+textarea{display:block;width:100%;min-height:116px;font:16px/1.4 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:5px;padding:8px;background:#fff}
+@media(hover:hover){button:enabled:hover{filter:brightness(.91)}}
+@media(max-width:770px){.frame{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}.intro{display:block;padding-block:14px}.intro p{margin-top:7px}.layout{grid-template-columns:1fr}.panel{padding:11px}}
+@media(max-width:360px){.mast .actions{width:100%}.board-head{padding-inline:10px}.readout{padding-inline:10px}}
+</style>
+</head>
+<body>
+<header class="frame">
+<div class="mast"><span class="brand"><i aria-hidden="true"></i>Swing Trace</span><nav class="actions" aria-label="Project files"><button type="button" id="open">Open</button><button type="button" id="save" class="primary">Save</button><button type="button" id="guide">Guide</button></nav></div>
+<input type="file" id="file" accept=".json,application/json" hidden><p class="status" id="status" role="status"></p>
+<div class="intro"><h1>Swing Trace</h1><p>Try a door swing before you move the furniture. Scrub the opening angle to see where the leaf first touches.</p></div>
+</header>
+<main class="frame layout">
+<section class="board" aria-labelledby="planTitle">
+<div class="board-head heading"><h2 id="planTitle">Door swing plan</h2><p>Top view · 20 cm grid</p></div>
+<div id="plot"></div>
+<div class="readout"><strong id="result" role="status"></strong><p id="explain"></p><p id="mapNote"></p><div class="slider"><label for="goal">Requested opening <output id="goalValue" for="goal"></output></label><input type="range" id="goal" min="0" max="90" step="1" value="90"></div></div>
+</section>
+<section class="panel" aria-labelledby="editTitle">
+<h2 id="editTitle">Measure the swing</h2><p class="help">Use whole centimeters. The closed leaf extends right from the hinge.</p>
+<form id="settings" novalidate>
+<fieldset><legend>Door</legend><label>Hinge to far edge (cm)<input id="radius" type="text" inputmode="numeric" maxlength="3"></label></fieldset>
+<fieldset><legend>Furniture footprints</legend>
+<label>Selected footprint<select id="piece"></select></label>
+<div class="actions group-actions"><button type="button" id="add">Add</button><button type="button" id="remove">Remove</button><button type="button" id="place" aria-pressed="false">Place on plan</button></div>
+<p class="help below">Offsets run from the hinge to the nearest corner of the footprint.</p>
+<div class="grid below">
+<label class="wide">Footprint name<input type="text" id="name" maxlength="32"></label>
+<label>Right offset (cm)<input type="text" id="x" maxlength="3" inputmode="numeric"></label>
+<label>Inward offset (cm)<input type="text" id="y" maxlength="3" inputmode="numeric"></label>
+<label>Width (cm)<input type="text" id="w" maxlength="3" inputmode="numeric"></label>
+<label>Depth (cm)<input type="text" id="h" maxlength="3" inputmode="numeric"></label>
+</div>
+</fieldset>
+<div class="actions below"><button type="submit" class="primary" id="apply">Apply measurements</button><button type="button" id="revert">Revert edits</button></div>
+<p class="status" id="formStatus" role="status"></p>
+</form>
+<p class="help notes">The model uses a thin door leaf and flat footprints over the first 90 degrees. Measure handles, door thickness, and any height differences separately.</p>
+</section>
+</main>
+<dialog id="guideDialog" aria-labelledby="guideTitle"><h2 id="guideTitle" tabindex="-1" autofocus>Read the plan</h2><ol><li>Imagine looking straight down at the hinge. Measure to the far tip of the leaf. Right runs along the closed door, and inward runs into the room.</li><li>Add furniture and enter its nearest-corner offsets, width, and depth. Apply the measurements. You can also choose Place on plan and tap the grid to move that corner in one-centimeter steps.</li><li>Move Requested opening. The bright leaf stops at contact. A dashed amber line shows the requested angle when the obstacle blocks it.</li></ol><p>The workspace is 200 by 200 cm, with up to six footprints. The result models first contact with the measured rectangles. Save stores the entire plan and angle as JSON. Open restores it. All controls work with Tab and standard browser keys.</p><div class="actions"><button type="button" class="primary" data-close>Done</button></div></dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Replace this plan?</h2><p>Opening the file replaces all measurements, including unapplied edits.</p><div class="actions"><button type="button" id="keep" autofocus>Keep current plan</button><button type="button" id="replace" class="primary">Replace</button></div></dialog>
+<dialog id="saveDialog" aria-labelledby="saveTitle"><h2 id="saveTitle" tabindex="-1" autofocus>Save this plan</h2><p id="saveInfo" role="status"></p><div class="actions"><button type="button" id="share">Share or save to Files</button><button type="button" id="again">Download again</button></div><details><summary>Complete file text</summary><label for="saveText">Copy the complete file text</label><textarea id="saveText" readonly spellcheck="false"></textarea><button type="button" id="selectText">Select text</button></details><div class="actions"><button type="button" data-close class="primary">Done</button></div></dialog>
+<script>
+(() => {
+'use strict';
+
+const size=200;
+const maxPieces=6;
+const maxProjectBytes=16384;
+const rad=degrees=>degrees*Math.PI/180;
+const deg=radians=>radians*180/Math.PI;
+const num=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
+const keys=(obj,list)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).length===list.length&&list.every(key=>Object.hasOwn(obj,key));
+
+function initial(){
+return {radius:92,goal:90,selected:0,pieces:[
+{name:'Bench',x:57,y:46,w:46,h:29},
+{name:'Cabinet',x:122,y:88,w:53,h:48}
+]};
+}
+function validate(state){
+if(!keys(state,['radius','goal','selected','pieces'])||!num(state.radius,1,size)||!num(state.goal,0,90)||
+!Array.isArray(state.pieces)||state.pieces.length>maxPieces||
+(state.pieces.length?!num(state.selected,0,state.pieces.length-1):state.selected!==-1)){
+throw Error('The door plan settings are incomplete or out of range.');
+}
+for(const piece of state.pieces){
+if(!keys(piece,['name','x','y','w','h'])||typeof piece.name!=='string'||!piece.name.trim()||
+piece.name!==piece.name.trim()||piece.name.length>32||/[\u0000-\u001f\u007f]/.test(piece.name)){
+throw Error('Give each footprint a name of up to 32 characters.');
+}
+if(!num(piece.x,0,size)||!num(piece.y,0,size)||!num(piece.w,1,size)||!num(piece.h,1,size)||
+piece.x+piece.w>size||piece.y+piece.h>size){
+throw Error('Each footprint must fit inside the 200 × 200 cm plan.');
+}
+}
+const {radius,goal,selected,pieces}=state;
+return {radius,goal,selected,pieces:pieces.map(({name,x,y,w,h})=>({name,x,y,w,h}))};
+}
+function serialize(state){
+return JSON.stringify({app:'swing-trace',version:1,plan:validate(state)},null,2);
+}
+function parseProject(source){
+let file;
+try{file=JSON.parse(source.replace(/^\uFEFF/,''));}
+catch{throw Error('The file is not valid JSON.');}
+if(!keys(file,['app','version','plan'])||file.app!=='swing-trace')throw Error('Choose a Swing Trace project.');
+if(file.version!==1)throw Error('This project version is not supported.');
+return validate(file.plan);
+}
+function firstContact(radius,piece){
+if(piece.x**2+piece.y**2>radius**2)return null;
+// On the near edge, take the farthest reachable point to minimize the angle.
+const x=Math.min(piece.x+piece.w,Math.sqrt(radius**2-piece.y**2));
+return {angle:Math.atan2(piece.y,x),x,y:piece.y};
+}
+function sweep(state){
+const target=rad(state.goal);
+let first=null;
+state.pieces.forEach((piece,index)=>{
+const candidate=firstContact(state.radius,piece);
+if(candidate&&(!first||candidate.angle<first.angle))first={...candidate,index};
+});
+const hit=first!==null&&first.angle<=target+1e-12;
+const actual=hit?Math.min(target,first.angle):target;
+return {target,actual,hit,first};
+}
+
+
+const get=id=>document.getElementById(id);
+const bounds=['x','y','w','h'];
+const labels={radius:'hinge-to-edge length',x:'right offset',y:'inward offset',w:'width',h:'depth'};
+const msg=(id,text,bad=false)=>{get(id).textContent=text;get(id).dataset.bad=String(bad);};
+let state=initial();
+let placing=false;
+const shown=n=>String(Number(n.toFixed(2)));
+
+function settingFields(){
+get('radius').value=state.radius;
+get('goal').value=state.goal;
+get('piece').replaceChildren(...state.pieces.map(({name},i)=>new Option((i+1)+'. '+name,String(i))));
+get('piece').disabled=state.selected===-1;
+get('add').disabled=state.pieces.length===maxPieces;
+get('remove').disabled=state.selected===-1;
+get('place').disabled=state.selected===-1;
+const piece=state.pieces[state.selected];
+get('piece').value=String(state.selected);
+for(const id of ['name',...bounds]){
+get(id).disabled=!piece;
+get(id).value=piece?piece[id]:'';
+}
+}
+function settingsChanged(){
+const piece=state.pieces[state.selected];
+return get('radius').value!==String(state.radius)||
+Boolean(piece&&['name',...bounds].some(id=>get(id).value!==String(piece[id])));
+}
+function readNumber(id,min){
+const text=get(id).value.trim();
+const value=Number(text);
+if(!/^\d+$/.test(text)||!num(value,min,size)){
+throw Error('Enter '+min+' to 200 cm for '+labels[id]+'.');
+}
+return value;
+}
+function applySettings(announce=false){
+if(!settingsChanged())return true;
+try{
+const next={...state,radius:readNumber('radius',1),pieces:[...state.pieces]};
+if(state.selected>=0){
+const piece={name:get('name').value.trim()};
+for(const id of bounds)piece[id]=readNumber(id,id==='w'||id==='h'?1:0);
+next.pieces[state.selected]=piece;
+}
+state=validate(next);
+settingFields();
+render();
+msg('formStatus',announce?'Measurements applied.':'');
+return true;
+}catch(error){
+msg('formStatus',error.message+' Showing the last applied plan.',true);
+return false;
+}
+}
+
+const x0=47,y0=23,scale=1.76;
+const sx=x=>x0+x*scale;
+const sy=y=>y0+y*scale;
+function line(x1,y1,x2,y2,style){
+return '<path d="M'+x1+' '+y1+'L'+x2+' '+y2+'" '+style+'/>';
+}
+function text(x,y,word,extra=''){
+return '<text x="'+x+'" y="'+y+'" '+extra+'>'+word+'</text>';
+}
+function point(radius,angle){
+return [sx(radius*Math.cos(angle)),sy(radius*Math.sin(angle))].map(p=>Number(p.toFixed(3)));
+}
+function sector(radius,angle,attrs){
+if(!angle)return '';
+const [x,y]=point(radius,angle);
+const r=radius*scale;
+return '<path d="M'+x0+' '+y0+'H'+sx(radius)+'A'+r+' '+r+' 0 0 1 '+x+' '+y+'Z" '+attrs+'/>';
+}
+const originStyle='text-anchor="middle"';
+const grid=Array.from({length:11},(_,i)=>{
+const n=i*20;
+const x=sx(n),y=sy(n);
+const stroke='stroke="#305067" stroke-width="1"';
+return line(x,y0,x,sy(size),stroke)+line(x0,y,sx(size),y,stroke)+
+(i%2===0?text(x,sy(size)+16,n,originStyle)+text(x0-8,y+4,n,'text-anchor="end"'):'');
+}).join('');
+
+function render(){
+const {radius,goal,selected,pieces}=state;
+const {target,actual,hit,first}=sweep(state);
+const active=hit&&pieces[first.index];
+const [actualX,actualY]=point(radius,actual);
+const [targetX,targetY]=point(radius,target);
+const obstacleRects=pieces.map((piece,i)=>{
+const marked=hit&&i===first.index;
+const x=sx(piece.x),y=sy(piece.y),w=piece.w*scale,h=piece.h*scale;
+return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(marked?'#6c4b34':'#354e66')+
+'" stroke="'+(marked?'#ffc875':i===selected?'#97eee1':'#93a9bd')+'" stroke-width="'+(i===selected?2.2:1.2)+'"/>'+
+(w>=18&&h>=18?text(x+w/2,y+h/2+4,i+1,'text-anchor="middle" fill="#fff9e6" font-size="12"'):'');
+}).join('');
+const targetMark=hit?line(x0,y0,targetX,targetY,'stroke="#ffc875" stroke-width="2" stroke-dasharray="5 4"'):'';
+const hitMark=hit?'<circle cx="'+sx(first.x)+'" cy="'+sy(first.y)+'" r="5" fill="#ffc875" stroke="#142b3e" stroke-width="1.5"/>':'';
+const pick=pieces[selected];
+const pickMark=pick?'<circle class="placement-corner" cx="'+sx(pick.x)+'" cy="'+sy(pick.y)+'" r="4.5" fill="#fff" stroke="#1a6177" stroke-width="2"/>':'';
+const alt=hit?'Door stops at first contact.':'Door reaches the requested angle.';
+get('plot').innerHTML='<svg viewBox="0 0 426 411" role="img" aria-label="'+alt+' Top view with hinge at upper left." font-family="system-ui" font-size="10" fill="#c4d9e5">'+
+'<rect x="'+x0+'" y="'+y0+'" width="352" height="352" fill="#13283b"/>'+grid+
+text(223,406,'RIGHT FROM HINGE (CM)',originStyle)+text(-199,16,'INTO ROOM (CM)',originStyle+' transform="rotate(-90)"')+
+sector(radius,Math.PI/2,'fill="none" stroke="#557f92" stroke-width="1" stroke-dasharray="4 4"')+
+sector(radius,target,'fill="#24566a" fill-opacity=".47"')+
+sector(radius,actual,'fill="#316d79" fill-opacity=".68"')+
+obstacleRects+targetMark+line(x0,y0,actualX,actualY,'stroke="#97eee1" stroke-width="4" stroke-linecap="round"')+
+'<circle cx="'+x0+'" cy="'+y0+'" r="5" fill="#eff9f0"/>'+hitMark+pickMark+'</svg>';
+const result=get('result');
+result.dataset.hit=String(hit);
+result.textContent=hit?'Touches at '+shown(deg(first.angle))+'°':'Clear to '+goal+'°';
+get('explain').textContent=hit?(first.index+1)+'. '+active.name+' · '+shown(first.x)+' cm right, '+shown(first.y)+' cm inward.':
+first?'First contact would be at '+shown(deg(first.angle))+'° with '+pieces[first.index].name+'.':'No footprint touches the leaf within 90°.';
+get('goalValue').textContent=goal+'°';
+get('goal').setAttribute('aria-valuetext',goal+' degrees');
+}
+
+function setPlacement(on){
+placing=on&&state.selected>=0;
+get('place').setAttribute('aria-pressed',String(placing));
+get('place').textContent=placing?'Cancel placing':'Place on plan';
+get('plot').dataset.place=String(placing);
+msg('mapNote',placing?'Tap the grid to move the selected footprint’s nearest corner.':'');
+}
+get('goal').addEventListener('input',event=>{state.goal=Number(event.currentTarget.value);render();});
+get('settings').addEventListener('input',event=>{
+if(event.target===get('piece'))return;
+msg('formStatus',settingsChanged()?'Apply measurements to update the plan.':'');
+});
+get('settings').addEventListener('submit',event=>{event.preventDefault();applySettings(true);});
+get('revert').addEventListener('click',()=>{setPlacement(false);settingFields();msg('formStatus','Unapplied edits cleared.');});
+get('piece').addEventListener('change',event=>{
+const index=Number(event.currentTarget.value);
+if(!applySettings()){get('piece').value=state.selected;return;}
+state.selected=index;
+setPlacement(false);settingFields();render();
+});
+get('add').addEventListener('click',()=>{
+if(!applySettings())return;
+const index=state.pieces.length;
+state.pieces.push({name:'Footprint '+(index+1),x:90+index*6,y:55+index*10,w:35,h:30});
+state.selected=index;
+setPlacement(false);settingFields();render();
+get('name').focus();
+});
+get('remove').addEventListener('click',()=>{
+if(!applySettings())return;
+state.pieces.splice(state.selected,1);
+state.selected=Math.min(state.selected,state.pieces.length-1);
+setPlacement(false);settingFields();render();
+if(state.selected===-1)get('add').focus();
+});
+get('place').addEventListener('click',()=>{
+if(placing){setPlacement(false);return;}
+if(!applySettings())return;
+setPlacement(true);
+get('plot').scrollIntoView({block:'nearest'});
+});
+get('plot').addEventListener('click',event=>{
+if(!placing||!applySettings())return;
+const svg=get('plot').querySelector('svg');
+const matrix=svg.getScreenCTM();
+if(!matrix)return;
+const pointer=svg.createSVGPoint();
+pointer.x=event.clientX;pointer.y=event.clientY;
+const rotated=pointer.matrixTransform(matrix.inverse());
+const x=Math.round((rotated.x-x0)/scale),y=Math.round((rotated.y-y0)/scale);
+if(!num(x,0,size)||!num(y,0,size))return;
+const piece=state.pieces[state.selected];
+piece.x=Math.min(x,size-piece.w);
+piece.y=Math.min(y,size-piece.h);
+setPlacement(false);settingFields();render();
+msg('mapNote',piece.x===x&&piece.y===y?'Footprint moved.':'Footprint moved to the nearest position that fits in the grid.');
+});
+settingFields();
+render();
+
+
+const origins=new Map();
+let baseline=serialize(state);
+let pending=null;
+let prepared=null;
+let reading=false;
+const status=(text,bad)=>msg('status',text,bad);
+const dialogOpen=()=>document.querySelector('dialog[open]');
+
+function show(id,origin) {
+origins.set(id,origin);
+get(id).showModal();
+}
+for (const dialog of document.querySelectorAll('dialog')) {
+dialog.addEventListener('close',() => {
+if (dialog.open) return;
+if (dialog.id==='saveDialog') {
+prepared=null;
+get('saveText').value='';
+}
+if (dialog.id==='confirmDialog') pending=null;
+const origin=origins.get(dialog.id);
+const active=document.activeElement;
+if (origin?.isConnected && !origin.disabled && !dialogOpen() &&
+(active===document.body || dialog.contains(active))) origin.focus();
+});
+}
+for (const button of document.querySelectorAll('[data-close]')) {
+button.addEventListener('click',() => button.closest('dialog').close());
+}
+get('guide').addEventListener('click',event => show('guideDialog',event.currentTarget));
+
+function restore(next) {
+state=next;
+baseline=serialize(state);
+setPlacement(false);
+settingFields();
+
+render();
+msg('formStatus','');
+status('Plan opened. Measurements and opening angle restored.');
+}
+function keep() {
+pending=null;
+status('Current plan kept.');
+}
+get('confirmDialog').addEventListener('cancel',keep);
+get('keep').addEventListener('click',() => { keep();get('confirmDialog').close(); });
+get('replace').addEventListener('click',() => {
+const next=pending;
+pending=null;
+get('confirmDialog').close();
+if (next) restore(next);
+});
+get('open').addEventListener('click',() => {
+if (reading) return;
+get('file').value='';
+try { get('file').click(); }
+catch {status('The file picker could not open.',true);}
+});
+get('file').addEventListener('cancel',() => status('Open canceled. Current plan kept.'));
+get('file').addEventListener('change',async event => {
+const file=event.currentTarget.files?.[0];
+if (!file || reading) return;
+reading=true;
+get('open').disabled=true;
+try {
+if (file.size>maxProjectBytes) throw Error('Choose a Swing Trace project of 16 KB or less.');
+let text;
+try {text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());}
+catch {throw Error('The file could not be read as UTF-8.');}
+const next=parseProject(text);
+if (dialogOpen()) throw Error('Close the current dialog and try again.');
+if (settingsChanged() || serialize(state)!==baseline) {
+pending=next;
+show('confirmDialog',get('open'));
+} else restore(next);
+} catch (error) {
+status(error.message+' Current plan kept.',true);
+} finally {
+get('file').value='';
+reading=false;
+get('open').disabled=false;
+if (document.activeElement===document.body && !dialogOpen()) get('open').focus();
+}
+});
+
+function download() {
+if (!prepared) return;
+const link=document.createElement('a');
+let url;
+try {
+try {if (prepared.blob) url=URL.createObjectURL(prepared.blob);} catch {}
+link.href=url || 'data:'+prepared.mime+';charset=utf-8,'+encodeURIComponent(prepared.text);
+link.download=prepared.name;
+document.body.append(link);
+link.click();
+get('saveInfo').textContent='Check Downloads for '+prepared.name+'.';
+} catch {
+get('saveInfo').textContent='Downloading is unavailable. Copy the complete file text below.';
+} finally {
+link.remove();
+if (url) setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+}
+function saveFile(origin) {
+if (reading) return;
+if (!applySettings()) {get('formStatus').scrollIntoView({block:'nearest'});return;}
+status('');
+const text=serialize(state);
+const mime='application/json';
+const name='swing-trace-plan.json';
+prepared={text,mime,name,blob:null,file:null};
+try {
+prepared.blob=new Blob([text],{type:mime});
+const file=new File([prepared.blob],name,{type:mime});
+if (navigator.share && navigator.canShare?.({files:[file]})) prepared.file=file;
+} catch {}
+
+get('saveText').value=text;
+get('saveDialog').querySelector('details').open=false;
+get('share').hidden=!prepared.file;
+download();
+show('saveDialog',origin);
+}
+get('save').addEventListener('click',event => saveFile(event.currentTarget));
+get('again').addEventListener('click',download);
+get('selectText').addEventListener('click',()=>{get('saveText').focus();get('saveText').select();});
+get('share').addEventListener('click',async () => {
+const item=prepared;
+if (!item?.file) return;
+try {
+await navigator.share({files:[item.file]});
+if (item===prepared) get('saveInfo').textContent='Share sheet completed.';
+} catch (error) {
+if (item===prepared) get('saveInfo').textContent=error.name==='AbortError'?'Sharing canceled.':'Use Download again or copy the complete file text.';
+}
+});
+
+})();
+</script>
+</body>
+</html>

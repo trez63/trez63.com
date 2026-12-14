@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Daily Build 2026-12-13 — CanopyCast — Urban Microclimate & Street-Canyon Solar Envelope Studio</title>
+<style>
+  :root {
+    --bg: #080c12; --surf: #0f1622; --card: #162033; --line: #243450;
+    --ink: #f1f5f9; --muted: #94a3b8; --pri: #38bdf8; --sun: #fbbf24;
+    --shade: #64748b; --cool: #34d399; --bldg: #1e293b;
+  }
+  [data-theme="light"] {
+    --bg: #f3f6fa; --surf: #ffffff; --card: #eaf0f7; --line: #cbd5e1;
+    --ink: #0f172a; --muted: #64748b; --pri: #0284c7; --sun: #d97706;
+    --shade: #94a3b8; --cool: #059669; --bldg: #cbd5e1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--ink); min-height: 100dvh; display: flex; flex-direction: column; }
+  header { background: var(--surf); border-bottom: 1px solid var(--line); padding: 12px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .brand { font-weight: 700; font-size: 0.98rem; display: flex; align-items: center; gap: 9px; }
+  .pip { width: 10px; height: 10px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 10px var(--sun); }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, label.btn, select { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; font-size: 0.78rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: 0.14s; }
+  button:hover, label.btn:hover { border-color: var(--pri); color: var(--pri); }
+  button.act { background: var(--pri); color: #041018; border-color: var(--pri); }
+  input[type="file"] { display: none; }
+
+  .kpis { background: var(--surf); border-bottom: 1px solid var(--line); padding: 10px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+  .kpi { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+  .kpi span { display: block; font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .kpi strong { display: block; font-size: 0.95rem; margin-top: 2px; }
+
+  .app { max-width: 1380px; width: 100%; margin: 0 auto; padding: 16px; flex: 1; display: grid; grid-template-columns: 310px 1fr; gap: 16px; }
+  .pane { background: var(--surf); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 11px; }
+  .ph { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); }
+  .field input[type="range"], .field select { width: 100%; accent-color: var(--pri); }
+
+  canvas { width: 100%; height: 350px; border-radius: 9px; background: var(--bg); border: 1px solid var(--line); display: block; touch-action: none; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.16s; padding: 16px; z-index: 60; }
+  .modal-bg.open { opacity: 1; pointer-events: auto; }
+  .modal { background: var(--surf); border: 1px solid var(--line); border-radius: 12px; max-width: 450px; width: 100%; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .slist { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; font-size: 0.75rem; }
+  .sitem { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; display: flex; justify-content: space-between; }
+  kbd { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-weight: 700; }
+
+  @media (max-width: 920px) {
+    .app { grid-template-columns: 1fr; padding: 10px; }
+    canvas { height: 280px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="pip"></span>CanopyCast — Urban Microclimate & Street-Canyon Solar Envelope Studio</div>
+  <div class="bar">
+    <button id="sweepBtn" class="act">☀ Step Solar</button>
+    <button id="resetBtn">↺ Reset</button>
+    <button id="saveBtn">💾 Save JSON</button>
+    <label class="btn" for="openInput">📂 Open JSON</label>
+    <input type="file" id="openInput" accept=".json">
+    <button id="themeBtn">🌓 Theme</button>
+    <button id="helpBtn">❓ Help</button>
+  </div>
+</header>
+
+<div class="kpis">
+  <div class="kpi"><span>Solar Elevation</span><strong id="kElev" style="color:var(--sun);">42°</strong></div>
+  <div class="kpi"><span>Canyon H / W Ratio</span><strong id="kHw" style="color:var(--pri);">1.35</strong></div>
+  <div class="kpi"><span>Direct Street Sun</span><strong id="kSun" style="color:var(--cool);">64%</strong></div>
+  <div class="kpi"><span>Est. Temp Delta</span><strong id="kDelta">-2.4 °C</strong></div>
+</div>
+
+<main class="app">
+  <section class="pane">
+    <div class="ph"><span>Canyon &amp; Canopy</span></div>
+    <div class="field">
+      <label>Street Corridor Preset</label>
+      <select id="presetSel">
+        <option value="avenue">Shaded Tree-Lined Avenue</option>
+        <option value="plaza">Open Solar Promenade</option>
+        <option value="tower">High-Rise Urban Gorge</option>
+      </select>
+    </div>
+    <div class="field"><label>Solar Elevation: <span id="vElev">42</span>°</label><input id="inElev" type="range" min="8" max="78" step="1" value="42"></div>
+    <div class="field"><label>Building Height: <span id="vBldg">68</span> m</label><input id="inBldg" type="range" min="18" max="120" step="2" value="68"></div>
+    <div class="field"><label>Street Width: <span id="vWidth">50</span> m</label><input id="inWidth" type="range" min="20" max="90" step="2" value="50"></div>
+    <div class="field"><label>Tree Canopy Crown: <span id="vCanopy">16</span> m</label><input id="inCanopy" type="range" min="0" max="28" step="1" value="16"></div>
+  </section>
+
+  <section class="pane">
+    <div class="ph"><span>Cross-Section Shadow &amp; Albedo Profile (Drag to Scrub Sun)</span><span>MICROCLIMATE</span></div>
+    <canvas id="canyonCanvas"></canvas>
+  </section>
+</main>
+
+<div class="modal-bg" id="helpModal">
+  <div class="modal">
+    <h3>CanopyCast Shortcuts</h3>
+    <p style="font-size:0.8rem;color:var(--muted);line-height:1.45;">Models street-canyon solar cast shadows, tree-canopy shading, and aspect-ratio cooling deltas in cross section. Drag horizontally on the canvas to scrub solar elevation.</p>
+    <div class="slist">
+      <div class="sitem"><span>Step Solar +6°</span> <kbd>Space</kbd></div>
+      <div class="sitem"><span>Cycle Corridor</span> <kbd>C</kbd></div>
+      <div class="sitem"><span>Sun Elev - / +</span> <kbd>[</kbd> / <kbd>]</kbd></div>
+      <div class="sitem"><span>Reset Canyon</span> <kbd>R</kbd></div>
+      <div class="sitem"><span>Save / Open JSON</span> <kbd>S</kbd> / <kbd>O</kbd></div>
+      <div class="sitem"><span>Toggle Theme</span> <kbd>T</kbd></div>
+      <div class="sitem"><span>Help / Close</span> <kbd>?</kbd> / <kbd>Esc</kbd></div>
+    </div>
+    <button id="closeHelp" class="act" style="justify-content:center;">Close</button>
+  </div>
+</div>
+
+<script>
+let cfg = { elev: 42, bldgH: 68, widthM: 50, canopyR: 16, preset: 'avenue' };
+let scrubbing = false, lastX = 0;
+
+function applyPreset(name) {
+  cfg.preset = name;
+  if (name === 'avenue') { cfg.elev = 42; cfg.bldgH = 68; cfg.widthM = 50; cfg.canopyR = 16; }
+  else if (name === 'plaza') { cfg.elev = 54; cfg.bldgH = 32; cfg.widthM = 74; cfg.canopyR = 4; }
+  else { cfg.elev = 36; cfg.bldgH = 104; cfg.widthM = 36; cfg.canopyR = 8; }
+  syncUI(); render();
+}
+
+function computeMetrics() {
+  const hw = cfg.bldgH / Math.max(10, cfg.widthM);
+  const rad = (cfg.elev * Math.PI) / 180;
+  const tanE = Math.max(0.12, Math.tan(rad));
+  const bldgShadowM = Math.min(cfg.widthM, cfg.bldgH / tanE);
+  const treeShadowM = Math.min(cfg.widthM * 0.6, (cfg.canopyR * 1.45) / tanE);
+  const shadedM = Math.min(cfg.widthM, Math.max(bldgShadowM * 0.72, bldgShadowM * 0.45 + treeShadowM * 0.65));
+  const sunPct = Math.max(0, Math.min(100, Math.round((1 - shadedM / cfg.widthM) * 100)));
+  const deltaC = -((shadedM / cfg.widthM) * 3.1 + (cfg.canopyR / 28) * 1.2 + Math.min(1.4, hw * 0.5));
+  return { hw, sunPct, deltaC, bldgShadowM, treeShadowM };
+}
+
+function syncUI() {
+  document.getElementById('presetSel').value = cfg.preset;
+  document.getElementById('inElev').value = cfg.elev; document.getElementById('vElev').innerText = cfg.elev;
+  document.getElementById('inBldg').value = cfg.bldgH; document.getElementById('vBldg').innerText = cfg.bldgH;
+  document.getElementById('inWidth').value = cfg.widthM; document.getElementById('vWidth').innerText = cfg.widthM;
+  document.getElementById('inCanopy').value = cfg.canopyR; document.getElementById('vCanopy').innerText = cfg.canopyR;
+
+  const m = computeMetrics();
+  document.getElementById('kElev').innerText = `${cfg.elev}°`;
+  document.getElementById('kHw').innerText = m.hw.toFixed(2);
+  document.getElementById('kSun').innerText = `${m.sunPct}%`;
+  document.getElementById('kDelta').innerText = `${m.deltaC.toFixed(1)} °C`;
+}
+
+function render() {
+  const canvas = document.getElementById('canyonCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth || 700, h = canvas.clientHeight || 350;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
+
+  const cs = getComputedStyle(document.documentElement);
+  const line = cs.getPropertyValue('--line').trim();
+  const sun = cs.getPropertyValue('--sun').trim();
+  const cool = cs.getPropertyValue('--cool').trim();
+  const bldg = cs.getPropertyValue('--bldg').trim();
+  const shade = cs.getPropertyValue('--shade').trim();
+
+  const groundY = h - 42;
+  const leftWallX = Math.max(85, w * 0.22);
+  const streetSpan = Math.max(120, Math.min(w - leftWallX - 110, cfg.widthM * 4.4));
+  const rightWallX = leftWallX + streetSpan;
+  const pxPerM = streetSpan / cfg.widthM;
+
+  ctx.strokeStyle = line; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(16, groundY); ctx.lineTo(w - 16, groundY); ctx.stroke();
+
+  const m = computeMetrics();
+  const shadowPx = Math.min(streetSpan, m.bldgShadowM * pxPerM);
+  ctx.fillStyle = `${shade}44`;
+  ctx.fillRect(leftWallX, groundY - 5, shadowPx, 5);
+
+  const bldgPxH = Math.min(groundY - 36, cfg.bldgH * 1.85);
+  ctx.fillStyle = bldg; ctx.strokeStyle = line; ctx.lineWidth = 1.5;
+  ctx.fillRect(leftWallX - 54, groundY - bldgPxH, 54, bldgPxH);
+  ctx.strokeRect(leftWallX - 54, groundY - bldgPxH, 54, bldgPxH);
+  ctx.fillRect(rightWallX, groundY - bldgPxH * 0.85, 54, bldgPxH * 0.85);
+  ctx.strokeRect(rightWallX, groundY - bldgPxH * 0.85, 54, bldgPxH * 0.85);
+
+  if (cfg.canopyR > 0) {
+    const tx = leftWallX + streetSpan * 0.34;
+    const crownR = Math.max(8, cfg.canopyR * 1.55);
+    const trunkH = Math.min(bldgPxH * 0.55, crownR * 1.6);
+    ctx.strokeStyle = shade; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(tx, groundY); ctx.lineTo(tx, groundY - trunkH); ctx.stroke();
+    ctx.fillStyle = `${cool}55`; ctx.strokeStyle = cool; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(tx, groundY - trunkH - crownR * 0.65, crownR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  const rad = (cfg.elev * Math.PI) / 180;
+  const rayDx = Math.cos(rad), rayDy = Math.sin(rad);
+  const sunX = leftWallX - rayDx * 140, sunY = (groundY - bldgPxH) - rayDy * 140;
+
+  ctx.fillStyle = sun;
+  ctx.beginPath(); ctx.arc(Math.max(24, sunX), Math.max(24, sunY), 9, 0, Math.PI * 2); ctx.fill();
+
+  ctx.strokeStyle = sun; ctx.lineWidth = 1.4;
+  for (let i = -2; i <= 2; i++) {
+    const ox = leftWallX + streetSpan * 0.45 + i * 26;
+    const oy = 24;
+    const endX = ox + rayDx * ((groundY - oy) / Math.max(0.15, rayDy));
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(Math.min(w - 16, endX), groundY); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+const canvasEl = document.getElementById('canyonCanvas');
+canvasEl.addEventListener('pointerdown', e => { scrubbing = true; lastX = e.clientX; });
+window.addEventListener('pointermove', e => {
+  if (!scrubbing) return;
+  const dx = e.clientX - lastX; lastX = e.clientX;
+  cfg.elev = Math.max(8, Math.min(78, Math.round(cfg.elev + dx * 0.25)));
+  syncUI(); render();
+});
+window.addEventListener('pointerup', () => { scrubbing = false; });
+
+document.getElementById('sweepBtn').addEventListener('click', () => {
+  cfg.elev = cfg.elev >= 72 ? 12 : cfg.elev + 6;
+  syncUI(); render();
+});
+document.getElementById('resetBtn').addEventListener('click', () => applyPreset(cfg.preset));
+document.getElementById('presetSel').addEventListener('change', e => applyPreset(e.target.value));
+document.getElementById('inElev').addEventListener('input', e => { cfg.elev = parseInt(e.target.value, 10); syncUI(); render(); });
+document.getElementById('inBldg').addEventListener('input', e => { cfg.bldgH = parseInt(e.target.value, 10); syncUI(); render(); });
+document.getElementById('inWidth').addEventListener('input', e => { cfg.widthM = parseInt(e.target.value, 10); syncUI(); render(); });
+document.getElementById('inCanopy').addEventListener('input', e => { cfg.canopyR = parseInt(e.target.value, 10); syncUI(); render(); });
+
+function saveJson() {
+  const blob = new Blob([JSON.stringify(cfg, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `canopycast-2026-12-13.json`;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+document.getElementById('saveBtn').addEventListener('click', saveJson);
+document.getElementById('openInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (typeof d.elev === 'number') { cfg = { ...cfg, ...d }; syncUI(); render(); }
+    } catch { alert('Invalid CanopyCast JSON.'); }
+  };
+  rd.readAsText(f);
+});
+
+const helpModal = document.getElementById('helpModal');
+document.getElementById('helpBtn').addEventListener('click', () => helpModal.classList.add('open'));
+document.getElementById('closeHelp').addEventListener('click', () => helpModal.classList.remove('open'));
+document.getElementById('themeBtn').addEventListener('click', () => {
+  document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  render();
+});
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); document.getElementById('sweepBtn').click(); return; }
+  const k = e.key.toLowerCase();
+  if (k === 'c') {
+    e.preventDefault();
+    const order = ['avenue', 'plaza', 'tower'];
+    applyPreset(order[(order.indexOf(cfg.preset) + 1) % order.length]);
+  }
+  else if (e.key === '[' || e.key === ']') {
+    e.preventDefault();
+    cfg.elev = Math.max(8, Math.min(78, cfg.elev + (e.key === ']' ? 2 : -2)));
+    syncUI(); render();
+  }
+  else if (k === 'r') { e.preventDefault(); applyPreset(cfg.preset); }
+  else if (k === 's') { e.preventDefault(); saveJson(); }
+  else if (k === 'o') { e.preventDefault(); document.getElementById('openInput').click(); }
+  else if (k === 't') { e.preventDefault(); document.getElementById('themeBtn').click(); }
+  else if (e.key === '?') { e.preventDefault(); helpModal.classList.add('open'); }
+  else if (e.key === 'Escape') helpModal.classList.remove('open');
+});
+
+window.addEventListener('resize', render);
+applyPreset('avenue');
+</script>
+</body>
+</html>

@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<!-- Spur Test | Created 2026-12-11 (America/Los_Angeles)
+Purpose: Find stations that depend on a single connection point and explore backup links.
+Main interaction: Close a station on a schematic map, see who loses access to base, and preview a bypass.
+Visual approach: A cream and ink transit diagram with dark teal lines, numbered stops and rust outage marks.
+Distinct from Trailnote's route annotation and Forklight's branching narrative: this is a live connectivity stress test for editable two-way networks.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23183332'/%3E%3Cpath d='M7 25V8H25M15 8L25 25' stroke='%23cde4ba' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<title>Daily Build 2026-12-11 — Spur Test</title>
+<style>
+:root{color-scheme:light;--paper:#f6f3eb;--sheet:#fffdf8;--ink:#183332;--muted:#526260;--teal:#176958;--accent:#cde4ba;--rust:#983b2d;--pale:#f6dfd4;--line:#cdd4cd;--grid:#e9eae0;--mono:ui-monospace,Consolas,monospace;font:100%/1.45 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select,textarea{font:inherit}button{cursor:pointer;touch-action:manipulation;min-height:44px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);padding:.55em .85em;border-radius:5px;font-weight:680}button:hover{border-color:var(--teal)}button:disabled{opacity:.58;cursor:default}button.primary{background:var(--ink);color:white;border-color:var(--ink)}button.dark{background:var(--accent);border-color:var(--accent);color:var(--ink)}button.warn{color:var(--rust)}[hidden]{display:none!important}
+:focus-visible{outline:3px solid #a64f26;outline-offset:3px}.bar :focus-visible,.readout :focus-visible{outline-color:#f5cc7a}
+h1,h2,h3,p{margin:0}.bar{background:var(--ink);color:white;padding-top:env(safe-area-inset-top)}.barin,.wrap{max-width:1240px;margin:auto;padding-inline:clamp(14px,3.8vw,44px)}.barin{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:68px;flex-wrap:wrap;padding-block:8px}.brand{display:flex;align-items:center;gap:12px;font-weight:780;font-size:1.12rem;letter-spacing:-.025em}.mark{width:29px;height:26px;display:block}.file-actions,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.bar button:not(.dark){color:white;background:transparent;border-color:#65817b}
+.hero{padding-block:clamp(23px,5vw,48px) 22px;display:flex;align-items:end;justify-content:space-between;gap:12px}.hero h1{font-size:clamp(2.05rem,5vw,4.3rem);letter-spacing:-.075em;line-height:1.02;text-wrap:balance}.hero p{margin-top:10px;color:var(--muted);max-width:55ch}.mono{font-family:var(--mono);font-size:.75rem;letter-spacing:.07em;text-transform:uppercase;font-weight:700}.chip{background:#e5eddd;border:1px solid #d3dfcd;padding:8px 10px;border-radius:5px;white-space:nowrap;color:#344d44}.status{color:var(--muted);margin:0 0 8px;overflow-wrap:anywhere}.status:empty,.notice:empty{display:none}.status.bad,.notice.bad{color:var(--rust)}
+.deck{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(282px,1fr);align-items:stretch;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--sheet)}.maphead{padding:15px 18px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line)}.maphead h2,.editor h2{font-size:1.09rem}.map{height:clamp(286px,30vw,365px);position:relative;isolation:isolate;overflow:clip;background:radial-gradient(circle,var(--line) 1px,transparent 1.4px) 8px 7px/19px 19px,var(--sheet)}.routes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.routes line{stroke:var(--teal);stroke-width:5px;stroke-linecap:round;vector-effect:non-scaling-stroke}.routes .off{stroke:#9e9c91;stroke-width:3px;stroke-dasharray:4 6}.routes .cut{stroke:#ab5c4a;stroke-width:3px;stroke-dasharray:1 6}.routes .bypass{stroke:#315eaa;stroke-width:4px;stroke-dasharray:7 6}
+.station{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;padding:0;display:grid;place-items:center;border:0;background:transparent;border-radius:50%;color:var(--ink)}.station:has([data-kind=base]){cursor:default}.station:hover .dot,.station:focus-visible .dot{box-shadow:0 0 0 4px var(--line)}.station .dot{width:31px;height:31px;border:3px solid var(--teal);border-radius:50%;background:var(--sheet);display:grid;place-items:center;font:700 .8rem var(--mono)}.dot[data-kind=base]{background:var(--ink);border-color:var(--ink);color:white;outline:2px solid var(--sheet);outline-offset:1px}.dot[data-kind=closed]{background:var(--rust);border-color:var(--rust);color:white}.dot[data-kind=lost]{background:var(--pale);color:var(--rust);border:2px dashed var(--rust)}.dot[data-kind=detached]{color:#5c625e;border:2px dotted #777e77}.maplabel{position:absolute;top:calc(50% + 22px);left:50%;transform:translateX(-50%);width:max-content;max-width:clamp(54px,11.8vw,109px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap;pointer-events:none;background:var(--sheet);box-shadow:0 0 0 3px var(--sheet);font-size:.78rem;line-height:1.2}.station[data-edge=left] .maplabel{left:8px;transform:none}.station[data-edge=right] .maplabel{left:auto;right:8px;transform:none}
+.mapfoot{display:flex;gap:7px 14px;flex-wrap:wrap;padding:11px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:.79rem}.key{display:inline-flex;align-items:center;gap:5px}.swatch{width:11px;height:11px;border:2px solid var(--teal);border-radius:50%}.swatch.base{background:var(--ink);border-color:var(--ink)}.swatch.lost{background:var(--pale);border:1.5px dashed var(--rust)}.swatch.closed{background:var(--rust);border-color:var(--rust)}.swatch.detached{border:2px dotted #777e77}
+.readout{display:flex;flex-direction:column;justify-content:center;gap:13px;background:var(--ink);color:#f5f7f1;padding:clamp(17px,3vw,29px)}.readout .mono{color:#c9dbce}.readout h2{font-size:clamp(1.4rem,2.9vw,2.3rem);line-height:1.03;letter-spacing:-.05em;overflow-wrap:anywhere}.stats{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid #54736c;padding-block:10px;gap:7px}.stat strong{font:500 clamp(2rem,4vw,3.1rem)/1 var(--mono);color:var(--accent);display:block}.stat+ .stat strong{color:#ffbb9e}.stat span{font-size:.83rem;color:#dce8e1}.report{color:#e1ebe5;font-size:.91rem;overflow-wrap:anywhere}.plan{background:#254342;border-radius:6px;padding:12px;display:grid;gap:8px;font-size:.87rem;overflow-wrap:anywhere}.plan .actions{align-items:stretch}.plan button{font-size:.84rem}.plan button[aria-pressed=true]{outline:2px solid #9ebdff;outline-offset:-3px}.readout .plan button:not(.dark){background:transparent;color:white;border-color:#7e9d95}
+.workbench{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin:16px 0 38px}.editor{min-width:0;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:clamp(13px,2.4vw,24px)}.editor p{color:var(--muted);font-size:.88rem;margin-top:5px}.ranks{list-style:none;padding:0;margin:9px 0 0;display:grid;gap:4px}.ranks button{width:100%;text-align:left;display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px;overflow-wrap:anywhere;padding:.6em .65em}.ranks button[aria-pressed=true]{border-color:var(--rust);background:var(--pale)}.ranks span+span{font:.75rem var(--mono);color:var(--muted)}.ranks .critical{color:var(--rust)}.inputs{display:grid;gap:8px;margin-top:12px}.row{display:flex;flex-wrap:wrap;align-items:end;gap:8px}.row>label{flex:1 1 125px;min-width:0}.label{display:block;font-size:.83rem;font-weight:680;margin-bottom:3px}.row>button{flex:0 0 auto}.editor details{border-top:1px solid var(--line);margin-top:12px}.editor summary{min-height:44px;padding-block:12px;cursor:pointer;font-weight:700}input,select,textarea{background:white;color:var(--ink);border:1px solid #7c8b83;border-radius:5px;width:100%;min-width:0;padding:8px;min-height:44px;font-size:1rem}select{text-overflow:ellipsis}textarea{resize:vertical}.notice{overflow-wrap:anywhere}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--sheet);color:var(--ink);padding:clamp(16px,4vw,25px);width:min(470px,calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:#102826aa}dialog h2{font-size:1.25rem}dialog p,dialog ol,dialog .actions,dialog details{margin-top:11px}dialog summary{min-height:44px;padding-block:10px;cursor:pointer}dialog textarea{font-family:var(--mono);height:130px}dialog li+li{margin-top:7px}
+.inputs-row{margin-top:8px}.routes path{fill:none;stroke:var(--teal);stroke-width:5px;stroke-linecap:round;vector-effect:non-scaling-stroke}
+@media(max-width:760px){.deck,.workbench{grid-template-columns:1fr}.hero .chip{display:none}.mapfoot{padding-inline:12px}.maphead{padding-inline:12px}.map{height:284px}.readout{gap:10px}.workbench{gap:12px}}
+@media(max-width:370px){.barin{justify-content:center}.brand{width:100%;justify-content:center}.map{height:274px}.station{width:44px;height:44px}.station .dot{width:29px;height:29px}.maplabel{font-size:.71rem}}
+</style>
+</head>
+<body>
+<header class="bar"><div class="barin">
+<div class="brand"><svg class="mark" viewBox="0 0 29 26" aria-hidden="true"><path d="M4 22V8H24M12 8L24 21" fill="none" stroke="#cde4ba" stroke-width="2.5"/><circle cx="4" cy="22" r="3.5" fill="#cde4ba"/><circle cx="24" cy="8" r="3.5" fill="#cde4ba"/><circle cx="24" cy="21" r="3.5" fill="#cde4ba"/><circle cx="12" cy="8" r="3.5" fill="#cde4ba"/></svg>Spur Test</div>
+<div class="file-actions"><button id="guide" type="button">Guide</button><button id="open" type="button">Open</button><button class="dark" id="save" type="button">Save</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+</div></header>
+<main class="wrap">
+<div class="hero"><div><h1>Which stop holds<br>the map together?</h1><p>Close a station to see which stops lose their route to base. Preview a bypass and see how many it brings back.</p></div><span class="chip mono" id="capacity"></span></div>
+<p id="status" class="status" role="status"></p>
+<section class="deck" aria-label="Outage simulator">
+<div><div class="maphead"><h2>Station map</h2><button type="button" id="reopen" disabled>Reopen station</button></div>
+<div class="map" id="map"><svg class="routes" id="routes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div id="points"></div></div>
+<div class="mapfoot" aria-label="Map legend"><span class="key"><i class="swatch base"></i>Base</span><span class="key"><i class="swatch"></i>Connected</span><span class="key"><i class="swatch closed"></i>Closed</span><span class="key"><i class="swatch lost"></i>Stranded</span><span class="key"><i class="swatch detached"></i>Already disconnected</span></div></div>
+<div class="readout"><p class="mono" id="baseLabel"></p><h2 id="reportTitle" tabindex="-1"></h2>
+<div class="stats"><div class="stat"><strong id="liveCount"></strong><span>can reach base</span></div><div class="stat"><strong id="lostCount"></strong><span>newly stranded</span></div></div>
+<p class="report" id="report" role="status" aria-atomic="true"></p>
+<div id="plan" class="plan" hidden><p id="suggestion"></p><div class="actions"><button id="preview" type="button" aria-pressed="false">Preview bypass</button><button class="dark" id="commit" type="button">Add bypass</button></div></div>
+</div>
+</section>
+<div class="workbench">
+<section class="editor" aria-labelledby="rankingTitle"><h2 id="rankingTitle">If each station closed</h2><p>Ranked by how many other stations would lose their route to base. Select one to test it.</p><ul class="ranks" id="ranking"></ul><p id="emptyRanks" hidden>Connect another station to base to rank closures.</p></section>
+<section class="editor" aria-labelledby="editorTitle"><h2 id="editorTitle">Edit the network</h2><p>Build a map for a transit line, a trail or any small two-way network.</p>
+<form class="row inputs" id="addForm"><label><span class="label">New station name</span><input type="text" id="stationName" maxlength="24" required placeholder="e.g. Library" autocomplete="off"></label><button type="submit" id="addStation">Add station</button></form>
+<form class="inputs" id="linkForm"><div class="row"><label><span class="label">First station</span><select id="from" required></select></label><label><span class="label">Second station</span><select id="to" required></select></label></div><div class="actions"><button class="primary" id="linkToggle" type="submit">Add link</button></div></form>
+<details id="stationTools"><summary>Manage stations</summary><div class="row"><label><span class="label">Station to edit</span><select id="manage"></select></label><label><span class="label">Station name</span><input id="renameValue" maxlength="24" autocomplete="off"></label></div><div class="actions inputs-row"><button type="button" id="rename">Rename</button><button type="button" id="makeBase">Set as base</button><button type="button" class="warn" id="remove">Remove station</button></div></details>
+<p id="editStatus" class="notice" role="status"></p></section>
+</div>
+</main>
+<dialog id="guideDialog" aria-labelledby="guideTitle"><h2 id="guideTitle">How to run a test</h2><ol><li>Select a stop on the map to close it. Select it again to reopen it. The base always stays open.</li><li>Read the stranded list. Already disconnected stations are counted separately.</li><li>Preview the suggested bypass. Spur Test chooses the single link that reconnects the most stations and uses diagram distance to break ties. Add the bypass to keep it.</li><li>Edit stations and links below the map. Save your map as JSON and reopen it with Open.</li></ol><p>Links are two-way. The diagram tracks whether a route exists, without modeling travel times or capacity.</p><div class="actions"><button class="primary" type="button" data-close autofocus>Back to map</button></div></dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmText"><h2 id="confirmTitle">Replace this map?</h2><p id="confirmText">The current map has changes. Save a copy first if you want to keep them.</p><div class="actions"><button type="button" id="keep" autofocus>Keep current</button><button class="primary" type="button" id="replace">Open file</button></div></dialog>
+<dialog id="removeDialog" aria-labelledby="removeTitle" aria-describedby="removeText"><h2 id="removeTitle">Remove station?</h2><p id="removeText"></p><div class="actions"><button type="button" data-close autofocus>Keep station</button><button class="primary" type="button" id="confirmRemove">Remove station</button></div></dialog>
+<dialog id="saveDialog" aria-labelledby="saveTitle"><h2 id="saveTitle">Save your map</h2><p id="saveInfo" role="status"></p><div class="actions"><button type="button" id="again">Download again</button><button type="button" id="share" hidden>Share to Files</button><button type="button" class="primary" data-close autofocus>Done</button></div><details><summary>Copy file text</summary><label for="saveText">Complete JSON file</label><textarea id="saveText" readonly></textarea><button type="button" id="selectText">Select all text</button></details></dialog>
+<script>
+(() => {
+'use strict';
+
+const maxProjectBytes=16384;
+const slots=[8,36,64,92].flatMap(x=>[19,50,81].map(y=>[x,y]));
+const initial={base:1,closed:null,stations:[
+{id:1,name:'Central',slot:1},{id:2,name:'Museum',slot:3},{id:3,name:'Market',slot:4},
+{id:4,name:'Canal',slot:5},{id:5,name:'Junction',slot:7},{id:6,name:'Pier',slot:9},
+{id:7,name:'Foundry',slot:10},{id:8,name:'Orchard',slot:11},{id:9,name:'Depot',slot:8}
+],links:[[1,2],[2,3],[3,4],[1,4],[3,5],[5,7],[6,7],[7,8],[5,9],[8,9]]};
+const pair=(a,b)=>a<b?[a,b]:[b,a];
+const pairKey=(a,b)=>pair(a,b).join('-');
+const labelOK=name=>typeof name==='string' && name===name.trim() && name.length>=1 && name.length<=24 && !/[\u0000-\u001f\u007f\u2028\u2029]/u.test(name);
+const serialize=project=>JSON.stringify({app:'spur-test',version:1,map:project},null,2);
+function parseProject(text) {
+let data;
+try {data=JSON.parse(text);} catch {throw Error('That file contains invalid JSON.');}
+if (data?.app!=='spur-test' || data.version!==1) throw Error('Choose a Spur Test version 1 map.');
+const p=data.map;
+const fail=()=>{throw Error('That map contains invalid stations, links or selections.');};
+if (!Array.isArray(p?.stations) || p.stations.length<1 || p.stations.length>slots.length || !Array.isArray(p.links) || p.links.length>66) fail();
+const ids=new Set();
+const usedSlots=new Set();
+const names=new Set();
+const stations=p.stations.map(s=>{
+if (!Number.isInteger(s?.id) || s.id<1 || s.id>slots.length || ids.has(s.id) ||
+!Number.isInteger(s.slot) || !slots[s.slot] || usedSlots.has(s.slot) ||
+!labelOK(s.name) || names.has(s.name.toLowerCase())) fail();
+ids.add(s.id);
+usedSlots.add(s.slot);
+names.add(s.name.toLowerCase());
+return {id:s.id,name:s.name,slot:s.slot};
+});
+if (!ids.has(p.base) || (p.closed!==null && (!ids.has(p.closed) || p.closed===p.base))) fail();
+const known=new Set();
+const links=p.links.map(edge=>{
+if (!Array.isArray(edge) || edge.length!==2 || edge[0]===edge[1] || !edge.every(id=>ids.has(id))) fail();
+const key=pairKey(...edge);
+if (known.has(key)) fail();
+known.add(key);
+return pair(...edge);
+});
+return {base:p.base,closed:p.closed,stations,links};
+}
+
+function reachable(start,links,closed=null) {
+const seen=new Set([start]);
+for (const from of seen) {
+for (const [a,b] of links) {
+if (a===closed || b===closed) continue;
+if (a===from) seen.add(b);
+if (b===from) seen.add(a);
+}
+}
+return seen;
+}
+
+function analyze(project) {
+const {base,closed,stations,links}=project;
+const normal=reachable(base,links);
+const live=reachable(base,links,closed);
+const offline=stations.filter(s=>!normal.has(s.id));
+const stranded=stations.filter(s=>s.id!==closed && normal.has(s.id) && !live.has(s.id));
+const ranking=stations.filter(s=>s.id!==base && normal.has(s.id)).map(station=>{
+const withClosure=reachable(base,links,station.id);
+return {station,lost:normal.size-withClosure.size-1};
+}).sort((a,b)=>b.lost-a.lost || a.station.name.localeCompare(b.station.name));
+return {live,offline,stranded,ranking};
+}
+
+function suggestBypass(project,analysis) {
+let best=null;
+const connected=project.stations.filter(s=>analysis.live.has(s.id));
+for (const target of analysis.stranded) {
+const restored=reachable(target.id,project.links,project.closed).size;
+for (const source of connected) {
+const [x1,y1]=slots[source.slot];
+const [x2,y2]=slots[target.slot];
+const distance=(x1-x2)**2+(y1-y2)**2;
+if (!best || restored>best.restored || (restored===best.restored && distance<best.distance)) {
+best={source,target,restored,distance};
+}
+}
+}
+return best;
+}
+
+
+const get=id=>document.getElementById(id);
+function msg(id,text,bad=false) {
+get(id).textContent=text;
+get(id).classList.toggle('bad',bad);
+}
+let state=initial;
+let previewing=false;
+let bypass=null;
+const getStation=id=>state.stations.find(s=>s.id===id);
+const selectID=id=>Number(get(id).value);
+const nStations=n=>`${n} ${n===1?'station':'stations'}`;
+const names=list=>list.map(s=>s.name).join(', ');
+const exists=(a,b)=>state.links.some(link=>pairKey(...link)===pairKey(a,b));
+const svgNS='http://www.w3.org/2000/svg';
+
+function route(source,target,kind='') {
+const [x1,y1]=slots[source.slot];
+const [x2,y2]=slots[target.slot];
+const dx=x2-x1;
+const dy=y2-y1;
+const crossesStop=state.stations.some(s=>{
+if (s.id===source.id || s.id===target.id) return false;
+const [x,y]=slots[s.slot];
+const fraction=((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy);
+return fraction>0 && fraction<1 && (x-x1)*dy===(y-y1)*dx;
+});
+const line=document.createElementNS(svgNS,crossesStop?'path':'line');
+if (crossesStop) {
+// Curve past intermediate stations so a through-route cannot look like an extra stop.
+const factor=18/Math.hypot(dx,dy);
+const inward=(-dy*(100-x1-x2)+dx*(100-y1-y2))>=0?1:-1;
+const bowX=-dy*factor*inward;
+const bowY=dx*factor*inward;
+line.setAttribute('d',`M${x1} ${y1} C${x1+bowX} ${y1+bowY}, ${x2+bowX} ${y2+bowY}, ${x2} ${y2}`);
+} else {
+for (const [key,value] of Object.entries({x1,y1,x2,y2})) line.setAttribute(key,value);
+}
+line.setAttribute('class',kind);
+return line;
+}
+function stationButton(station,view,live,offline) {
+const button=document.createElement('button');
+button.type='button';
+button.id=`${view}-${station.id}`;
+const isBase=station.id===state.base;
+const isClosed=station.id===state.closed;
+const kind=isBase?'base':isClosed?'closed':live.has(station.id)?'live':offline.has(station.id)?'detached':'lost';
+if (view==='mapStation') {
+const label={base:'base',closed:'closed',live:'connected',detached:'already disconnected',lost:'stranded'}[kind];
+const [x,y]=slots[station.slot];
+button.className='station';
+button.style.left=`${x}%`;
+button.style.top=`${y}%`;
+if (x===8 || x===92) button.dataset.edge=x===8?'left':'right';
+button.setAttribute('aria-label',`${station.name}, ${label}`);
+button.title=`${station.name} (${label})`;
+const dot=document.createElement('span');
+dot.className='dot';
+dot.dataset.kind=kind;
+dot.textContent=isClosed?'×':String(station.id);
+const caption=document.createElement('span');
+caption.className='maplabel';
+caption.textContent=station.name;
+button.append(dot,caption);
+}
+if (isBase) button.setAttribute('aria-disabled','true');
+else {
+button.setAttribute('aria-pressed',String(isClosed));
+button.addEventListener('click',()=>toggleClosure(station.id,button.id));
+}
+return button;
+}
+function renderMap(analysis,display) {
+const offline=new Set(analysis.offline.map(s=>s.id));
+get('routes').replaceChildren(...state.links.map(([a,b])=>{
+const kind=[a,b].includes(state.closed)?'cut':display.live.has(a)?'':'off';
+return route(getStation(a),getStation(b),kind);
+}));
+if (previewing && bypass) get('routes').append(route(bypass.source,bypass.target,'bypass'));
+get('points').replaceChildren(...state.stations.map(s=>stationButton(s,'mapStation',display.live,offline)));
+}
+function renderRanking(analysis) {
+get('ranking').replaceChildren(...analysis.ranking.map(({station,lost})=>{
+const item=document.createElement('li');
+const button=stationButton(station,'rank',analysis.live,new Set());
+const name=document.createElement('span');
+const count=document.createElement('span');
+name.textContent=station.name;
+count.textContent=`${lost} stranded`;
+count.classList.toggle('critical',lost>0);
+button.append(name,count);
+item.append(button);
+return item;
+}));
+get('emptyRanks').hidden=analysis.ranking.length>0;
+}
+function renderSimulation(focusID) {
+const analysis=analyze(state);
+bypass=suggestBypass(state,analysis);
+if (!bypass) previewing=false;
+const display=previewing?analyze({...state,links:[...state.links,pair(bypass.source.id,bypass.target.id)]}):analysis;
+renderMap(analysis,display);
+renderRanking(analysis);
+const closed=getStation(state.closed);
+get('capacity').textContent=`${nStations(state.stations.length)} · ${state.links.length} ${state.links.length===1?'link':'links'}`;
+get('baseLabel').textContent=`Base / ${getStation(state.base).name}`;
+get('reportTitle').textContent=closed?`${closed.name} closed`:'All stations open';
+get('liveCount').textContent=String(display.live.size);
+get('lostCount').textContent=String(display.stranded.length);
+const stranded=display.stranded.length?`Stranded: ${names(display.stranded)}.`:closed?'No other station lost its route to base.':'Select a station on the map or in the list to run a closure test.';
+const detached=analysis.offline.length?` Already disconnected: ${names(analysis.offline)}.`:'';
+const change=previewing?`With the bypass, ${nStations(bypass.restored)} regain a route. `:'';
+get('report').textContent=change+stranded+detached;
+get('reopen').disabled=!closed;
+get('plan').hidden=!bypass;
+if (bypass) get('suggestion').textContent=`Bypass ${bypass.source.name} ↔ ${bypass.target.name} to restore ${nStations(bypass.restored)}.`;
+get('preview').setAttribute('aria-pressed',String(previewing));
+get('preview').textContent=previewing?'Hide preview':'Preview bypass';
+if (focusID) get(focusID)?.focus({preventScroll:true});
+}
+function toggleClosure(id,focusID) {
+previewing=false;
+state.closed=state.closed===id?null:id;
+renderSimulation(focusID);
+}
+function options(id,fallback) {
+const el=get(id);
+const before=selectID(id);
+el.replaceChildren(...state.stations.map(s=>new Option(s.name,s.id)));
+el.value=String(getStation(before)?before:fallback);
+}
+function manage() {
+const station=getStation(selectID('manage'));
+get('renameValue').value=station.name;
+get('makeBase').disabled=station.id===state.base;
+get('remove').disabled=station.id===state.base;
+}
+function updateLink() {
+const a=selectID('from');
+const b=selectID('to');
+get('linkToggle').disabled=a===b;
+get('linkToggle').textContent=a===b?'Choose two stations':exists(a,b)?'Remove link':'Add link';
+}
+function render() {
+options('from',state.base);
+options('to',state.stations.find(s=>s.id!==selectID('from'))?.id ?? state.base);
+options('manage',state.base);
+get('addStation').disabled=state.stations.length===slots.length;
+get('stationName').placeholder=get('addStation').disabled?'Map has 12 stations':'e.g. Library';
+manage();
+updateLink();
+renderSimulation();
+}
+function draftChanges() {
+return Boolean(get('stationName').value || get('renameValue').value!==getStation(selectID('manage')).name);
+}
+function stationName(value,previousID) {
+const name=value.trim();
+if (!labelOK(name)) {msg('editStatus','Enter a station name of 1 to 24 characters.',true);return null;}
+if (state.stations.some(s=>s.id!==previousID && s.name.toLowerCase()===name.toLowerCase())) {
+msg('editStatus','A station already uses that name.',true);
+return null;
+}
+return name;
+}
+get('reopen').addEventListener('click',()=>{
+const closed=state.closed;
+if (closed!==null) toggleClosure(closed,`mapStation-${closed}`);
+});
+get('preview').addEventListener('click',()=>{
+previewing=!previewing;
+renderSimulation();
+});
+get('commit').addEventListener('click',()=>{
+if (!bypass) return;
+const {source,target,restored}=bypass;
+state.links.push(pair(source.id,target.id));
+previewing=false;
+updateLink();
+renderSimulation();
+if (get('plan').hidden) get('reportTitle').focus({preventScroll:true});
+msg('status',`Bypass added between ${source.name} and ${target.name}. ${nStations(restored)} regained a route.`);
+});
+get('addForm').addEventListener('submit',event=>{
+event.preventDefault();
+const input=get('stationName');
+const name=stationName(input.value);
+const slot=slots.findIndex((_,i)=>state.stations.every(s=>s.slot!==i));
+if (!name || slot<0) return;
+const id=slots.findIndex((_,i)=>!getStation(i+1))+1;
+const renameDraft=get('renameValue').value;
+state.stations.push({id,name,slot});
+input.value='';
+previewing=false;
+render();
+get('renameValue').value=renameDraft;
+get('from').value=String(state.base);
+get('to').value=String(id);
+updateLink();
+msg('editStatus',`${name} added. Choose Add link to connect it to ${getStation(state.base).name}.`);
+});
+get('linkForm').addEventListener('submit',event=>{
+event.preventDefault();
+const a=selectID('from');
+const b=selectID('to');
+if (!a || !b || a===b) return;
+const index=state.links.findIndex(link=>pairKey(...link)===pairKey(a,b));
+if (index<0) state.links.push(pair(a,b));
+else state.links.splice(index,1);
+previewing=false;
+updateLink();
+renderSimulation();
+msg('editStatus',`Link ${index<0?'added':'removed'} between ${getStation(a).name} and ${getStation(b).name}.`);
+});
+get('from').addEventListener('change',updateLink);
+get('to').addEventListener('change',updateLink);
+get('manage').addEventListener('change',manage);
+get('rename').addEventListener('click',()=>{
+const id=selectID('manage');
+const name=stationName(get('renameValue').value,id);
+if (!name) return;
+getStation(id).name=name;
+render();
+msg('editStatus',`Station renamed to ${name}.`);
+});
+get('makeBase').addEventListener('click',()=>{
+state.base=selectID('manage');
+if (state.closed===state.base) state.closed=null;
+previewing=false;
+render();
+get('manage').focus({preventScroll:true});
+msg('editStatus',`${getStation(state.base).name} is now the base.`);
+});
+get('remove').addEventListener('click',event=>{
+const id=selectID('manage');
+if (id===state.base) return;
+const name=getStation(id).name;
+get('removeText').textContent=`Remove ${name} and all its links from the map?`;
+show('removeDialog',event.currentTarget);
+});
+get('confirmRemove').addEventListener('click',()=>{
+const id=selectID('manage');
+const name=getStation(id).name;
+get('removeDialog').close();
+state.stations=state.stations.filter(s=>s.id!==id);
+state.links=state.links.filter(edge=>!edge.includes(id));
+if (state.closed===id) state.closed=null;
+previewing=false;
+render();
+get('manage').focus({preventScroll:true});
+msg('editStatus',`${name} and its links were removed.`);
+});
+// Keep native Enter activation but suppress auto-repeat on buttons that mutate the map.
+document.addEventListener('keydown',event=>{
+if (event.repeat && event.key==='Enter' && !event.isComposing && !event.altKey &&
+!event.ctrlKey && !event.metaKey && !event.shiftKey && event.target instanceof HTMLButtonElement) {
+event.preventDefault();
+}
+});
+render();
+
+
+const origins=new Map();
+let baseline=serialize(state);
+let pending=null;
+let prepared=null;
+let reading=false;
+const status=(text,bad)=>msg('status',text,bad);
+const dialogOpen=()=>document.querySelector('dialog[open]');
+
+function show(id,origin) {
+origins.set(id,origin);
+get(id).showModal();
+}
+for (const dialog of document.querySelectorAll('dialog')) {
+dialog.addEventListener('close',() => {
+if (dialog.open) return;
+if (dialog.id==='saveDialog') {
+prepared=null;
+get('saveText').value='';
+}
+if (dialog.id==='confirmDialog') pending=null;
+const origin=origins.get(dialog.id);
+const active=document.activeElement;
+if (origin?.isConnected && !origin.disabled && !dialogOpen() &&
+(active===document.body || dialog.contains(active))) origin.focus();
+});
+}
+for (const button of document.querySelectorAll('[data-close]')) {
+button.addEventListener('click',() => button.closest('dialog').close());
+}
+get('guide').addEventListener('click',event => show('guideDialog',event.currentTarget));
+
+function restore(next) {
+state=next;
+baseline=serialize(state);
+previewing=false;
+get('stationName').value='';
+render();
+msg('editStatus','');
+status('Map opened. Stations, links, base and closure restored.');
+}
+function keep() {
+pending=null;
+status('Current map kept.');
+}
+get('confirmDialog').addEventListener('cancel',keep);
+get('keep').addEventListener('click',() => { keep();get('confirmDialog').close(); });
+get('replace').addEventListener('click',() => {
+const next=pending;
+pending=null;
+get('confirmDialog').close();
+if (next) restore(next);
+});
+get('open').addEventListener('click',() => {
+if (reading) return;
+get('file').value='';
+try { get('file').click(); }
+catch {status('The file picker could not open.',true);}
+});
+get('file').addEventListener('cancel',() => status('Open canceled. Current map kept.'));
+get('file').addEventListener('change',async event => {
+const file=event.currentTarget.files?.[0];
+if (!file || reading) return;
+reading=true;
+get('open').disabled=true;
+try {
+if (file.size>maxProjectBytes) throw Error('Choose a Spur Test file of 16 KB or less.');
+let text;
+try {text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());}
+catch {throw Error('The file could not be read as UTF-8.');}
+const next=parseProject(text);
+if (dialogOpen()) throw Error('Close the current dialog and try again.');
+if (serialize(state)!==baseline || draftChanges()) {
+pending=next;
+show('confirmDialog',get('open'));
+} else restore(next);
+} catch (error) {
+status(error.message+' Current map kept.',true);
+} finally {
+get('file').value='';
+reading=false;
+get('open').disabled=false;
+if (document.activeElement===document.body && !dialogOpen()) get('open').focus();
+}
+});
+
+function download() {
+if (!prepared) return;
+const link=document.createElement('a');
+let url;
+try {
+try {if (prepared.blob) url=URL.createObjectURL(prepared.blob);} catch {}
+link.href=url || 'data:'+prepared.mime+';charset=utf-8,'+encodeURIComponent(prepared.text);
+link.download=prepared.name;
+document.body.append(link);
+link.click();
+get('saveInfo').textContent='Check Downloads for '+prepared.name+'.';
+} catch {
+get('saveInfo').textContent='Downloading is unavailable. Copy the complete file text below.';
+} finally {
+link.remove();
+if (url) setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+}
+function saveFile(origin) {
+if (reading) return;
+status('');
+const text=serialize(state);
+const mime='application/json';
+const name='spur-test-map.json';
+prepared={text,mime,name,blob:null,file:null};
+try {
+prepared.blob=new Blob([text],{type:mime});
+const file=new File([prepared.blob],name,{type:mime});
+if (navigator.share && navigator.canShare?.({files:[file]})) prepared.file=file;
+} catch {}
+
+get('saveText').value=text;
+get('saveDialog').querySelector('details').open=false;
+get('share').hidden=!prepared.file;
+download();
+show('saveDialog',origin);
+}
+get('save').addEventListener('click',event => saveFile(event.currentTarget));
+get('again').addEventListener('click',download);
+get('selectText').addEventListener('click',()=>{get('saveText').focus();get('saveText').select();});
+get('share').addEventListener('click',async () => {
+const item=prepared;
+if (!item?.file) return;
+try {
+await navigator.share({files:[item.file]});
+if (item===prepared) get('saveInfo').textContent='Share sheet completed.';
+} catch (error) {
+if (item===prepared) get('saveInfo').textContent=error.name==='AbortError'?'Sharing canceled.':'Use Download again or copy the complete file text.';
+}
+});
+
+})();
+</script>
+</body>
+</html>

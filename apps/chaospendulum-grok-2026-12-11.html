@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Build 2026-12-11 — Chaos Pendulum</title>
+<style>
+:root { --bg:#0a0a12; --fg:#e8e8f0; --acc:#6cf; --panel:rgba(20,20,35,.85); --trail:1; }
+[data-theme="light"] { --bg:#f4f4f8; --fg:#1a1a22; --acc:#06c; --panel:rgba(240,240,248,.9); }
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;overflow:hidden;touch-action:none}
+canvas{display:block;width:100%;height:100%;cursor:crosshair}
+#ui{position:fixed;bottom:0;left:0;right:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--panel);backdrop-filter:blur(8px);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;font-size:14px;z-index:10}
+button,input[type=range]{background:transparent;color:var(--fg);border:1px solid var(--acc);border-radius:6px;padding:6px 10px;font-size:14px;cursor:pointer}
+button:active{background:var(--acc);color:#000}
+#help{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+#help.show{display:flex}
+#help div{background:var(--panel);padding:24px;border-radius:12px;max-width:480px;max-height:80vh;overflow:auto;line-height:1.5}
+h1{font-size:1.4rem;margin-bottom:8px}
+#status{font-size:12px;opacity:.8;margin-left:auto}
+@media(max-width:600px){#ui{font-size:12px;padding:6px}button{padding:8px 10px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <button id="play">Pause</button>
+  <button id="reset">Reset</button>
+  <button id="clear">Clear Trails</button>
+  <button id="add">+ Pendulum</button>
+  <button id="save">Save</button>
+  <button id="open">Open</button>
+  <button id="theme">Theme</button>
+  <button id="helpbtn">?</button>
+  <span id="status">Ensemble running</span>
+</div>
+<div id="help">
+  <div>
+    <h1>Chaos Pendulum</h1>
+    <p>Double-pendulum ensemble showing extreme sensitivity to initial conditions. Each bob trails its path; tiny differences explode into chaos.</p>
+    <p><b>Space</b> Play/Pause &nbsp; <b>R</b> Reset demo &nbsp; <b>C</b> Clear trails<br>
+    <b>A</b> Add pendulum &nbsp; <b>S</b> Save JSON &nbsp; <b>O</b> Open JSON<br>
+    <b>T</b> Theme &nbsp; <b>H</b> or <b>?</b> Help &nbsp; <b>Esc</b> Close help<br>
+    Drag on canvas to set a new initial angle (releases a fresh pendulum).</p>
+    <p>Lengths, masses and gravity are fixed for the ensemble so divergence is pure chaos. Works offline. Preferences and projects save locally.</p>
+    <button id="closehelp">Close</button>
+  </div>
+</div>
+<input type="file" id="file" accept=".json" hidden>
+<script>
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+let W, H, scale = 1, originX, originY, running = true, theme = localStorage.getItem('theme') || 'dark';
+document.documentElement.dataset.theme = theme;
+
+const G = 9.81, L1 = 1.2, L2 = 1.0, M1 = 1, M2 = 1, DT = 0.016;
+let pendulums = [];
+let trails = []; // [{x,y,color,alpha}]
+
+function resize() {
+  W = canvas.width = innerWidth * devicePixelRatio;
+  H = canvas.height = innerHeight * devicePixelRatio;
+  canvas.style.width = innerWidth + 'px';
+  canvas.style.height = innerHeight + 'px';
+  scale = Math.min(W, H) * 0.18;
+  originX = W * 0.5;
+  originY = H * 0.35;
+}
+addEventListener('resize', resize);
+resize();
+
+function makePendulum(theta1, theta2, hue) {
+  return { theta1, theta2, omega1:0, omega2:0, hue, trail:[] };
+}
+
+function demo() {
+  pendulums = [];
+  trails = [];
+  const base = Math.PI * 0.6;
+  for (let i = 0; i < 7; i++) {
+    const d = (i - 3) * 0.008;
+    pendulums.push(makePendulum(base + d, base * 0.7 + d * 0.5, (i * 40) % 360));
+  }
+  running = true;
+  document.getElementById('play').textContent = 'Pause';
+  document.getElementById('status').textContent = 'Demo ensemble · 7 pendulums';
+}
+
+function derivatives(th1, th2, w1, w2) {
+  const delta = th1 - th2;
+  const den1 = (M1 + M2) * L1 - M2 * L1 * Math.cos(delta) * Math.cos(delta);
+  const den2 = (L2 / L1) * den1;
+  const a1 = (M2 * L1 * w1 * w1 * Math.sin(delta) * Math.cos(delta)
+    + M2 * G * Math.sin(th2) * Math.cos(delta)
+    + M2 * L2 * w2 * w2 * Math.sin(delta)
+    - (M1 + M2) * G * Math.sin(th1)) / den1;
+  const a2 = (-M2 * L2 * w2 * w2 * Math.sin(delta) * Math.cos(delta)
+    + (M1 + M2) * (G * Math.sin(th1) * Math.cos(delta)
+    - L1 * w1 * w1 * Math.sin(delta)
+    - G * Math.sin(th2))) / den2;
+  return [w1, w2, a1, a2];
+}
+
+function step() {
+  for (const p of pendulums) {
+    // RK4
+    const [k1th1, k1th2, k1w1, k1w2] = derivatives(p.theta1, p.theta2, p.omega1, p.omega2);
+    const [k2th1, k2th2, k2w1, k2w2] = derivatives(
+      p.theta1 + k1th1 * DT / 2, p.theta2 + k1th2 * DT / 2,
+      p.omega1 + k1w1 * DT / 2, p.omega2 + k1w2 * DT / 2);
+    const [k3th1, k3th2, k3w1, k3w2] = derivatives(
+      p.theta1 + k2th1 * DT / 2, p.theta2 + k2th2 * DT / 2,
+      p.omega1 + k2w1 * DT / 2, p.omega2 + k2w2 * DT / 2);
+    const [k4th1, k4th2, k4w1, k4w2] = derivatives(
+      p.theta1 + k3th1 * DT, p.theta2 + k3th2 * DT,
+      p.omega1 + k3w1 * DT, p.omega2 + k3w2 * DT);
+    p.theta1 += (k1th1 + 2 * k2th1 + 2 * k3th1 + k4th1) * DT / 6;
+    p.theta2 += (k1th2 + 2 * k2th2 + 2 * k3th2 + k4th2) * DT / 6;
+    p.omega1 += (k1w1 + 2 * k2w1 + 2 * k3w1 + k4w1) * DT / 6;
+    p.omega2 += (k1w2 + 2 * k2w2 + 2 * k3w2 + k4w2) * DT / 6;
+
+    const x1 = originX + Math.sin(p.theta1) * L1 * scale;
+    const y1 = originY + Math.cos(p.theta1) * L1 * scale;
+    const x2 = x1 + Math.sin(p.theta2) * L2 * scale;
+    const y2 = y1 + Math.cos(p.theta2) * L2 * scale;
+    p.trail.push({ x: x2, y: y2 });
+    if (p.trail.length > 800) p.trail.shift();
+  }
+}
+
+function draw() {
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  ctx.fillRect(0, 0, W, H);
+
+  // trails
+  for (const p of pendulums) {
+    if (p.trail.length < 2) continue;
+    ctx.beginPath();
+    ctx.moveTo(p.trail[0].x, p.trail[0].y);
+    for (let i = 1; i < p.trail.length; i++) ctx.lineTo(p.trail[i].x, p.trail[i].y);
+    ctx.strokeStyle = `hsla(${p.hue},80%,60%,0.7)`;
+    ctx.lineWidth = 1.5 * devicePixelRatio;
+    ctx.stroke();
+  }
+
+  // rods & bobs
+  for (const p of pendulums) {
+    const x1 = originX + Math.sin(p.theta1) * L1 * scale;
+    const y1 = originY + Math.cos(p.theta1) * L1 * scale;
+    const x2 = x1 + Math.sin(p.theta2) * L2 * scale;
+    const y2 = y1 + Math.cos(p.theta2) * L2 * scale;
+    ctx.strokeStyle = `hsl(${p.hue},70%,55%)`;
+    ctx.lineWidth = 2.5 * devicePixelRatio;
+    ctx.beginPath();
+    ctx.moveTo(originX, originY);
+    ctx.lineTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.fillStyle = `hsl(${p.hue},80%,50%)`;
+    ctx.beginPath();
+    ctx.arc(x1, y1, 6 * devicePixelRatio, 0, Math.PI * 2);
+    ctx.arc(x2, y2, 8 * devicePixelRatio, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // pivot
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--fg').trim();
+  ctx.beginPath();
+  ctx.arc(originX, originY, 4 * devicePixelRatio, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function loop() {
+  if (running) step();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function addFromPointer(e) {
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * devicePixelRatio;
+  const y = (e.clientY - rect.top) * devicePixelRatio;
+  const dx = x - originX, dy = y - originY;
+  const ang = Math.atan2(dx, dy);
+  const hue = Math.random() * 360;
+  pendulums.push(makePendulum(ang, ang * 0.6 + (Math.random() - 0.5) * 0.2, hue));
+  document.getElementById('status').textContent = pendulums.length + ' pendulums';
+}
+
+canvas.addEventListener('pointerdown', addFromPointer);
+
+document.getElementById('play').onclick = () => {
+  running = !running;
+  document.getElementById('play').textContent = running ? 'Pause' : 'Play';
+};
+document.getElementById('reset').onclick = demo;
+document.getElementById('clear').onclick = () => {
+  for (const p of pendulums) p.trail = [];
+};
+document.getElementById('add').onclick = () => {
+  const base = Math.PI * 0.5 + Math.random() * 0.4;
+  pendulums.push(makePendulum(base, base * 0.8, Math.random() * 360));
+  document.getElementById('status').textContent = pendulums.length + ' pendulums';
+};
+document.getElementById('theme').onclick = () => {
+  theme = theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem('theme', theme);
+};
+document.getElementById('save').onclick = () => {
+  const data = { pendulums: pendulums.map(p => ({ theta1: p.theta1, theta2: p.theta2, omega1: p.omega1, omega2: p.omega2, hue: p.hue })), running };
+  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'chaos-pendulum.json';
+  a.click();
+};
+document.getElementById('open').onclick = () => document.getElementById('file').click();
+document.getElementById('file').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      pendulums = data.pendulums.map(d => ({ ...d, trail: [] }));
+      running = data.running !== false;
+      document.getElementById('play').textContent = running ? 'Pause' : 'Play';
+      document.getElementById('status').textContent = 'Loaded ' + pendulums.length + ' pendulums';
+    } catch (err) { alert('Invalid file'); }
+  };
+  r.readAsText(f);
+  e.target.value = '';
+};
+
+function toggleHelp() { document.getElementById('help').classList.toggle('show'); }
+document.getElementById('helpbtn').onclick = toggleHelp;
+document.getElementById('closehelp').onclick = toggleHelp;
+document.getElementById('help').onclick = e => { if (e.target.id === 'help') toggleHelp(); };
+
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { e.preventDefault(); document.getElementById('play').click(); }
+  else if (k === 'r') document.getElementById('reset').click();
+  else if (k === 'c') document.getElementById('clear').click();
+  else if (k === 'a') document.getElementById('add').click();
+  else if (k === 's') document.getElementById('save').click();
+  else if (k === 'o') document.getElementById('open').click();
+  else if (k === 't') document.getElementById('theme').click();
+  else if (k === 'h' || k === '?') toggleHelp();
+  else if (k === 'escape') document.getElementById('help').classList.remove('show');
+});
+
+demo();
+loop();
+</script>
+</body>
+</html>

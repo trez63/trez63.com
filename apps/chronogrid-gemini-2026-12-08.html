@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Daily Build 2026-12-08 — ChronoGrid — CSS Grid Area & Responsive Layout Architect</title>
+<style>
+  :root {
+    --bg: #0a0c12; --surf: #121622; --card: #192030; --line: #29334d;
+    --ink: #f1f5f9; --muted: #94a3b8; --pri: #38bdf8; --sec: #34d399;
+    --warn: #fbbf24; --del: #f87171;
+  }
+  [data-theme="light"] {
+    --bg: #f4f6fa; --surf: #ffffff; --card: #eef2f8; --line: #cbd5e1;
+    --ink: #0f172a; --muted: #64748b; --pri: #0284c7; --sec: #059669;
+    --warn: #d97706; --del: #dc2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--ink); min-height: 100dvh; display: flex; flex-direction: column; }
+  header { background: var(--surf); border-bottom: 1px solid var(--line); padding: 12px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .brand { font-weight: 700; font-size: 0.98rem; display: flex; align-items: center; gap: 9px; }
+  .pip { width: 10px; height: 10px; border-radius: 2px; background: var(--pri); box-shadow: 0 0 10px var(--pri); }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, label.btn, select { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; font-size: 0.78rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: 0.14s; }
+  button:hover, label.btn:hover { border-color: var(--pri); color: var(--pri); }
+  button.act { background: var(--pri); color: #05121a; border-color: var(--pri); }
+  input[type="file"] { display: none; }
+
+  .kpis { background: var(--surf); border-bottom: 1px solid var(--line); padding: 10px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+  .kpi { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+  .kpi span { display: block; font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .kpi strong { display: block; font-size: 0.95rem; margin-top: 2px; }
+
+  .app { max-width: 1380px; width: 100%; margin: 0 auto; padding: 16px; flex: 1; display: grid; grid-template-columns: 310px 1fr; gap: 16px; }
+  .pane { background: var(--surf); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 11px; }
+  .ph { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); }
+  .field input[type="range"], .field select { width: 100%; accent-color: var(--pri); }
+
+  .brushes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .brush { border: 1px solid var(--line); background: var(--bg); border-radius: 7px; padding: 7px 9px; font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; gap: 7px; cursor: pointer; }
+  .brush.sel { border-color: var(--pri); background: var(--card); }
+  .swatch { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+
+  .stage-wrap { background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 14px; min-height: 310px; display: flex; justify-content: center; align-items: stretch; }
+  .grid-board { width: 100%; transition: max-width 0.2s ease; display: grid; gap: 8px; touch-action: none; }
+  .cell { border: 1px dashed var(--line); border-radius: 7px; min-height: 54px; padding: 8px; display: flex; flex-direction: column; justify-content: space-between; font-size: 0.74rem; font-weight: 700; cursor: pointer; user-select: none; }
+  .cell small { font-size: 0.65rem; opacity: 0.85; font-weight: 500; }
+
+  pre.code-out { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 11px; font-size: 0.73rem; line-height: 1.45; overflow-x: auto; color: var(--sec); }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.16s; padding: 16px; z-index: 60; }
+  .modal-bg.open { opacity: 1; pointer-events: auto; }
+  .modal { background: var(--surf); border: 1px solid var(--line); border-radius: 12px; max-width: 450px; width: 100%; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .slist { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; font-size: 0.75rem; }
+  .sitem { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; display: flex; justify-content: space-between; }
+  kbd { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-weight: 700; }
+
+  @media (max-width: 920px) {
+    .app { grid-template-columns: 1fr; padding: 10px; }
+    .cell { min-height: 48px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="pip"></span>ChronoGrid — CSS Grid Area & Responsive Layout Architect</div>
+  <div class="bar">
+    <button id="copyBtn" class="act">📋 Copy CSS</button>
+    <button id="resetBtn">↺ Reset</button>
+    <button id="saveBtn">💾 Save JSON</button>
+    <label class="btn" for="openInput">📂 Open JSON</label>
+    <input type="file" id="openInput" accept=".json">
+    <button id="themeBtn">🌓 Theme</button>
+    <button id="helpBtn">❓ Help</button>
+  </div>
+</header>
+
+<div class="kpis">
+  <div class="kpi"><span>Grid Matrix</span><strong id="kDims" style="color:var(--pri);">4 × 4</strong></div>
+  <div class="kpi"><span>Active Areas</span><strong id="kAreas" style="color:var(--sec);">5 Regions</strong></div>
+  <div class="kpi"><span>Viewport Mode</span><strong id="kVp" style="color:var(--warn);">Desktop 100%</strong></div>
+  <div class="kpi"><span>Selected Brush</span><strong id="kBrush">header</strong></div>
+</div>
+
+<main class="app">
+  <section class="pane">
+    <div class="ph"><span>Layout Blueprint</span></div>
+    <div class="field">
+      <label>Starter Blueprint</label>
+      <select id="presetSel">
+        <option value="dashboard">SaaS Analytics Shell</option>
+        <option value="editorial">Editorial Magazine Grid</option>
+        <option value="bento">Product Bento Showcase</option>
+      </select>
+    </div>
+    <div class="field"><label>Columns: <span id="vCols">4</span></label><input id="inCols" type="range" min="2" max="6" step="1" value="4"></div>
+    <div class="field"><label>Rows: <span id="vRows">4</span></label><input id="inRows" type="range" min="2" max="6" step="1" value="4"></div>
+    <div class="field"><label>Grid Gap: <span id="vGap">10</span> px</label><input id="inGap" type="range" min="2" max="28" step="2" value="10"></div>
+    <div class="field">
+      <label>Preview Viewport</label>
+      <select id="vpSel">
+        <option value="100%">Desktop (100%)</option>
+        <option value="720px">Tablet (720px)</option>
+        <option value="412px">Mobile (412px)</option>
+      </select>
+    </div>
+
+    <div class="ph" style="margin-top:4px;"><span>Area Brush (Tap or Drag Cells)</span></div>
+    <div id="brushGrid" class="brushes"></div>
+  </section>
+
+  <section class="pane">
+    <div class="ph"><span>Interactive Template Canvas</span><span id="statusMsg">READY</span></div>
+    <div class="stage-wrap">
+      <div id="gridBoard" class="grid-board"></div>
+    </div>
+    <div class="ph"><span>Generated CSS Grid Template</span><span>CSS</span></div>
+    <pre id="cssOut" class="code-out"></pre>
+  </section>
+</main>
+
+<div class="modal-bg" id="helpModal">
+  <div class="modal">
+    <h3>ChronoGrid Shortcuts</h3>
+    <p style="font-size:0.8rem;color:var(--muted);line-height:1.45;">Paint semantic <code>grid-template-areas</code> layouts by clicking or dragging across cells, preview responsive widths, and copy production-ready CSS Grid code.</p>
+    <div class="slist">
+      <div class="sitem"><span>Copy CSS Snippet</span> <kbd>C</kbd></div>
+      <div class="sitem"><span>Cycle Brush</span> <kbd>B</kbd></div>
+      <div class="sitem"><span>Add Column / Row</span> <kbd>Right</kbd> / <kbd>Down</kbd></div>
+      <div class="sitem"><span>Cycle Viewport</span> <kbd>V</kbd></div>
+      <div class="sitem"><span>Reset Layout</span> <kbd>R</kbd></div>
+      <div class="sitem"><span>Save / Open JSON</span> <kbd>S</kbd> / <kbd>O</kbd></div>
+      <div class="sitem"><span>Toggle Theme</span> <kbd>T</kbd></div>
+      <div class="sitem"><span>Help / Close</span> <kbd>?</kbd> / <kbd>Esc</kbd></div>
+    </div>
+    <button id="closeHelp" class="act" style="justify-content:center;">Close</button>
+  </div>
+</div>
+
+<script>
+const AREAS = [
+  { name: 'header', color: '#38bdf8' },
+  { name: 'nav',    color: '#34d399' },
+  { name: 'main',   color: '#a78bfa' },
+  { name: 'aside',  color: '#fbbf24' },
+  { name: 'cards',  color: '#fb7185' },
+  { name: 'footer', color: '#94a3b8' }
+];
+const VPS = ['100%', '720px', '412px'];
+
+let cfg = { cols: 4, rows: 4, gap: 10, vp: '100%', brush: 'header', preset: 'dashboard' };
+let cells = [];
+let painting = false;
+
+function makePreset(name) {
+  cfg.preset = name;
+  if (name === 'dashboard') {
+    cfg.cols = 4; cfg.rows = 4;
+    const map = [
+      'header','header','header','header',
+      'nav','main','main','aside',
+      'nav','cards','cards','aside',
+      'footer','footer','footer','footer'
+    ];
+    cells = map.slice(0, cfg.cols * cfg.rows);
+  } else if (name === 'editorial') {
+    cfg.cols = 3; cfg.rows = 4;
+    const map = [
+      'header','header','header',
+      'main','main','aside',
+      'cards','main','aside',
+      'footer','footer','footer'
+    ];
+    cells = map.slice(0, cfg.cols * cfg.rows);
+  } else {
+    cfg.cols = 4; cfg.rows = 3;
+    const map = [
+      'header','header','cards','cards',
+      'nav','main','main','aside',
+      'footer','footer','footer','footer'
+    ];
+    cells = map.slice(0, cfg.cols * cfg.rows);
+  }
+  syncUI();
+  renderAll();
+}
+
+function resizeCells(newCols, newRows) {
+  const next = new Array(newCols * newRows).fill('main');
+  for (let r = 0; r < Math.min(cfg.rows, newRows); r++) {
+    for (let c = 0; c < Math.min(cfg.cols, newCols); c++) {
+      next[r * newCols + c] = cells[r * cfg.cols + c] || 'main';
+    }
+  }
+  cfg.cols = newCols;
+  cfg.rows = newRows;
+  cells = next;
+}
+
+function buildCss() {
+  const rowsArr = [];
+  for (let r = 0; r < cfg.rows; r++) {
+    const rowNames = [];
+    for (let c = 0; c < cfg.cols; c++) rowNames.push(cells[r * cfg.cols + c] || 'main');
+    rowsArr.push(`    "${rowNames.join(' ')}"`);
+  }
+  return `.layout {\n  display: grid;\n  grid-template-columns: repeat(${cfg.cols}, minmax(0, 1fr));\n  gap: ${cfg.gap}px;\n  grid-template-areas:\n${rowsArr.join('\n')};\n}`;
+}
+
+function syncUI() {
+  document.getElementById('presetSel').value = cfg.preset;
+  document.getElementById('inCols').value = cfg.cols; document.getElementById('vCols').innerText = cfg.cols;
+  document.getElementById('inRows').value = cfg.rows; document.getElementById('vRows').innerText = cfg.rows;
+  document.getElementById('inGap').value = cfg.gap; document.getElementById('vGap').innerText = cfg.gap;
+  document.getElementById('vpSel').value = cfg.vp;
+  document.getElementById('kDims').innerText = `${cfg.cols} × ${cfg.rows}`;
+  document.getElementById('kBrush').innerText = cfg.brush;
+  const vpLabel = cfg.vp === '100%' ? 'Desktop 100%' : cfg.vp === '720px' ? 'Tablet 720px' : 'Mobile 412px';
+  document.getElementById('kVp').innerText = vpLabel;
+}
+
+function renderBrushes() {
+  const box = document.getElementById('brushGrid');
+  box.innerHTML = '';
+  AREAS.forEach(a => {
+    const b = document.createElement('div');
+    b.className = 'brush' + (cfg.brush === a.name ? ' sel' : '');
+    b.innerHTML = `<span class="swatch" style="background:${a.color}"></span><span>${a.name}</span>`;
+    b.addEventListener('click', () => { cfg.brush = a.name; syncUI(); renderBrushes(); });
+    box.appendChild(b);
+  });
+}
+
+function renderBoard() {
+  const board = document.getElementById('gridBoard');
+  board.style.maxWidth = cfg.vp;
+  board.style.gridTemplateColumns = `repeat(${cfg.cols}, minmax(0, 1fr))`;
+  board.style.gap = `${cfg.gap}px`;
+  board.innerHTML = '';
+
+  const used = new Set();
+  cells.forEach((areaName, idx) => {
+    used.add(areaName);
+    const meta = AREAS.find(x => x.name === areaName) || AREAS[2];
+    const r = Math.floor(idx / cfg.cols) + 1;
+    const c = (idx % cfg.cols) + 1;
+    const el = document.createElement('div');
+    el.className = 'cell';
+    el.style.borderColor = meta.color;
+    el.style.background = `${meta.color}1f`;
+    el.innerHTML = `<span>${areaName}</span><small>R${r}·C${c}</small>`;
+
+    const applyBrush = () => { cells[idx] = cfg.brush; renderBoard(); document.getElementById('cssOut').innerText = buildCss(); };
+    el.addEventListener('pointerdown', e => { e.preventDefault(); painting = true; applyBrush(); });
+    el.addEventListener('pointerenter', () => { if (painting) applyBrush(); });
+    board.appendChild(el);
+  });
+  document.getElementById('kAreas').innerText = `${used.size} Regions`;
+}
+
+function renderAll() {
+  renderBrushes();
+  renderBoard();
+  document.getElementById('cssOut').innerText = buildCss();
+}
+
+window.addEventListener('pointerup', () => { painting = false; });
+
+document.getElementById('presetSel').addEventListener('change', e => makePreset(e.target.value));
+document.getElementById('inCols').addEventListener('input', e => { resizeCells(parseInt(e.target.value, 10), cfg.rows); syncUI(); renderAll(); });
+document.getElementById('inRows').addEventListener('input', e => { resizeCells(cfg.cols, parseInt(e.target.value, 10)); syncUI(); renderAll(); });
+document.getElementById('inGap').addEventListener('input', e => { cfg.gap = parseInt(e.target.value, 10); syncUI(); renderAll(); });
+document.getElementById('vpSel').addEventListener('change', e => { cfg.vp = e.target.value; syncUI(); renderBoard(); });
+document.getElementById('resetBtn').addEventListener('click', () => makePreset(cfg.preset));
+
+function copyCss() {
+  const text = buildCss();
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => {});
+  document.getElementById('statusMsg').innerText = 'COPIED CSS';
+  setTimeout(() => { document.getElementById('statusMsg').innerText = 'READY'; }, 1400);
+}
+document.getElementById('copyBtn').addEventListener('click', copyCss);
+
+function saveState() {
+  const blob = new Blob([JSON.stringify({ cfg, cells }, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `chronogrid-2026-12-08.json`;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+document.getElementById('saveBtn').addEventListener('click', saveState);
+document.getElementById('openInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (d.cfg && Array.isArray(d.cells)) {
+        cfg = { ...cfg, ...d.cfg };
+        cells = d.cells;
+        syncUI(); renderAll();
+      }
+    } catch { alert('Invalid ChronoGrid JSON.'); }
+  };
+  rd.readAsText(f);
+});
+
+const helpModal = document.getElementById('helpModal');
+document.getElementById('helpBtn').addEventListener('click', () => helpModal.classList.add('open'));
+document.getElementById('closeHelp').addEventListener('click', () => helpModal.classList.remove('open'));
+document.getElementById('themeBtn').addEventListener('click', () => {
+  document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+});
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  if (k === 'c') { e.preventDefault(); copyCss(); }
+  else if (k === 'b') { e.preventDefault(); const idx = AREAS.findIndex(x => x.name === cfg.brush); cfg.brush = AREAS[(idx + 1) % AREAS.length].name; syncUI(); renderBrushes(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); resizeCells(Math.min(6, cfg.cols + 1), cfg.rows); syncUI(); renderAll(); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); resizeCells(cfg.cols, Math.min(6, cfg.rows + 1)); syncUI(); renderAll(); }
+  else if (k === 'v') { e.preventDefault(); cfg.vp = VPS[(VPS.indexOf(cfg.vp) + 1) % VPS.length]; syncUI(); renderBoard(); }
+  else if (k === 'r') { e.preventDefault(); makePreset(cfg.preset); }
+  else if (k === 's') { e.preventDefault(); saveState(); }
+  else if (k === 'o') { e.preventDefault(); document.getElementById('openInput').click(); }
+  else if (k === 't') { e.preventDefault(); document.getElementById('themeBtn').click(); }
+  else if (e.key === '?') { e.preventDefault(); helpModal.classList.add('open'); }
+  else if (e.key === 'Escape') helpModal.classList.remove('open');
+});
+
+makePreset('dashboard');
+</script>
+</body>
+</html>

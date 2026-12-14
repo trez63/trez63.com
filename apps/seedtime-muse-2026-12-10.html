@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>Daily Build 2026-12-10 — Seedtime</title>
+<style>
+  /* ---------- Palette & base ---------- */
+  :root{
+    --paper:#f7f3e8; --card:#fffdf6; --ink:#2e2a20; --muted:#6f675a;
+    --leaf:#2f6b3a; --deep:#234d2b; --soft:#e3ecd9; --sprout:#7fb069;
+    --soil:#6b4a2f; --coral:#c65d3b; --line:#ddd3bd;
+    --amber:#c07f14; --sky:#3e7cb1; --gold:#d99a06;
+    --label-w:118px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    line-height:1.45;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  main{max-width:1060px;margin:0 auto;padding:20px 18px 34px}
+  h1{font-size:1.9rem;line-height:1.15;margin:2px 0 6px;color:var(--deep);letter-spacing:-.01em}
+  h2{font-size:1.18rem;margin:0 0 4px;color:var(--deep)}
+  h3{font-size:.98rem;margin:0 0 6px}
+  p{margin:0 0 10px}
+  .lede{color:var(--muted);max-width:62ch;margin-bottom:16px}
+  button{font:inherit;cursor:pointer;min-height:44px;border-radius:10px}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sprout);outline-offset:2px}
+  input,select{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px 10px;color:var(--ink)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:0 0 16px}
+  .hint{color:var(--muted);font-size:.9rem}
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+  .toolbar button{padding:8px 16px;border:1px solid var(--leaf);background:var(--leaf);color:#fff;font-weight:600}
+  .toolbar button.secondary{background:var(--card);color:var(--deep)}
+  .toolbar button.danger{background:var(--card);color:var(--coral);border-color:var(--coral)}
+  .toolbar button.armed{background:var(--coral);color:#fff}
+
+  /* ---------- Frost picker & preset chips ---------- */
+  .frost-row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}
+  .frost-row label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.92rem}
+  .frost-note{color:var(--muted);font-size:.92rem;padding-bottom:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{min-height:44px;padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font-size:.92rem}
+  .chip small{color:var(--muted)}
+  .chip[aria-pressed="true"]{background:var(--soft);border-color:var(--leaf);color:var(--deep);font-weight:700}
+
+  /* ---------- Stats strip ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 16px}
+  .stat{background:var(--soft);border:1px solid #cfdec0;border-radius:14px;padding:12px 14px}
+  .stat .value{font-size:1.22rem;font-weight:750;color:var(--deep);line-height:1.2}
+  .stat .label{font-size:.82rem;color:var(--muted);margin-top:2px}
+
+  /* ---------- This week panel ---------- */
+  .week-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .week-nav{display:flex;gap:8px;align-items:center}
+  .week-nav button{padding:6px 14px;border:1px solid var(--leaf);background:#fff;color:var(--deep);font-weight:600}
+  .week-nav button:disabled{opacity:.4;cursor:default}
+  .week-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px}
+  .week-group{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .week-group h3{display:flex;align-items:center;gap:8px}
+  .swatch{display:inline-block;width:14px;height:14px;border-radius:4px;flex:none}
+  .week-group ul{margin:0;padding:0;list-style:none}
+  .week-group li{padding:3px 0;font-size:.95rem}
+  .week-group li .dates{color:var(--muted)}
+  .nothing{color:var(--muted);font-size:.93rem}
+
+  /* ---------- Year timeline ---------- */
+  .timeline-wrap{position:relative;user-select:none;-webkit-user-select:none}
+  .tl-head,.tl-row{display:grid;grid-template-columns:var(--label-w) 1fr;gap:10px;align-items:center}
+  .tl-head{margin-bottom:6px}
+  .tl-months{position:relative;height:18px}
+  .tl-months span{position:absolute;transform:translateX(-50%);font-size:.72rem;color:var(--muted);white-space:nowrap}
+  .tl-months span:first-child{transform:none}
+  .tl-rows{touch-action:pan-y;cursor:ew-resize}
+  .tl-row{margin:0 0 7px}
+  .tl-name{font-size:.9rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;color:var(--deep)}
+  .track{position:relative;height:36px;background:#f1ead8;border:1px solid #e4dabf;border-radius:8px}
+  .bar{position:absolute;height:6px;border-radius:3px;min-width:5px}
+  .bar.indoor{top:3px;background:var(--amber)}
+  .bar.transplant{top:11px;background:var(--leaf)}
+  .bar.sow{top:19px;background:var(--sky)}
+  .bar.harvest{top:27px;background:var(--gold)}
+  .focus-band{position:absolute;background:rgba(127,176,105,.28);border-left:2px solid var(--leaf);border-right:2px solid var(--leaf);pointer-events:none;border-radius:4px;z-index:2}
+  .today-line{position:absolute;width:2px;background:var(--coral);pointer-events:none;z-index:3}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:.9rem;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .legend .today-key{width:3px;height:16px;background:var(--coral);border-radius:2px;display:inline-block}
+  .empty-plan{background:var(--soft);border-radius:12px;padding:16px;color:var(--deep);font-weight:600}
+
+  /* ---------- My plan chips ---------- */
+  .plan-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .plan-chip{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border:1px solid #c4d8b2;border-radius:999px;padding:4px 6px 4px 14px;font-weight:600;color:var(--deep)}
+  .plan-chip button{min-height:36px;min-width:36px;border:none;background:transparent;color:var(--coral);font-size:1.15rem;line-height:1;border-radius:999px;padding:0}
+
+  /* ---------- Library ---------- */
+  .library-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+  .library-tools input[type="search"]{flex:1 1 200px}
+  .veg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .veg{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+  .veg-top{display:flex;justify-content:space-between;align-items:start;gap:8px}
+  .veg h3{font-size:1.05rem;color:var(--deep);margin:0}
+  .tag{flex:none;font-size:.74rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px}
+  .tag.cool{background:#dcebf5;color:#24567c}
+  .tag.warm{background:#f7e3c8;color:#8a5410}
+  .veg .meta{color:var(--muted);font-size:.9rem}
+  .veg .dots{color:var(--soil);letter-spacing:2px}
+  .veg .dates{font-size:.92rem}
+  .veg .note{color:var(--muted);font-size:.92rem;flex:1}
+  .veg button{border:1px solid var(--leaf);background:#fff;color:var(--deep);font-weight:650;padding:8px 14px}
+  .veg button.in-plan{background:var(--leaf);color:#fff}
+
+  /* ---------- Custom vegetable form ---------- */
+  .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px}
+  .form-grid label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.92rem}
+  .window-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:14px}
+  .window-group{border:1px solid var(--line);border-radius:12px;padding:10px 14px 14px;background:#fff}
+  .check-row{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;color:var(--deep);cursor:pointer}
+  .check-row input{width:22px;height:22px;min-height:0;accent-color:var(--leaf);flex:none}
+  .window-inputs{display:flex;gap:8px;align-items:center;font-size:.92rem;color:var(--muted)}
+  .window-inputs input{width:74px;text-align:center}
+  .window-inputs input:disabled{opacity:.4}
+  .submit-btn{background:var(--leaf);color:#fff;border:1px solid var(--leaf);font-weight:700;padding:10px 20px}
+
+  /* ---------- Toast & footer ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);background:var(--deep);color:#fff;padding:12px 20px;border-radius:12px;
+    font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;
+    max-width:min(92vw,520px);text-align:center;z-index:20;box-shadow:0 6px 24px rgba(46,42,32,.25);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  footer{color:var(--muted);font-size:.88rem;text-align:center;padding-top:4px}
+
+  /* ---------- Small screens: single column ---------- */
+  @media (max-width:640px){
+    :root{--label-w:84px}
+    main{padding:16px 12px 30px}
+    h1{font-size:1.55rem}
+    .card{padding:14px}
+    .stats{grid-template-columns:1fr 1fr}
+    .week-groups,.veg-grid,.form-grid,.window-groups{grid-template-columns:1fr}
+    .tl-name{font-size:.82rem}
+    .tl-months span{font-size:.62rem}
+    .toolbar button{flex:1 1 40%}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;animation:none !important;scroll-behavior:auto !important}
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>When to sow, by your last frost</h1>
+  <p class="lede">Set your last spring frost date and Seedtime works out when to start seeds indoors, transplant, sow direct and harvest — week by week, for every vegetable in your plan.</p>
+
+  <!-- Toolbar -->
+  <div class="toolbar" role="toolbar" aria-label="Plan tools">
+    <button type="button" id="btn-save">Save plan</button>
+    <button type="button" id="btn-open" class="secondary">Open plan</button>
+    <button type="button" id="btn-copy" class="secondary">Copy plan</button>
+    <button type="button" id="btn-reset" class="danger">Reset</button>
+    <input type="file" id="file-open" accept=".json,application/json" hidden />
+  </div>
+
+  <!-- Frost date -->
+  <section class="card" aria-labelledby="frost-h">
+    <h2 id="frost-h">Your last spring frost</h2>
+    <div class="frost-row">
+      <label>Last frost date
+        <input type="date" id="frost-input" value="2027-04-15" />
+      </label>
+      <span class="frost-note">Every date below is counted from this day. Or pick a city with a typical date:</span>
+    </div>
+    <div class="chips" id="preset-chips"></div>
+  </section>
+
+  <!-- Stats -->
+  <div class="stats" id="stats" aria-label="Plan summary"></div>
+
+  <!-- This week -->
+  <section class="card" aria-labelledby="week-title">
+    <div class="week-head">
+      <h2 id="week-title">This week in the garden</h2>
+      <div class="week-nav">
+        <button type="button" id="week-prev" aria-label="Previous week">◀</button>
+        <button type="button" id="week-today">Today</button>
+        <button type="button" id="week-next" aria-label="Next week">▶</button>
+      </div>
+    </div>
+    <div class="week-groups" id="week-groups"></div>
+  </section>
+
+  <!-- Year timeline -->
+  <section class="card" aria-labelledby="timeline-h">
+    <h2 id="timeline-h">The year at a glance</h2>
+    <p class="hint">Drag across the timeline to move the highlighted week.</p>
+    <div class="timeline-wrap" id="timeline-wrap">
+      <div class="tl-head" aria-hidden="true"><span></span><div class="tl-months" id="tl-months"></div></div>
+      <div class="tl-rows" id="tl-rows"></div>
+      <div class="focus-band" id="focus-band" hidden></div>
+      <div class="today-line" id="today-line" hidden></div>
+    </div>
+    <div class="legend" aria-label="Timeline legend">
+      <span><i class="swatch" style="background:#c07f14"></i>Start indoors</span>
+      <span><i class="swatch" style="background:#2f6b3a"></i>Transplant out</span>
+      <span><i class="swatch" style="background:#3e7cb1"></i>Direct sow</span>
+      <span><i class="swatch" style="background:#d99a06"></i>Harvest</span>
+      <span><i class="today-key"></i>Today</span>
+    </div>
+  </section>
+
+  <!-- My plan -->
+  <section class="card" aria-labelledby="plan-h">
+    <h2 id="plan-h">My plan</h2>
+    <div class="plan-chips" id="plan-chips"></div>
+  </section>
+
+  <!-- Vegetable library -->
+  <section class="card" aria-labelledby="library-h">
+    <h2 id="library-h">Vegetable library</h2>
+    <p class="hint">Dates shown for your frost date. Tap a vegetable to add it to your plan.</p>
+    <div class="library-tools">
+      <input type="search" id="search" placeholder="Search vegetables…" aria-label="Search vegetables by name" />
+      <div class="chips" id="filter-chips" role="group" aria-label="Filter vegetables"></div>
+    </div>
+    <div class="veg-grid" id="veg-grid"></div>
+  </section>
+
+  <!-- Add your own -->
+  <section class="card" aria-labelledby="custom-h">
+    <h2 id="custom-h">Add your own vegetable</h2>
+    <p class="hint">Windows are counted in weeks from your last frost date. Tick at least one.</p>
+    <form id="custom-form" novalidate>
+      <div class="form-grid">
+        <label>Name
+          <input type="text" id="cf-name" maxlength="40" placeholder="e.g. Leeks" autocomplete="off" />
+        </label>
+        <label>Season
+          <select id="cf-season">
+            <option value="cool">Cool season</option>
+            <option value="warm">Warm season</option>
+          </select>
+        </label>
+        <label>Sun
+          <select id="cf-sun">
+            <option>Full sun</option>
+            <option>Part shade</option>
+            <option>Shade</option>
+          </select>
+        </label>
+        <label>Spacing
+          <input type="text" id="cf-spacing" maxlength="20" value="30 cm" autocomplete="off" />
+        </label>
+        <label>Difficulty
+          <select id="cf-diff">
+            <option value="1">1 — easy</option>
+            <option value="2">2 — moderate</option>
+            <option value="3">3 — tricky</option>
+          </select>
+        </label>
+        <label>Days to harvest
+          <input type="number" id="cf-harvest" min="20" max="180" step="1" value="60" />
+        </label>
+      </div>
+      <div class="window-groups">
+        <div class="window-group">
+          <label class="check-row"><input type="checkbox" id="cf-indoor-on" /> Start indoors</label>
+          <div class="window-inputs">
+            <input type="number" id="cf-indoor-a" min="0" max="12" step="1" value="8" aria-label="Indoor start, weeks before frost" />
+            <span>to</span>
+            <input type="number" id="cf-indoor-b" min="0" max="12" step="1" value="6" aria-label="Indoor end, weeks before frost" />
+            <span>weeks before frost</span>
+          </div>
+        </div>
+        <div class="window-group">
+          <label class="check-row"><input type="checkbox" id="cf-transplant-on" /> Transplant out</label>
+          <div class="window-inputs">
+            <input type="number" id="cf-transplant-a" min="0" max="8" step="1" value="1" aria-label="Transplant start, weeks after frost" />
+            <span>to</span>
+            <input type="number" id="cf-transplant-b" min="0" max="8" step="1" value="2" aria-label="Transplant end, weeks after frost" />
+            <span>weeks after frost</span>
+          </div>
+        </div>
+        <div class="window-group">
+          <label class="check-row"><input type="checkbox" id="cf-sow-on" checked /> Direct sow</label>
+          <div class="window-inputs">
+            <input type="number" id="cf-sow-a" min="-8" max="8" step="1" value="1" aria-label="Sow start, weeks from frost" />
+            <span>to</span>
+            <input type="number" id="cf-sow-b" min="-8" max="8" step="1" value="2" aria-label="Sow end, weeks from frost" />
+            <span>weeks from frost (− is before)</span>
+          </div>
+        </div>
+      </div>
+      <button type="submit" class="submit-btn">Add to my plan</button>
+    </form>
+  </section>
+
+  <footer>Keys: S save · O open · R reset (twice) · T today · ◀ ▶ arrow keys move the week</footer>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ================= Data =================
+   Offsets are days relative to the last spring frost.
+   indoor / transplant / sow are [startOffset, endOffset] or null.
+   harvest = days from transplant start (else sow start, else indoor end)
+   to first picking; the harvest window runs 21 days. */
+var CATALOG = [
+  {id:"tomato",name:"Tomato",season:"warm",sun:"Full sun",spacing:"60 cm",diff:2,indoor:[-56,-42],transplant:[7,14],sow:null,harvest:75,note:"Start warm indoors; pinch out side shoots."},
+  {id:"pepper",name:"Pepper",season:"warm",sun:"Full sun",spacing:"45 cm",diff:2,indoor:[-70,-56],transplant:[14,21],sow:null,harvest:75,note:"Loves heat — wait until nights stay warm."},
+  {id:"eggplant",name:"Eggplant",season:"warm",sun:"Full sun",spacing:"60 cm",diff:3,indoor:[-70,-56],transplant:[14,21],sow:null,harvest:75,note:"Needs the warmest spot you have."},
+  {id:"basil",name:"Basil",season:"warm",sun:"Full sun",spacing:"25 cm",diff:1,indoor:[-42,-28],transplant:[7,14],sow:null,harvest:65,note:"Pinch the tops and it bushes out."},
+  {id:"cucumber",name:"Cucumber",season:"warm",sun:"Full sun",spacing:"90 cm",diff:1,indoor:[-21,-14],transplant:[7,14],sow:[7,14],harvest:55,note:"Sow direct or start inside — both work."},
+  {id:"zucchini",name:"Zucchini",season:"warm",sun:"Full sun",spacing:"90 cm",diff:1,indoor:null,transplant:null,sow:[7,14],harvest:50,note:"One plant feeds a street. You were warned."},
+  {id:"melon",name:"Melon",season:"warm",sun:"Full sun",spacing:"120 cm",diff:3,indoor:[-28,-21],transplant:[14,21],sow:null,harvest:85,note:"Needs a long hot summer to sweeten."},
+  {id:"sweet-corn",name:"Sweet corn",season:"warm",sun:"Full sun",spacing:"35 cm",diff:2,indoor:null,transplant:null,sow:[7,14],harvest:75,note:"Plant in blocks, not rows, for pollination."},
+  {id:"green-beans",name:"Green beans",season:"warm",sun:"Full sun",spacing:"15 cm",diff:1,indoor:null,transplant:null,sow:[7,14],harvest:55,note:"Sow a new row every 2 weeks for a long run."},
+  {id:"lettuce",name:"Lettuce",season:"cool",sun:"Part shade",spacing:"25 cm",diff:1,indoor:null,transplant:null,sow:[-28,-14],harvest:50,note:"Sow little and often; bolts in summer heat."},
+  {id:"spinach",season:"cool",name:"Spinach",sun:"Part shade",spacing:"15 cm",diff:1,indoor:null,transplant:null,sow:[-42,-28],harvest:45,note:"One of the first things you can sow."},
+  {id:"peas",name:"Peas",season:"cool",sun:"Full sun",spacing:"8 cm",diff:1,indoor:null,transplant:null,sow:[-42,-28],harvest:65,note:"Give them twigs or netting to climb."},
+  {id:"carrots",name:"Carrots",season:"cool",sun:"Full sun",spacing:"8 cm",diff:2,indoor:null,transplant:null,sow:[-21,-14],harvest:70,note:"Keep the seed bed damp until they sprout."},
+  {id:"radish",name:"Radish",season:"cool",sun:"Full sun",spacing:"5 cm",diff:1,indoor:null,transplant:null,sow:[-28,-14],harvest:28,note:"Ready in under a month — great with kids."},
+  {id:"beets",name:"Beets",season:"cool",sun:"Full sun",spacing:"10 cm",diff:1,indoor:null,transplant:null,sow:[-21,-14],harvest:60,note:"Thin to one seedling per cluster."},
+  {id:"broccoli",name:"Broccoli",season:"cool",sun:"Full sun",spacing:"45 cm",diff:2,indoor:[-56,-42],transplant:[-14,0],sow:null,harvest:65,note:"Cut the head and side shoots follow."},
+  {id:"cabbage",name:"Cabbage",season:"cool",sun:"Full sun",spacing:"45 cm",diff:2,indoor:[-56,-42],transplant:[-21,-7],sow:null,harvest:75,note:"Net against cabbage white butterflies."},
+  {id:"kale",name:"Kale",season:"cool",sun:"Full sun",spacing:"45 cm",diff:1,indoor:[-56,-42],transplant:[-21,-7],sow:null,harvest:60,note:"Tastes sweeter after a light frost."},
+  {id:"cauliflower",name:"Cauliflower",season:"cool",sun:"Full sun",spacing:"60 cm",diff:3,indoor:[-56,-42],transplant:[-14,0],sow:null,harvest:70,note:"Tie leaves over the curd to keep it white."},
+  {id:"onion-sets",name:"Onion (sets)",season:"cool",sun:"Full sun",spacing:"10 cm",diff:1,indoor:null,transplant:null,sow:[-28,-14],harvest:100,note:"Plant sets pointy-end up, just below soil."}
+];
+var PRESETS = [
+  ["Los Angeles","2027-02-01"],["San Francisco","2027-02-15"],["Austin","2027-03-01"],
+  ["Seattle","2027-03-15"],["New York","2027-04-15"],["Chicago","2027-04-25"],
+  ["Denver","2027-05-05"],["Minneapolis","2027-05-10"]
+];
+var FILTERS = [
+  ["all","All"],["cool","Cool season"],["warm","Warm season"],
+  ["indoor","Start indoors"],["sow","Direct sow"]
+];
+var GROUPS = [
+  ["indoor","Start indoors","#c07f14"],["transplant","Transplant out","#2f6b3a"],
+  ["sow","Direct sow","#3e7cb1"],["harvest","Harvest","#d99a06"]
+];
+var STORE_KEY = "seedtime-v1";
+var DAY = 86400000;
+var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var MONTHS_LONG = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+/* ================= State ================= */
+function sampleState(){
+  return { frost:"2027-04-15", focusWeek:null,
+    plan:["tomato","basil","lettuce","carrots","peas","zucchini"], custom:[] };
+}
+var state = loadState();
+var filter = "all";
+var searchText = "";
+
+function allVeg(){ return CATALOG.concat(state.custom); }
+function vegById(id){
+  var list = allVeg();
+  for (var i=0;i<list.length;i++) if (list[i].id === id) return list[i];
+  return null;
+}
+function plannedVeg(){
+  var out = [];
+  state.plan.forEach(function(id){ var v = vegById(id); if (v) out.push(v); });
+  return out;
+}
+
+/* ================= Dates (UTC at noon, DST-proof) ================= */
+function parseISO(s){
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  var p = s.split("-");
+  var d = new Date(Date.UTC(+p[0], +p[1]-1, +p[2], 12));
+  return formatISO(d) === s ? d : null; /* round-trip rejects 2027-02-30 */
+}
+function formatISO(d){
+  function pad(n){ return (n<10?"0":"")+n; }
+  return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate());
+}
+function addDays(d,n){ return new Date(d.getTime() + n*DAY); }
+function frostDate(){ return parseISO(state.frost); }
+function todayUTC(){
+  var t = new Date();
+  return new Date(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate(), 12));
+}
+function fmtShort(d){ return MONTHS[d.getUTCMonth()]+" "+d.getUTCDate(); }
+function fmtLong(d){ return MONTHS_LONG[d.getUTCMonth()]+" "+d.getUTCDate()+", "+d.getUTCFullYear(); }
+/* "Feb 18 – Mar 4", condensed to "Apr 22 – 29" within one month */
+function fmtRange(a,b){
+  if (a.getUTCMonth() === b.getUTCMonth() && a.getUTCFullYear() === b.getUTCFullYear())
+    return fmtShort(a)+" – "+b.getUTCDate();
+  return fmtShort(a)+" – "+fmtShort(b);
+}
+function fmtRangeFull(a,b){ return fmtShort(a)+" – "+fmtShort(b); }
+
+/* Windows for one vegetable as [startDate, endDate] pairs. */
+function windowsFor(veg){
+  var frost = frostDate();
+  function win(off){ return off ? [addDays(frost,off[0]), addDays(frost,off[1])] : null; }
+  var base = veg.transplant ? veg.transplant[0]
+           : veg.sow ? veg.sow[0] : veg.indoor[1];
+  var hStart = addDays(frost, base + veg.harvest);
+  return {
+    indoor: win(veg.indoor), transplant: win(veg.transplant), sow: win(veg.sow),
+    harvest: [hStart, addDays(hStart, 21)]
+  };
+}
+
+/* ================= Focus week =================
+   Weeks are 7-day blocks from Jan 1 of the frost year (0–51). */
+function jan1(){ return new Date(Date.UTC(frostDate().getUTCFullYear(), 0, 1, 12)); }
+function weekIndexOf(date){
+  var idx = Math.floor((date - jan1()) / (7*DAY));
+  return Math.max(0, Math.min(51, idx));
+}
+function weekRange(idx){
+  var start = addDays(jan1(), idx*7);
+  return [start, addDays(start, 6)];
+}
+function autoFocusWeek(){
+  var today = todayUTC();
+  if (today.getUTCFullYear() === frostDate().getUTCFullYear()) return weekIndexOf(today);
+  var earliest = null;
+  plannedVeg().forEach(function(veg){
+    var w = windowsFor(veg);
+    ["indoor","transplant","sow"].forEach(function(k){
+      if (w[k] && (!earliest || w[k][0] < earliest)) earliest = w[k][0];
+    });
+  });
+  return weekIndexOf(earliest || frostDate());
+}
+function focusWeek(){
+  return state.focusWeek === null ? autoFocusWeek() : state.focusWeek;
+}
+function setFocusWeek(idx){
+  state.focusWeek = Math.max(0, Math.min(51, idx));
+  renderWeek(); positionOverlay(); saveState();
+}
+
+/* ================= Persistence & validation ================= */
+function serialize(){
+  return { version:1, frost:state.frost, focusWeek:state.focusWeek,
+           plan:state.plan.slice(), custom:state.custom.map(cleanVeg) };
+}
+function cleanVeg(v){
+  return { id:v.id, name:v.name, season:v.season, sun:v.sun, spacing:v.spacing,
+    diff:v.diff, indoor:v.indoor, transplant:v.transplant, sow:v.sow,
+    harvest:v.harvest, note:v.note };
+}
+function saveState(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(serialize())); } catch(e){}
+}
+function loadState(){
+  try {
+    var raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      var ok = validateData(JSON.parse(raw));
+      if (ok) return ok;
+    }
+  } catch(e){ /* corrupt storage must never break the page */ }
+  return sampleState();
+}
+function isInt(n){ return typeof n === "number" && isFinite(n) && Math.floor(n) === n; }
+function validWindow(w){
+  if (w === null) return true;
+  return Array.isArray(w) && w.length === 2 && isInt(w[0]) && isInt(w[1]) &&
+    w[0] >= -120 && w[0] <= 120 && w[1] >= -120 && w[1] <= 120 && w[0] <= w[1];
+}
+/* Fully validate a loaded object; return a clean state or null.
+   Unknown extra fields are dropped. */
+function validateData(data){
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  if (data.version !== 1) return null;
+  if (!parseISO(data.frost)) return null;
+  if (!(data.focusWeek === null || (isInt(data.focusWeek) && data.focusWeek >= 0 && data.focusWeek <= 51))) return null;
+  if (!Array.isArray(data.plan) || data.plan.length > 60) return null;
+  var seenPlan = {};
+  for (var i=0;i<data.plan.length;i++){
+    var id = data.plan[i];
+    if (typeof id !== "string" || id.length === 0 || seenPlan[id]) return null;
+    seenPlan[id] = true;
+  }
+  if (!Array.isArray(data.custom) || data.custom.length > 30) return null;
+  var catalogIds = {};
+  CATALOG.forEach(function(v){ catalogIds[v.id] = true; });
+  var custom = [], customIds = {};
+  for (var j=0;j<data.custom.length;j++){
+    var c = data.custom[j];
+    if (!c || typeof c !== "object" || Array.isArray(c)) return null;
+    if (typeof c.id !== "string" || c.id.length === 0 || c.id.length > 40) return null;
+    if (customIds[c.id] || catalogIds[c.id]) return null;
+    if (typeof c.name !== "string" || c.name.trim().length < 1 || c.name.trim().length > 40) return null;
+    if (c.season !== "cool" && c.season !== "warm") return null;
+    if (typeof c.sun !== "string" || c.sun.length > 30) return null;
+    if (typeof c.spacing !== "string" || c.spacing.length > 20) return null;
+    if (!isInt(c.diff) || c.diff < 1 || c.diff > 3) return null;
+    if (!isInt(c.harvest) || c.harvest < 20 || c.harvest > 180) return null;
+    if (!validWindow(c.indoor) || !validWindow(c.transplant) || !validWindow(c.sow)) return null;
+    if (!c.indoor && !c.transplant && !c.sow) return null;
+    if (typeof c.note !== "string" || c.note.length > 200) return null;
+    customIds[c.id] = true;
+    custom.push(cleanVeg({
+      id:c.id, name:c.name.trim(), season:c.season, sun:c.sun, spacing:c.spacing,
+      diff:c.diff, harvest:c.harvest, note:c.note,
+      indoor:c.indoor ? [c.indoor[0],c.indoor[1]] : null,
+      transplant:c.transplant ? [c.transplant[0],c.transplant[1]] : null,
+      sow:c.sow ? [c.sow[0],c.sow[1]] : null
+    }));
+  }
+  for (var k=0;k<data.plan.length;k++){
+    if (!catalogIds[data.plan[k]] && !customIds[data.plan[k]]) return null;
+  }
+  return { frost:data.frost, focusWeek:data.focusWeek,
+           plan:data.plan.slice(), custom:custom };
+}
+
+/* ================= Small helpers ================= */
+function $(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+var toastTimer = null;
+function toast(msg){
+  var el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 3200);
+}
+function dots(diff){
+  var out = "";
+  for (var i=1;i<=3;i++) out += i <= diff ? "●" : "○";
+  return out;
+}
+
+/* ================= Rendering ================= */
+function renderPresets(){
+  $("preset-chips").innerHTML = PRESETS.map(function(p){
+    var d = parseISO(p[1]);
+    return '<button type="button" class="chip" data-frost="'+p[1]+'" aria-pressed="'+
+      (state.frost === p[1])+'">'+esc(p[0])+' <small>'+fmtShort(d)+'</small></button>';
+  }).join("");
+}
+function renderStats(){
+  var veg = plannedVeg();
+  var firstStart = null, firstHarvest = null, harvestWeeks = {};
+  veg.forEach(function(v){
+    var w = windowsFor(v);
+    ["indoor","transplant","sow"].forEach(function(k){
+      if (w[k] && (!firstStart || w[k][0] < firstStart)) firstStart = w[k][0];
+    });
+    if (!firstHarvest || w.harvest[0] < firstHarvest) firstHarvest = w.harvest[0];
+    var a = Math.floor((w.harvest[0] - jan1()) / (7*DAY));
+    var b = Math.floor((w.harvest[1] - jan1()) / (7*DAY));
+    for (var i=a;i<=b;i++) harvestWeeks[i] = true;
+  });
+  var stats = [
+    [String(veg.length), veg.length === 1 ? "vegetable in plan" : "vegetables in plan"],
+    [firstStart ? fmtShort(firstStart)+", "+firstStart.getUTCFullYear() : "—", "first sowing / start"],
+    [firstHarvest ? fmtShort(firstHarvest)+", "+firstHarvest.getUTCFullYear() : "—", "first harvest"],
+    [veg.length ? String(Object.keys(harvestWeeks).length) : "—", "weeks of harvest"]
+  ];
+  $("stats").innerHTML = stats.map(function(s){
+    return '<div class="stat"><div class="value">'+esc(s[0])+'</div><div class="label">'+esc(s[1])+'</div></div>';
+  }).join("");
+}
+function renderWeek(){
+  var idx = focusWeek();
+  var range = weekRange(idx);
+  var sameMonth = range[0].getUTCMonth() === range[1].getUTCMonth();
+  $("week-title").textContent = "Week of " + MONTHS_LONG[range[0].getUTCMonth()] + " " +
+    range[0].getUTCDate() + " – " +
+    (sameMonth ? "" : MONTHS_LONG[range[1].getUTCMonth()] + " ") +
+    range[1].getUTCDate() + ", " + range[1].getUTCFullYear();
+  $("week-prev").disabled = idx <= 0;
+  $("week-next").disabled = idx >= 51;
+  var veg = plannedVeg();
+  $("week-groups").innerHTML = GROUPS.map(function(g){
+    var items = [];
+    veg.forEach(function(v){
+      var w = windowsFor(v)[g[0]];
+      if (w && w[0] <= range[1] && w[1] >= range[0])
+        items.push("<li>"+esc(v.name)+' <span class="dates">— '+fmtRangeFull(w[0],w[1])+"</span></li>");
+    });
+    var body = items.length ? "<ul>"+items.join("")+"</ul>"
+                             : '<p class="nothing">Nothing due this week.</p>';
+    return '<div class="week-group"><h3><i class="swatch" style="background:'+g[2]+'"></i>'+
+      g[1]+"</h3>"+body+"</div>";
+  }).join("");
+}
+function renderTimeline(){
+  var year = frostDate().getUTCFullYear();
+  var daysInYear = (Date.UTC(year+1,0,1) - Date.UTC(year,0,1)) / DAY;
+  $("tl-months").innerHTML = MONTHS.map(function(m,i){
+    var pct = ((Date.UTC(year,i,1,12) - jan1()) / DAY) / daysInYear * 100;
+    return '<span style="left:'+pct+'%">'+m+"</span>";
+  }).join("");
+  var veg = plannedVeg();
+  if (!veg.length){
+    $("tl-rows").innerHTML = '<div class="empty-plan">No vegetables in your plan yet — tap Add to plan on any vegetable below.</div>';
+    return;
+  }
+  function bar(kind, w){
+    if (!w) return "";
+    var left = Math.max(0, (w[0] - jan1()) / DAY / daysInYear * 100);
+    var right = Math.min(100, ((w[1] - jan1()) / DAY + 1) / daysInYear * 100);
+    if (right <= 0 || left >= 100) return "";
+    return '<div class="bar '+kind+'" style="left:'+left+"%;width:"+Math.max(0.8, right-left)+'%"></div>';
+  }
+  $("tl-rows").innerHTML = veg.map(function(v){
+    var w = windowsFor(v);
+    return '<div class="tl-row"><div class="tl-name" title="'+esc(v.name)+'">'+esc(v.name)+
+      '</div><div class="track" aria-hidden="true">'+
+      bar("indoor",w.indoor)+bar("transplant",w.transplant)+
+      bar("sow",w.sow)+bar("harvest",w.harvest)+"</div></div>";
+  }).join("");
+}
+/* Band + today line are positioned from the first track's real geometry. */
+function positionOverlay(){
+  var wrap = $("timeline-wrap"), band = $("focus-band"), line = $("today-line");
+  var tracks = wrap.querySelectorAll(".track");
+  if (!tracks.length){ band.hidden = true; line.hidden = true; return; }
+  var wrapRect = wrap.getBoundingClientRect();
+  var first = tracks[0].getBoundingClientRect();
+  var last = tracks[tracks.length-1].getBoundingClientRect();
+  var top = first.top - wrapRect.top;
+  var height = last.bottom - first.top;
+  band.hidden = false;
+  band.style.left = (first.left - wrapRect.left + first.width * focusWeek() / 52) + "px";
+  band.style.width = (first.width / 52) + "px";
+  band.style.top = top + "px";
+  band.style.height = height + "px";
+  var today = todayUTC();
+  if (today.getUTCFullYear() === frostDate().getUTCFullYear()){
+    var year = today.getUTCFullYear();
+    var daysInYear = (Date.UTC(year+1,0,1) - Date.UTC(year,0,1)) / DAY;
+    var pct = (today - jan1()) / DAY / daysInYear;
+    line.hidden = false;
+    line.style.left = (first.left - wrapRect.left + first.width * pct) + "px";
+    line.style.top = top + "px";
+    line.style.height = height + "px";
+  } else {
+    line.hidden = true;
+  }
+}
+function renderPlanChips(){
+  var veg = plannedVeg();
+  if (!veg.length){
+    $("plan-chips").innerHTML = '<span class="hint">Your plan is empty — add vegetables from the library below.</span>';
+    return;
+  }
+  $("plan-chips").innerHTML = veg.map(function(v){
+    return '<span class="plan-chip">'+esc(v.name)+
+      '<button type="button" data-remove="'+esc(v.id)+'" aria-label="Remove '+esc(v.name)+' from plan">×</button></span>';
+  }).join("");
+}
+function dateLine(v){
+  var w = windowsFor(v), parts = [];
+  if (w.indoor) parts.push("Start indoors "+fmtRange(w.indoor[0],w.indoor[1]));
+  if (w.transplant) parts.push("Transplant "+fmtRange(w.transplant[0],w.transplant[1]));
+  if (w.sow) parts.push("Direct sow "+fmtRange(w.sow[0],w.sow[1]));
+  parts.push("Harvest "+fmtRange(w.harvest[0],w.harvest[1]));
+  return parts.join(" · ");
+}
+function renderFilters(){
+  $("filter-chips").innerHTML = FILTERS.map(function(f){
+    return '<button type="button" class="chip" data-filter="'+f[0]+'" aria-pressed="'+
+      (filter === f[0])+'">'+f[1]+"</button>";
+  }).join("");
+}
+function renderLibrary(){
+  var q = searchText.trim().toLowerCase();
+  var list = allVeg().filter(function(v){
+    if (q && v.name.toLowerCase().indexOf(q) === -1) return false;
+    if (filter === "cool") return v.season === "cool";
+    if (filter === "warm") return v.season === "warm";
+    if (filter === "indoor") return !!v.indoor;
+    if (filter === "sow") return !!v.sow;
+    return true;
+  });
+  if (!list.length){
+    $("veg-grid").innerHTML = '<p class="hint">No vegetables match that search.</p>';
+    return;
+  }
+  $("veg-grid").innerHTML = list.map(function(v){
+    var inPlan = state.plan.indexOf(v.id) !== -1;
+    return '<article class="veg"><div class="veg-top"><h3>'+esc(v.name)+'</h3>'+
+      '<span class="tag '+v.season+'">'+(v.season === "cool" ? "Cool" : "Warm")+"</span></div>"+
+      '<div class="meta">'+esc(v.sun)+" · spacing "+esc(v.spacing)+
+      ' · <span class="dots" role="img" aria-label="difficulty '+v.diff+' of 3">'+dots(v.diff)+"</span></div>"+
+      '<div class="dates">'+esc(dateLine(v))+"</div>"+
+      (v.note ? '<p class="note">'+esc(v.note)+"</p>" : '<p class="note"></p>')+
+      '<button type="button" data-toggle="'+esc(v.id)+'" class="'+(inPlan?"in-plan":"")+'" aria-pressed="'+inPlan+'">'+
+      (inPlan ? "✓ In my plan" : "Add to plan")+"</button></article>";
+  }).join("");
+}
+function renderAll(){
+  var input = $("frost-input");
+  if (input.value !== state.frost) input.value = state.frost;
+  renderPresets(); renderStats(); renderWeek();
+  renderTimeline(); renderPlanChips(); renderFilters(); renderLibrary();
+  requestAnimationFrame(positionOverlay);
+}
+
+/* ================= Actions ================= */
+function setFrost(iso){
+  if (!parseISO(iso)){ toast("That is not a real date — nothing changed."); renderAll(); return; }
+  state.frost = iso;
+  state.focusWeek = null; /* back to auto */
+  renderAll(); saveState();
+}
+function toggleVeg(id){
+  var i = state.plan.indexOf(id);
+  if (i === -1) state.plan.push(id); else state.plan.splice(i,1);
+  renderAll(); saveState();
+}
+function jumpToToday(){
+  var today = todayUTC();
+  if (today.getUTCFullYear() === frostDate().getUTCFullYear()){
+    setFocusWeek(weekIndexOf(today));
+  } else {
+    state.focusWeek = null;
+    renderWeek(); positionOverlay(); saveState();
+    toast("Today is outside the "+frostDate().getUTCFullYear()+
+          " season — showing the first week with something due.");
+  }
+}
+function savePlanFile(){
+  var blob = new Blob([JSON.stringify(serialize(), null, 2)], {type:"application/json"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = "seedtime-plan.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  toast("Plan saved as seedtime-plan.json.");
+}
+function openPlanFile(file){
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var data = null;
+    try { data = JSON.parse(String(reader.result)); } catch(e){}
+    var ok = data && validateData(data);
+    if (!ok){ toast("That file is not a valid Seedtime plan — your plan is unchanged."); return; }
+    state = ok;
+    renderAll(); saveState();
+    toast("Plan loaded.");
+  };
+  reader.onerror = function(){ toast("Could not read that file — your plan is unchanged."); };
+  reader.readAsText(file);
+}
+function copyPlan(){
+  var lines = ["Seedtime plan", "Last frost: "+fmtLong(frostDate()), ""];
+  var veg = plannedVeg();
+  if (!veg.length) lines.push("No vegetables in the plan yet.");
+  veg.forEach(function(v){ lines.push(v.name+" — "+dateLine(v)); });
+  var text = lines.join("\n");
+  function done(){ toast("Plan copied — paste it anywhere."); }
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch(e){}
+    ta.remove();
+    if (ok) done(); else toast("Copy did not work in this browser.");
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done, fallback);
+  else fallback();
+}
+/* Reset needs a confirming second tap/press within 3 seconds. */
+var resetArmedUntil = 0, resetTimer = null;
+function disarmReset(){
+  resetArmedUntil = 0;
+  clearTimeout(resetTimer);
+  var btn = $("btn-reset");
+  btn.textContent = "Reset"; btn.classList.remove("armed");
+}
+function requestReset(){
+  if (Date.now() < resetArmedUntil){
+    disarmReset();
+    state = sampleState();
+    filter = "all"; searchText = ""; $("search").value = "";
+    renderAll(); saveState();
+    toast("Back to the sample garden.");
+  } else {
+    resetArmedUntil = Date.now() + 3000;
+    var btn = $("btn-reset");
+    btn.textContent = "Tap again to reset"; btn.classList.add("armed");
+    toast("Tap Reset again within 3 seconds to restore the sample plan.");
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(disarmReset, 3000);
+  }
+}
+
+/* ================= Custom vegetable form ================= */
+function syncWindowInputs(){
+  [["cf-indoor-on","cf-indoor-a","cf-indoor-b"],
+   ["cf-transplant-on","cf-transplant-a","cf-transplant-b"],
+   ["cf-sow-on","cf-sow-a","cf-sow-b"]].forEach(function(ids){
+    var on = $(ids[0]).checked;
+    $(ids[1]).disabled = !on; $(ids[2]).disabled = !on;
+  });
+}
+function readInt(id){
+  var v = $(id).value.trim();
+  if (!/^-?\d+$/.test(v)) return null;
+  return parseInt(v, 10);
+}
+function submitCustom(ev){
+  ev.preventDefault();
+  function fail(msg){ toast(msg); }
+  var name = $("cf-name").value.trim();
+  if (name.length < 1 || name.length > 40) return fail("Give your vegetable a name of 1–40 characters.");
+  var duplicate = allVeg().some(function(v){ return v.name.toLowerCase() === name.toLowerCase(); });
+  if (duplicate) return fail("“"+name+"” is already in the library.");
+  var spacing = $("cf-spacing").value.trim();
+  if (spacing.length < 1 || spacing.length > 20) return fail("Spacing needs 1–20 characters, like “30 cm”.");
+  var harvest = readInt("cf-harvest");
+  if (harvest === null || harvest < 20 || harvest > 180)
+    return fail("Days to harvest must be a whole number from 20 to 180.");
+  var indoor = null, transplant = null, sow = null;
+  if ($("cf-indoor-on").checked){
+    var ia = readInt("cf-indoor-a"), ib = readInt("cf-indoor-b");
+    if (ia === null || ib === null || ia < 0 || ia > 12 || ib < 0 || ib > 12)
+      return fail("Indoor weeks before frost must be whole numbers from 0 to 12.");
+    if (ia < ib) return fail("Indoor window: the first number (earliest start) must be at least the second.");
+    indoor = [-ia*7, -ib*7];
+  }
+  if ($("cf-transplant-on").checked){
+    var ta = readInt("cf-transplant-a"), tb = readInt("cf-transplant-b");
+    if (ta === null || tb === null || ta < 0 || ta > 8 || tb < 0 || tb > 8)
+      return fail("Transplant weeks after frost must be whole numbers from 0 to 8.");
+    if (ta > tb) return fail("Transplant window: the first number must not be after the second.");
+    transplant = [ta*7, tb*7];
+  }
+  if ($("cf-sow-on").checked){
+    var sa = readInt("cf-sow-a"), sb = readInt("cf-sow-b");
+    if (sa === null || sb === null || sa < -8 || sa > 8 || sb < -8 || sb > 8)
+      return fail("Direct sow weeks from frost must be whole numbers from −8 to 8.");
+    if (sa > sb) return fail("Direct sow window: the first number must not be after the second.");
+    sow = [sa*7, sb*7];
+  }
+  if (!indoor && !transplant && !sow)
+    return fail("Tick at least one window — start indoors, transplant, or direct sow.");
+  if (state.custom.length >= 30)
+    return fail("You already have 30 custom vegetables — that is the limit.");
+  var slug = name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") || "vegetable";
+  var id = ("custom-"+slug).slice(0,40), n = 2;
+  while (vegById(id)) id = ("custom-"+slug+"-"+(n++)).slice(0,40);
+  var veg = { id:id, name:name, season:$("cf-season").value, sun:$("cf-sun").value,
+    spacing:spacing, diff:parseInt($("cf-diff").value,10), indoor:indoor,
+    transplant:transplant, sow:sow, harvest:harvest, note:"Your own vegetable." };
+  state.custom.push(veg);
+  state.plan.push(id);
+  $("cf-name").value = "";
+  renderAll(); saveState();
+  toast(name+" added to your plan.");
+}
+
+/* ================= Events ================= */
+$("frost-input").addEventListener("change", function(){ setFrost(this.value); });
+$("preset-chips").addEventListener("click", function(ev){
+  var btn = ev.target.closest("[data-frost]");
+  if (btn) setFrost(btn.getAttribute("data-frost"));
+});
+$("week-prev").addEventListener("click", function(){ setFocusWeek(focusWeek()-1); });
+$("week-next").addEventListener("click", function(){ setFocusWeek(focusWeek()+1); });
+$("week-today").addEventListener("click", jumpToToday);
+$("btn-save").addEventListener("click", savePlanFile);
+$("btn-open").addEventListener("click", function(){ $("file-open").click(); });
+$("file-open").addEventListener("change", function(){
+  openPlanFile(this.files && this.files[0]);
+  this.value = "";
+});
+$("btn-copy").addEventListener("click", copyPlan);
+$("btn-reset").addEventListener("click", requestReset);
+$("plan-chips").addEventListener("click", function(ev){
+  var btn = ev.target.closest("[data-remove]");
+  if (btn) toggleVeg(btn.getAttribute("data-remove"));
+});
+$("veg-grid").addEventListener("click", function(ev){
+  var btn = ev.target.closest("[data-toggle]");
+  if (btn) toggleVeg(btn.getAttribute("data-toggle"));
+});
+$("filter-chips").addEventListener("click", function(ev){
+  var btn = ev.target.closest("[data-filter]");
+  if (!btn) return;
+  filter = btn.getAttribute("data-filter");
+  renderFilters(); renderLibrary();
+});
+$("search").addEventListener("input", function(){
+  searchText = this.value;
+  renderLibrary();
+});
+$("custom-form").addEventListener("submit", submitCustom);
+["cf-indoor-on","cf-transplant-on","cf-sow-on"].forEach(function(id){
+  $(id).addEventListener("change", syncWindowInputs);
+});
+
+/* Dragging across the timeline moves the focus week. */
+var dragging = false;
+function dragTo(clientX){
+  var track = $("timeline-wrap").querySelector(".track");
+  if (!track) return false;
+  var rect = track.getBoundingClientRect();
+  if (clientX < rect.left || clientX > rect.right) return false;
+  var idx = Math.floor((clientX - rect.left) / rect.width * 52);
+  state.focusWeek = Math.max(0, Math.min(51, idx));
+  renderWeek(); positionOverlay();
+  return true;
+}
+$("tl-rows").addEventListener("pointerdown", function(ev){
+  if (dragTo(ev.clientX)){
+    dragging = true;
+    try { this.setPointerCapture(ev.pointerId); } catch(e){}
+    ev.preventDefault();
+  }
+});
+$("tl-rows").addEventListener("pointermove", function(ev){
+  if (dragging) dragTo(ev.clientX);
+});
+function endDrag(){ if (dragging){ dragging = false; saveState(); } }
+$("tl-rows").addEventListener("pointerup", endDrag);
+$("tl-rows").addEventListener("pointercancel", endDrag);
+window.addEventListener("resize", positionOverlay);
+
+/* Keyboard: each key has exactly one job; ignored while typing. */
+document.addEventListener("keydown", function(ev){
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  var t = ev.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
+            t.tagName === "SELECT" || t.isContentEditable)) return;
+  var key = ev.key;
+  if (key === "ArrowLeft"){ ev.preventDefault(); setFocusWeek(focusWeek()-1); }
+  else if (key === "ArrowRight"){ ev.preventDefault(); setFocusWeek(focusWeek()+1); }
+  else if (key.length === 1){
+    var k = key.toLowerCase();
+    if (k === "s") savePlanFile();
+    else if (k === "o") $("file-open").click();
+    else if (k === "r") requestReset();
+    else if (k === "t") jumpToToday();
+  }
+});
+
+/* ================= Init ================= */
+syncWindowInputs();
+renderAll();
+saveState();
+</script>
+</body>
+</html>

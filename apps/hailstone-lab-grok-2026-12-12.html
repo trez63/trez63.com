@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Build 2026-12-12 — Hailstone Lab</title>
+<style>
+:root {
+  --bg: #0f1419;
+  --fg: #e6edf3;
+  --accent: #58a6ff;
+  --muted: #8b949e;
+  --card: #161b22;
+  --border: #30363d;
+  --good: #3fb950;
+  --warn: #d29922;
+  --peak: #f85149;
+}
+[data-theme="light"] {
+  --bg: #f6f8fa;
+  --fg: #1f2328;
+  --accent: #0969da;
+  --muted: #656d76;
+  --card: #ffffff;
+  --border: #d0d7de;
+  --good: #1a7f37;
+  --warn: #9a6700;
+  --peak: #cf222e;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, sans-serif; }
+body { display: flex; flex-direction: column; min-height: 100vh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); background: var(--card); }
+h1 { font-size: 1.15rem; font-weight: 650; flex: 1; min-width: 140px; }
+button, input, select { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.7rem; cursor: pointer; }
+button:hover, button:focus-visible { border-color: var(--accent); outline: none; }
+input[type="number"] { width: 7rem; }
+.row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+main { flex: 1; display: grid; grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; gap: 0.5rem; padding: 0.6rem; overflow: hidden; }
+@media (min-width: 700px) {
+  main { grid-template-columns: 280px 1fr; grid-template-rows: 1fr auto; }
+  .controls { grid-row: 1 / span 2; }
+}
+.controls { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 0.8rem; overflow-y: auto; }
+.canvas-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 8px; position: relative; min-height: 220px; }
+canvas { width: 100%; height: 100%; display: block; border-radius: 8px; }
+.stats { display: flex; flex-wrap: wrap; gap: 0.6rem; font-size: 0.85rem; padding: 0.4rem 0; }
+.stat { background: var(--bg); padding: 0.3rem 0.6rem; border-radius: 6px; border: 1px solid var(--border); }
+.stat b { color: var(--accent); }
+.help { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: none; align-items: center; justify-content: center; z-index: 100; padding: 1rem; }
+.help.open { display: flex; }
+.help-box { background: var(--card); color: var(--fg); border: 1px solid var(--border); border-radius: 12px; max-width: 520px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 1.2rem; }
+.help-box h2 { margin-bottom: 0.6rem; }
+.help-box ul { margin: 0.5rem 0 0.5rem 1.2rem; }
+.help-box li { margin: 0.25rem 0; }
+kbd { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.85em; }
+footer { font-size: 0.75rem; color: var(--muted); text-align: center; padding: 0.3rem; }
+label { font-size: 0.85rem; color: var(--muted); display: block; margin: 0.4rem 0 0.15rem; }
+.preset { margin-right: 0.3rem; margin-bottom: 0.3rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hailstone Lab</h1>
+  <div class="row">
+    <button id="themeBtn" title="Toggle theme (T)">☀/🌙</button>
+    <button id="helpBtn" title="Help (H or ?)">?</button>
+    <button id="saveBtn" title="Save (S)">Save</button>
+    <button id="openBtn" title="Open (O)">Open</button>
+  </div>
+</header>
+<main>
+  <div class="controls">
+    <label>Starting number</label>
+    <div class="row">
+      <input type="number" id="startInput" value="27" min="1" step="1">
+      <button id="runBtn">Run</button>
+      <button id="randomBtn">Random</button>
+    </div>
+    <label>Animation speed</label>
+    <input type="range" id="speed" min="1" max="50" value="12">
+    <label>Batch range (1 to N)</label>
+    <div class="row">
+      <input type="number" id="batchN" value="200" min="10" max="2000" step="10">
+      <button id="batchBtn">Histogram</button>
+    </div>
+    <label>Famous seeds</label>
+    <div>
+      <button class="preset" data-n="27">27</button>
+      <button class="preset" data-n="97">97</button>
+      <button class="preset" data-n="871">871</button>
+      <button class="preset" data-n="6171">6171</button>
+      <button class="preset" data-n="77031">77031</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <p style="font-size:0.8rem;color:var(--muted);margin-top:0.6rem">Even → ÷2 · Odd → 3n+1 · Until 1</p>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="c"></canvas>
+  </div>
+</main>
+<footer>Collatz conjecture explorer · offline · no dependencies</footer>
+
+<div class="help" id="help">
+  <div class="help-box">
+    <h2>Hailstone Lab</h2>
+    <p>Visualize the Collatz (3n+1) sequences. Even numbers are halved; odd numbers become 3n+1. Every positive integer tested so far reaches 1 — the famous open conjecture.</p>
+    <ul>
+      <li><kbd>Enter</kbd> or <kbd>R</kbd> — Run current number</li>
+      <li><kbd>Space</kbd> — Pause / resume animation</li>
+      <li><kbd>N</kbd> — New random start</li>
+      <li><kbd>B</kbd> — Compute batch histogram</li>
+      <li><kbd>S</kbd> — Save favorites & settings (.json)</li>
+      <li><kbd>O</kbd> — Open saved file</li>
+      <li><kbd>T</kbd> — Toggle dark / light theme</li>
+      <li><kbd>H</kbd> or <kbd>?</kbd> — This help</li>
+      <li><kbd>Esc</kbd> — Close help</li>
+    </ul>
+    <p>Touch: tap presets, drag speed slider. Canvas shows the trajectory (height = value). Peaks are highlighted. Histogram mode plots stopping times for 1…N.</p>
+    <p style="margin-top:0.8rem;font-size:0.85rem;color:var(--muted)">Demo loads the famous 27 sequence (111 steps). Save keeps your favorite numbers and theme.</p>
+    <button id="closeHelp" style="margin-top:0.8rem">Close</button>
+  </div>
+</div>
+<input type="file" id="fileInput" accept=".json" style="display:none">
+
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $('c');
+const ctx = canvas.getContext('2d');
+let theme = localStorage.getItem('theme') || 'dark';
+document.documentElement.dataset.theme = theme;
+
+let sequence = [];
+let animIndex = 0;
+let animating = true;
+let mode = 'path'; // or 'hist'
+let histData = [];
+let favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+let running = false;
+
+function applyTheme() {
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem('theme', theme);
+  $('themeBtn').textContent = theme === 'dark' ? '☀' : '🌙';
+  draw();
+}
+applyTheme();
+
+function collatz(n) {
+  const seq = [n];
+  let steps = 0;
+  let max = n;
+  while (n > 1 && steps < 10000) {
+    n = n % 2 === 0 ? n / 2 : 3 * n + 1;
+    seq.push(n);
+    if (n > max) max = n;
+    steps++;
+  }
+  return { seq, steps, max };
+}
+
+function run(n) {
+  n = Math.max(1, Math.floor(n) || 1);
+  $('startInput').value = n;
+  const res = collatz(n);
+  sequence = res.seq;
+  animIndex = 0;
+  animating = true;
+  mode = 'path';
+  updateStats(res);
+  draw();
+}
+
+function updateStats(res) {
+  $('stats').innerHTML = `
+    <div class="stat">Start <b>${res.seq[0]}</b></div>
+    <div class="stat">Steps <b>${res.steps}</b></div>
+    <div class="stat">Peak <b>${res.max.toLocaleString()}</b></div>
+    <div class="stat">Length <b>${res.seq.length}</b></div>
+  `;
+}
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * devicePixelRatio;
+  canvas.height = rect.height * devicePixelRatio;
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  draw();
+}
+window.addEventListener('resize', resize);
+resize();
+
+function draw() {
+  const w = canvas.width / devicePixelRatio;
+  const h = canvas.height / devicePixelRatio;
+  ctx.clearRect(0, 0, w, h);
+  if (mode === 'path' && sequence.length) {
+    const maxV = Math.max(...sequence);
+    const pad = 30;
+    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#58a6ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    const len = Math.min(animIndex + 1, sequence.length);
+    for (let i = 0; i < len; i++) {
+      const x = pad + (i / (sequence.length - 1)) * (w - 2 * pad);
+      const y = h - pad - (sequence[i] / maxV) * (h - 2 * pad);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    // peaks
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--peak').trim() || '#f85149';
+    for (let i = 0; i < len; i++) {
+      if (sequence[i] === maxV) {
+        const x = pad + (i / (sequence.length - 1)) * (w - 2 * pad);
+        const y = h - pad - (sequence[i] / maxV) * (h - 2 * pad);
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    // labels
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim();
+    ctx.font = '12px system-ui';
+    ctx.fillText(sequence[0], pad, h - 8);
+    if (len > 1) ctx.fillText('1', w - pad - 10, h - 8);
+    ctx.fillText(`peak ${maxV.toLocaleString()}`, pad, 18);
+  } else if (mode === 'hist' && histData.length) {
+    const maxSteps = Math.max(...histData.map(d => d.steps));
+    const barW = Math.max(1, (w - 40) / histData.length);
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+    histData.forEach((d, i) => {
+      const bh = (d.steps / maxSteps) * (h - 40);
+      ctx.fillRect(20 + i * barW, h - 20 - bh, barW - 0.5, bh);
+    });
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim();
+    ctx.font = '12px system-ui';
+    ctx.fillText(`Stopping times · 1…${histData.length} · max ${maxSteps} steps`, 20, 18);
+  }
+}
+
+function animate() {
+  if (animating && mode === 'path' && animIndex < sequence.length - 1) {
+    const speed = +$('speed').value;
+    animIndex = Math.min(sequence.length - 1, animIndex + Math.max(1, Math.floor(speed / 4)));
+    draw();
+  }
+  requestAnimationFrame(animate);
+}
+animate();
+
+$('runBtn').onclick = () => run(+$('startInput').value);
+$('randomBtn').onclick = () => run(Math.floor(Math.random() * 5000) + 1);
+$('batchBtn').onclick = () => {
+  const N = Math.min(2000, Math.max(10, +$('batchN').value || 100));
+  histData = [];
+  for (let i = 1; i <= N; i++) histData.push(collatz(i));
+  mode = 'hist';
+  animating = false;
+  $('stats').innerHTML = `<div class="stat">Batch <b>1…${N}</b></div><div class="stat">Max steps <b>${Math.max(...histData.map(d=>d.steps))}</b></div>`;
+  draw();
+};
+document.querySelectorAll('.preset').forEach(b => {
+  b.onclick = () => run(+b.dataset.n);
+});
+
+$('themeBtn').onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); };
+$('helpBtn').onclick = () => $('help').classList.add('open');
+$('closeHelp').onclick = () => $('help').classList.remove('open');
+
+function save() {
+  const data = {
+    theme,
+    lastStart: +$('startInput').value,
+    favorites: favorites.slice(0, 50),
+    version: 1
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `hailstone-lab-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function openFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.theme) { theme = data.theme; applyTheme(); }
+      if (data.lastStart) run(data.lastStart);
+      if (Array.isArray(data.favorites)) favorites = data.favorites;
+      localStorage.setItem('favorites', JSON.stringify(favorites));
+    } catch (err) { alert('Invalid file'); }
+  };
+  reader.readAsText(file);
+}
+$('saveBtn').onclick = save;
+$('openBtn').onclick = () => $('fileInput').click();
+$('fileInput').onchange = e => { if (e.target.files[0]) openFile(e.target.files[0]); };
+
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'enter' || k === 'r') { e.preventDefault(); run(+$('startInput').value); }
+  else if (k === ' ') { e.preventDefault(); animating = !animating; }
+  else if (k === 'n') run(Math.floor(Math.random() * 5000) + 1);
+  else if (k === 'b') $('batchBtn').click();
+  else if (k === 's') save();
+  else if (k === 'o') $('fileInput').click();
+  else if (k === 't') $('themeBtn').click();
+  else if (k === 'h' || k === '?') $('help').classList.toggle('open');
+  else if (k === 'escape') $('help').classList.remove('open');
+});
+
+// Demo state
+run(27);
+</script>
+</body>
+</html>

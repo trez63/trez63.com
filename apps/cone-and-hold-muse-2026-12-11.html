@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Daily Build 2026-12-11 — Cone &amp; Hold</title>
+<style>
+  /* ---------- palette & base ---------- */
+  :root{
+    --bg:#171210; --panel:#241b16; --panel2:#2d211a; --line:#4a3628;
+    --cream:#f6ead9; --muted:#c9b299; --ember:#ff7a2f; --gold:#f2b84b;
+    --teal:#3ec6b8; --danger:#ff8a7a; --warn-bg:#3a2413;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:radial-gradient(120% 60% at 50% -10%, #33201634, transparent), var(--bg);
+    color:var(--cream);
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height:1.45;
+    padding-bottom:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  main{max-width:880px; margin:0 auto; padding:20px 16px 40px}
+  h1{font-size:1.65rem; margin:0 0 4px; letter-spacing:.01em}
+  h1 .amp{color:var(--ember)}
+  h2{font-size:1.05rem; margin:0 0 10px}
+  p{margin:0}
+  .lede{color:var(--muted); max-width:60ch}
+  button, input{font:inherit; color:inherit}
+  button{
+    min-height:48px; min-width:48px; padding:10px 16px; border-radius:12px;
+    border:1px solid var(--line); background:var(--panel2); cursor:pointer;
+  }
+  button:hover{border-color:var(--ember)}
+  button:disabled{opacity:.45; cursor:not-allowed}
+  button:focus-visible, input:focus-visible{outline:3px solid var(--teal); outline-offset:2px}
+  section{margin-top:22px}
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:16px}
+  /* ---------- presets & toolbar ---------- */
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+  .chip[aria-pressed="true"]{background:var(--ember); border-color:var(--ember); color:#241105; font-weight:700}
+  .preset-note{color:var(--muted); font-size:.9rem; margin-top:8px}
+  .toolbar{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+  .toolbar .spacer{flex:1}
+  .unit-toggle{display:flex; border:1px solid var(--line); border-radius:12px; overflow:hidden}
+  .unit-toggle button{border:0; border-radius:0; min-width:56px}
+  .unit-toggle button[aria-pressed="true"]{background:var(--teal); color:#06231f; font-weight:700}
+  .primary{background:var(--ember); border-color:var(--ember); color:#241105; font-weight:700}
+  .keys{color:var(--muted); font-size:.85rem; margin-top:8px}
+  kbd{background:var(--panel2); border:1px solid var(--line); border-bottom-width:2px;
+      border-radius:6px; padding:0 6px; font-family:inherit; font-size:.85em}
+  /* ---------- stats ---------- */
+  .stats{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  @media (min-width:640px){ .stats{grid-template-columns:repeat(4,1fr)} }
+  .stat{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:14px}
+  .stat .label{color:var(--muted); font-size:.82rem; text-transform:uppercase; letter-spacing:.06em}
+  .stat .value{font-size:1.55rem; font-weight:700; margin-top:2px; color:var(--gold)}
+  .stat .sub{color:var(--muted); font-size:.88rem}
+  /* ---------- chart ---------- */
+  .chart-wrap{padding:8px 4px 0}
+  svg.chart{width:100%; height:auto; display:block}
+  .chart text{fill:var(--muted); font-size:13px}
+  .chart .axis-title{fill:var(--cream); font-size:13px}
+  .chart .peak-label{fill:var(--gold); font-weight:700; font-size:15px}
+  .chart .quartz-label{fill:var(--teal); font-size:12px}
+  /* ---------- warnings ---------- */
+  .warnings{display:none; background:var(--warn-bg); border:1px solid var(--gold);
+            border-radius:var(--radius); padding:12px 16px; margin-top:14px}
+  .warnings.show{display:block}
+  .warnings ul{margin:4px 0 0; padding-left:20px}
+  .warnings strong{color:var(--gold)}
+  /* ---------- segments ---------- */
+  .segment{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+           padding:14px 16px; margin-bottom:12px}
+  .segment-head{display:flex; align-items:center; gap:10px; margin-bottom:10px}
+  .segment-head h3{margin:0; font-size:1rem}
+  .segment-head .summary{color:var(--muted); font-size:.9rem; flex:1}
+  .remove{color:var(--danger); padding:10px 12px}
+  .fields{display:grid; gap:10px}
+  .field{display:flex; align-items:center; gap:10px}
+  .field label{flex:1; color:var(--muted); font-size:.95rem}
+  .stepper{display:flex; align-items:stretch; gap:6px}
+  .stepper button{width:48px; padding:0; font-size:1.3rem; line-height:1}
+  .stepper input{
+    width:84px; min-height:48px; text-align:center; border-radius:12px;
+    border:1px solid var(--line); background:#191009; padding:8px 4px;
+    -moz-appearance:textfield; appearance:textfield;
+  }
+  .stepper input::-webkit-outer-spin-button,
+  .stepper input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+  @media (min-width:640px){
+    .fields{grid-template-columns:repeat(3,1fr)}
+    .field{flex-direction:column; align-items:stretch; gap:6px}
+    .field label{flex:none}
+    .stepper input{flex:1; width:auto; min-width:0}
+  }
+  .add-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+  .add-row .hint{color:var(--muted); font-size:.9rem}
+  /* ---------- settings & footer ---------- */
+  .settings{display:grid; gap:14px}
+  @media (min-width:640px){ .settings{grid-template-columns:1fr 1fr 1fr} }
+  .setting label{display:block; color:var(--muted); font-size:.95rem; margin-bottom:6px}
+  .setting input{
+    width:100%; min-height:48px; border-radius:12px; border:1px solid var(--line);
+    background:#191009; padding:8px 12px;
+  }
+  .setting .out{font-size:1.15rem; font-weight:700; color:var(--gold); padding-top:10px}
+  .setting .sub{color:var(--muted); font-size:.88rem}
+  .safety{color:var(--muted); font-size:.92rem; border-top:1px solid var(--line);
+          padding-top:14px; margin-top:24px}
+  .safety strong{color:var(--cream)}
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%, 16px); background:#0f0a07; color:var(--cream);
+    border:1px solid var(--teal); border-radius:12px; padding:12px 18px;
+    max-width:min(92vw, 480px); text-align:center; opacity:0; pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease; z-index:10;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+  .toast.error{border-color:var(--danger)}
+  @media (prefers-reduced-motion: reduce){
+    .toast{transition:none}
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cone <span class="amp">&amp;</span> Hold</h1>
+  <p class="lede">Plan a kiln firing segment by segment. Adjust a ramp, target or hold and the
+     temperature curve, total time and witness-cone estimate update instantly.</p>
+  <div class="chips" role="group" aria-label="Firing presets">
+    <button type="button" class="chip" data-preset="bisque" aria-pressed="false">Bisque · Cone 04</button>
+    <button type="button" class="chip" data-preset="cone6" aria-pressed="true">Glaze · Cone 6</button>
+    <button type="button" class="chip" data-preset="cone10" aria-pressed="false">Glaze · Cone 10</button>
+    <button type="button" class="chip" data-preset="slowcool" aria-pressed="false">Slow cool · Cone 6</button>
+  </div>
+  <p class="preset-note" id="presetNote">Preset: Glaze · Cone 6</p>
+  <section aria-label="Firing summary">
+    <div class="stats">
+      <div class="stat"><div class="label">Peak temperature</div>
+        <div class="value" id="statPeak">—</div><div class="sub" id="statPeakSub"></div></div>
+      <div class="stat"><div class="label">Total firing time</div>
+        <div class="value" id="statTime">—</div><div class="sub">ramp + hold, from room temp</div></div>
+      <div class="stat"><div class="label">Witness cone (est.)</div>
+        <div class="value" id="statCone">—</div><div class="sub" id="statConeSub"></div></div>
+      <div class="stat"><div class="label">Finish time</div>
+        <div class="value" id="statFinish">—</div><div class="sub" id="statFinishSub"></div></div>
+    </div>
+  </section>
+  <section class="panel" aria-label="Temperature curve">
+    <h2>Temperature curve</h2>
+    <div class="chart-wrap" id="chartWrap"></div>
+    <div class="warnings" id="warnings" role="alert"></div>
+  </section>
+  <section aria-label="Firing segments">
+    <h2>Segments</h2>
+    <div id="segments"></div>
+    <div class="add-row">
+      <button type="button" id="addBtn">+ Add segment</button>
+      <span class="hint" id="addHint">Up to 8 segments. New ones start as a gentle cool.</span>
+    </div>
+  </section>
+  <section class="panel" aria-label="Kiln settings">
+    <h2>Start, power &amp; units</h2>
+    <div class="settings">
+      <div class="setting">
+        <label for="startInput">Start time</label>
+        <input type="time" id="startInput" value="09:00">
+      </div>
+      <div class="setting">
+        <label for="kwInput">Kiln power (kW)</label>
+        <input type="number" id="kwInput" min="0.5" max="30" step="0.5" value="7" inputmode="decimal">
+      </div>
+      <div class="setting">
+        <label>Energy estimate (rough)</label>
+        <div class="out" id="energyOut">—</div>
+        <div class="sub">kW × hours × 65% average duty cycle</div>
+      </div>
+    </div>
+  </section>
+  <section aria-label="Schedule actions">
+    <div class="toolbar">
+      <div class="unit-toggle" role="group" aria-label="Temperature units">
+        <button type="button" id="unitC" aria-pressed="true">°C</button>
+        <button type="button" id="unitF" aria-pressed="false">°F</button>
+      </div>
+      <span class="spacer"></span>
+      <button type="button" id="copyBtn">Copy schedule</button>
+      <button type="button" id="resetBtn">Reset to Cone 6</button>
+      <button type="button" id="openBtn">Open…</button>
+      <button type="button" id="saveBtn" class="primary">Save JSON</button>
+    </div>
+    <p class="keys">Keyboard: <kbd>S</kbd> save · <kbd>O</kbd> open · <kbd>C</kbd> copy · <kbd>U</kbd> units</p>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+  </section>
+  <p class="safety"><strong>Fire safely:</strong> this planner does not control a kiln and its cone
+     figure is only an estimate — heat-work depends on your kiln, load and placement. Always use
+     witness cones, follow your kiln manual, and never leave a firing kiln unattended.</p>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+/* ================= data ================= */
+var AMBIENT = 25;               // assumed room temperature, °C
+var QUARTZ = 573;               // quartz inversion, °C
+var PRESETS = {
+  bisque:   { name: "Bisque · Cone 04",    segments: [
+    {rate:80,  target:200,  hold:0}, {rate:120, target:600, hold:0}, {rate:150, target:1063, hold:10} ]},
+  cone6:    { name: "Glaze · Cone 6",      segments: [
+    {rate:120, target:600,  hold:0}, {rate:180, target:1100, hold:0}, {rate:60, target:1222, hold:15} ]},
+  cone10:   { name: "Glaze · Cone 10",     segments: [
+    {rate:120, target:600,  hold:0}, {rate:180, target:1200, hold:0}, {rate:60, target:1305, hold:10} ]},
+  slowcool: { name: "Slow cool · Cone 6",  segments: [
+    {rate:120, target:600,  hold:0}, {rate:180, target:1100, hold:0},
+    {rate:60,  target:1222, hold:15}, {rate:-60, target:1000, hold:30} ]}
+};
+/* Witness-cone bending temperatures at a ~60 °C/hr final ramp. */
+var CONES = [
+  ["022",586],["06",998],["05",1031],["04",1063],["03",1101],["01",1137],
+  ["1",1154],["2",1168],["3",1186],["4",1196],["5",1207],["6",1222],
+  ["7",1239],["8",1263],["9",1280],["10",1305]
+];
+var LIMITS = { rate:[-400,400], target:[0,1500], hold:[0,600], kw:[0.5,30] };
+var STORAGE_KEY = "cone-hold-v1";
+function defaultState(){
+  return { preset:"cone6", unit:"C", start:"09:00", kw:7,
+           segments: PRESETS.cone6.segments.map(cloneSeg) };
+}
+function cloneSeg(s){ return { rate:s.rate, target:s.target, hold:s.hold }; }
+var state = defaultState();
+/* ================= validation (shared by Open + autosave) ================= */
+function isNum(v){ return typeof v === "number" && Number.isFinite(v); }
+function inRange(v, r){ return isNum(v) && v >= r[0] && v <= r[1]; }
+function validStart(s){
+  if (typeof s !== "string") return false;
+  var m = /^([01]\d|2[0-3]):[0-5]\d$/.exec(s);
+  return !!m;
+}
+/* Returns a clean state object, or null if anything is off. Never mutates input. */
+function validateState(data){
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  if (!Array.isArray(data.segments)) return null;
+  if (data.segments.length < 1 || data.segments.length > 8) return null;
+  var segs = [];
+  for (var i = 0; i < data.segments.length; i++){
+    var s = data.segments[i];
+    if (!s || typeof s !== "object" || Array.isArray(s)) return null;
+    if (!inRange(s.rate, LIMITS.rate)) return null;
+    if (!inRange(s.target, LIMITS.target)) return null;
+    if (!inRange(s.hold, LIMITS.hold)) return null;
+    segs.push({ rate:s.rate, target:s.target, hold:s.hold });
+  }
+  if (data.unit !== undefined && data.unit !== "C" && data.unit !== "F") return null;
+  if (data.start !== undefined && !validStart(data.start)) return null;
+  if (data.kw !== undefined && !inRange(data.kw, LIMITS.kw)) return null;
+  var preset = "custom";
+  if (typeof data.preset === "string" && PRESETS[data.preset]) preset = data.preset;
+  return {
+    preset: preset,
+    unit: data.unit || "C",
+    start: data.start || "09:00",
+    kw: data.kw === undefined ? 7 : data.kw,
+    segments: segs
+  };
+}
+/* ================= autosave ================= */
+function autosave(){
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* private mode etc. */ }
+}
+function restore(){
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    var clean = validateState(JSON.parse(raw));
+    if (clean) state = clean;   // corrupt storage quietly falls back to the Cone 6 default
+  } catch (e) { /* keep default */ }
+}
+/* ================= firing maths ================= */
+function compute(){
+  var points = [{ t:0, temp:AMBIENT }];
+  var infos = [], warnings = [];
+  var t = 0, cur = AMBIENT, peak = AMBIENT;
+  state.segments.forEach(function(seg, i){
+    var from = cur, delta = seg.target - cur, rampH = 0, reachable = true;
+    if (delta === 0){
+      rampH = 0;
+    } else if (seg.rate === 0 || (delta > 0) !== (seg.rate > 0)){
+      reachable = false;
+      warnings.push("Segment " + (i+1) + ": a ramp of " + fmtRate(seg.rate) +
+        " can never reach " + fmtTemp(seg.target) + " from " + fmtTemp(from) +
+        " — that leg is skipped in the curve.");
+    } else {
+      rampH = Math.abs(delta / seg.rate);
+      if (Math.min(from, seg.target) < QUARTZ && Math.max(from, seg.target) > QUARTZ &&
+          Math.abs(seg.rate) > 150){
+        warnings.push("Segment " + (i+1) + " crosses quartz inversion (" + fmtTemp(QUARTZ) +
+          ") at " + fmtRate(Math.abs(seg.rate)) + " — faster than 150°/hr risks dunting; slow down near " +
+          fmtTemp(QUARTZ) + ".");
+      }
+      t += rampH; cur = seg.target;
+      points.push({ t:t, temp:cur });
+    }
+    if (seg.target > 1400){
+      warnings.push("Segment " + (i+1) + " targets " + fmtTemp(seg.target) +
+        ", above 1400 °C — beyond most studio kilns and elements.");
+    }
+    if (seg.hold > 0){
+      t += seg.hold / 60;
+      points.push({ t:t, temp:cur });
+    }
+    peak = Math.max(peak, cur);
+    infos.push({ from:from, to:cur, rampH:rampH, holdH:seg.hold/60, reachable:reachable });
+  });
+  return { points:points, infos:infos, warnings:warnings, totalH:t, peak:peak };
+}
+/* Heat-work: a slower final ramp (or a hold at peak) bends cones at a lower
+   peak temperature, so nudge the peak before matching the cone table. */
+function coneEstimate(calc){
+  var finalRate = null, peakHold = 0;
+  state.segments.forEach(function(seg, i){
+    if (seg.rate > 0 && calc.infos[i].reachable && calc.infos[i].to === calc.peak){
+      finalRate = seg.rate; peakHold = seg.hold;
+    }
+  });
+  if (finalRate === null){           // no clean final ramp: fall back to last upward leg
+    for (var i = state.segments.length - 1; i >= 0; i--){
+      if (state.segments[i].rate > 0){ finalRate = state.segments[i].rate; break; }
+    }
+  }
+  var nudge = 0;
+  if (finalRate !== null) nudge += Math.max(-40, Math.min(40, (60 - finalRate) * 0.15));
+  nudge += Math.min(peakHold, 60) * 0.15;
+  var effective = calc.peak + nudge;
+  var best = CONES[0];
+  CONES.forEach(function(c){
+    if (Math.abs(c[1] - effective) < Math.abs(best[1] - effective)) best = c;
+  });
+  var note = "nearest cone to " + fmtTemp(Math.round(effective)) + " of heat-work";
+  if (effective < CONES[0][1]) note = "below cone 022 heat-work";
+  if (effective > CONES[CONES.length-1][1]) note = "above cone 10 heat-work";
+  return { cone:best[0], effective:effective, note:note };
+}
+/* ================= formatting ================= */
+function toDisplay(c){ return state.unit === "F" ? c * 9/5 + 32 : c; }
+function fromDisplay(v){ return state.unit === "F" ? (v - 32) * 5/9 : v; }
+function rateToDisplay(r){ return state.unit === "F" ? r * 9/5 : r; }
+function rateFromDisplay(v){ return state.unit === "F" ? v * 5/9 : v; }
+function unitLabel(){ return "°" + state.unit; }
+function fmtTemp(c){ return Math.round(toDisplay(c)) + unitLabel(); }
+function fmtRate(r){ return Math.round(rateToDisplay(r)) + unitLabel() + "/hr"; }
+function fmtDuration(hours){
+  var mins = Math.round(hours * 60);
+  return Math.floor(mins / 60) + "h " + String(mins % 60).padStart(2, "0") + "m";
+}
+function finishClock(totalH){
+  var parts = state.start.split(":");
+  var startMin = (+parts[0]) * 60 + (+parts[1]);
+  var endMin = startMin + Math.round(totalH * 60);
+  var days = Math.floor(endMin / 1440);
+  var clock = endMin % 1440;
+  var hh = String(Math.floor(clock / 60)).padStart(2, "0");
+  var mm = String(clock % 60).padStart(2, "0");
+  return { text: hh + ":" + mm + (days > 0 ? " +" + days + "d" : ""),
+           sub: days > 0 ? "finishes " + days + (days === 1 ? " day" : " days") + " after start"
+                         : "same day as start" };
+}
+/* ================= chart (inline SVG) ================= */
+function niceStep(range, targetCount){
+  var raw = range / targetCount, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  var norm = raw / mag;
+  return (norm < 1.5 ? 1 : norm < 3.5 ? 2 : norm < 7.5 ? 5 : 10) * mag;
+}
+function drawChart(calc){
+  var W = 720, H = 360, L = 64, R = 18, T = 22, B = 44;
+  var xMax = Math.max(calc.totalH * 1.04, 1);
+  var yMax = Math.max(calc.peak * 1.08, 200);
+  var x = function(t){ return L + (t / xMax) * (W - L - R); };
+  var y = function(temp){ return H - B - (temp / yMax) * (H - T - B); };
+  var out = ['<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" ' +
+    'aria-label="Temperature curve peaking at ' + fmtTemp(calc.peak) +
+    ' over ' + fmtDuration(calc.totalH) + '">'];
+  out.push('<defs><linearGradient id="emberFill" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#ff7a2f" stop-opacity="0.45"/>' +
+    '<stop offset="1" stop-color="#ff7a2f" stop-opacity="0.03"/></linearGradient></defs>');
+  var yStep = niceStep(yMax, 6), i, v;
+  for (v = 0; v <= yMax; v += yStep){
+    out.push('<line x1="' + L + '" x2="' + (W-R) + '" y1="' + y(v) + '" y2="' + y(v) +
+      '" stroke="#4a3628" stroke-width="1"/>');
+    out.push('<text x="' + (L-8) + '" y="' + (y(v)+4) + '" text-anchor="end">' +
+      Math.round(toDisplay(v)) + '</text>');
+  }
+  var xStep = niceStep(xMax, 7);
+  for (v = 0; v <= xMax; v += xStep){
+    out.push('<line x1="' + x(v) + '" x2="' + x(v) + '" y1="' + T + '" y2="' + (H-B) +
+      '" stroke="#3a2a1f" stroke-width="1"/>');
+    out.push('<text x="' + x(v) + '" y="' + (H-B+20) + '" text-anchor="middle">' +
+      (Math.round(v*10)/10) + '</text>');
+  }
+  out.push('<text class="axis-title" x="' + ((L+W-R)/2) + '" y="' + (H-4) +
+    '" text-anchor="middle">hours from start</text>');
+  out.push('<text class="axis-title" transform="rotate(-90 16 ' + (H/2) + ')" x="16" y="' + (H/2) +
+    '" text-anchor="middle">temperature (' + unitLabel() + ')</text>');
+  if (yMax > QUARTZ){
+    out.push('<line x1="' + L + '" x2="' + (W-R) + '" y1="' + y(QUARTZ) + '" y2="' + y(QUARTZ) +
+      '" stroke="#3ec6b8" stroke-width="1.5" stroke-dasharray="6 5"/>');
+    out.push('<text class="quartz-label" x="' + (W-R-4) + '" y="' + (y(QUARTZ)-7) +
+      '" text-anchor="end">quartz inversion ' + fmtTemp(QUARTZ) + '</text>');
+  }
+  var line = calc.points.map(function(p){ return x(p.t).toFixed(1) + "," + y(p.temp).toFixed(1); }).join(" ");
+  out.push('<polygon points="' + x(0) + ',' + y(0) + ' ' + line + ' ' +
+    x(calc.points[calc.points.length-1].t) + ',' + y(0) + '" fill="url(#emberFill)"/>');
+  out.push('<polyline points="' + line + '" fill="none" stroke="#ff7a2f" stroke-width="3" ' +
+    'stroke-linejoin="round" stroke-linecap="round"/>');
+  calc.points.forEach(function(p, idx){
+    if (idx === 0) return;
+    out.push('<circle cx="' + x(p.t) + '" cy="' + y(p.temp) + '" r="5" fill="#f2b84b" ' +
+      'stroke="#171210" stroke-width="2"><title>' + fmtTemp(p.temp) + ' at ' +
+      fmtDuration(p.t) + '</title></circle>');
+  });
+  var peakPoint = calc.points.reduce(function(a, p){ return p.temp > a.temp ? p : a; }, calc.points[0]);
+  var labelX = Math.min(Math.max(x(peakPoint.t), L + 40), W - R - 40);
+  out.push('<text class="peak-label" x="' + labelX + '" y="' + Math.max(y(calc.peak) - 12, 16) +
+    '" text-anchor="middle">peak ' + fmtTemp(calc.peak) + '</text>');
+  out.push('</svg>');
+  document.getElementById("chartWrap").innerHTML = out.join("");
+}
+/* ================= rendering ================= */
+var $ = function(id){ return document.getElementById(id); };
+function renderSegments(){
+  var host = $("segments");
+  host.innerHTML = "";
+  state.segments.forEach(function(seg, i){
+    var card = document.createElement("div");
+    card.className = "segment";
+    card.innerHTML =
+      '<div class="segment-head"><h3>Segment ' + (i+1) + '</h3>' +
+      '<span class="summary" data-summary></span>' +
+      '<button type="button" class="remove" data-remove aria-label="Remove segment ' + (i+1) + '"' +
+      (state.segments.length <= 1 ? " disabled" : "") + '>Remove</button></div>' +
+      '<div class="fields">' +
+        fieldHtml(i, "rate",   "Ramp (" + unitLabel() + "/hr)", Math.round(rateToDisplay(seg.rate))) +
+        fieldHtml(i, "target", "Target (" + unitLabel() + ")",  Math.round(toDisplay(seg.target))) +
+        fieldHtml(i, "hold",   "Hold (minutes)",               Math.round(seg.hold)) +
+      '</div>';
+    host.appendChild(card);
+  });
+  $("addBtn").disabled = state.segments.length >= 8;
+  $("addHint").textContent = state.segments.length >= 8
+    ? "Maximum of 8 segments reached."
+    : "Up to 8 segments. New ones start as a gentle cool.";
+}
+function fieldHtml(i, key, label, value){
+  var id = "seg" + i + "-" + key;
+  return '<div class="field"><label for="' + id + '">' + label + '</label>' +
+    '<div class="stepper">' +
+      '<button type="button" data-step="-1" data-seg="' + i + '" data-key="' + key +
+        '" aria-label="Decrease segment ' + (i+1) + ' ' + key + '">−</button>' +
+      '<input id="' + id + '" type="number" inputmode="decimal" value="' + value +
+        '" data-seg="' + i + '" data-key="' + key + '">' +
+      '<button type="button" data-step="1" data-seg="' + i + '" data-key="' + key +
+        '" aria-label="Increase segment ' + (i+1) + ' ' + key + '">+</button>' +
+    '</div></div>';
+}
+function render(){
+  var calc = compute();
+  var cone = coneEstimate(calc);
+  var finish = finishClock(calc.totalH);
+  document.querySelectorAll(".chip").forEach(function(chip){
+    chip.setAttribute("aria-pressed", chip.dataset.preset === state.preset ? "true" : "false");
+  });
+  $("presetNote").textContent = "Preset: " +
+    (state.preset === "custom" ? "Custom (edited)" : PRESETS[state.preset].name);
+  $("unitC").setAttribute("aria-pressed", state.unit === "C" ? "true" : "false");
+  $("unitF").setAttribute("aria-pressed", state.unit === "F" ? "true" : "false");
+  if ($("startInput").value !== state.start) $("startInput").value = state.start;
+  if (document.activeElement !== $("kwInput")) $("kwInput").value = state.kw;
+  $("statPeak").textContent = fmtTemp(calc.peak);
+  $("statPeakSub").textContent = state.unit === "C"
+    ? Math.round(toDisplay(calc.peak) * 9/5 + 32) + "°F" : Math.round(calc.peak) + "°C";
+  $("statTime").textContent = fmtDuration(calc.totalH);
+  $("statCone").textContent = "Cone " + cone.cone;
+  $("statConeSub").textContent = cone.note + " — estimate only";
+  $("statFinish").textContent = finish.text;
+  $("statFinishSub").textContent = "starts " + state.start + ", " + finish.sub;
+  $("energyOut").textContent = "≈ " + (state.kw * calc.totalH * 0.65).toFixed(1) + " kWh";
+  drawChart(calc);
+  var warnBox = $("warnings");
+  if (calc.warnings.length){
+    warnBox.innerHTML = "<strong>Check this schedule:</strong><ul>" +
+      calc.warnings.map(function(w){ return "<li>" + w + "</li>"; }).join("") + "</ul>";
+    warnBox.classList.add("show");
+  } else {
+    warnBox.innerHTML = "";
+    warnBox.classList.remove("show");
+  }
+  document.querySelectorAll("[data-summary]").forEach(function(el, i){
+    var info = calc.infos[i], seg = state.segments[i];
+    el.textContent = fmtTemp(info.from) + " → " + fmtTemp(info.to) + " · " +
+      fmtDuration(info.rampH + info.holdH) +
+      (seg.hold > 0 ? " (incl. " + Math.round(seg.hold) + "m hold)" : "") +
+      (info.reachable ? "" : " · unreachable");
+  });
+  autosave();
+}
+function refreshAll(){ renderSegments(); render(); }
+function markCustom(){ state.preset = "custom"; }
+/* ================= editing ================= */
+function clamp(v, r){ return Math.max(r[0], Math.min(r[1], v)); }
+function setField(i, key, displayValue){
+  var seg = state.segments[i];
+  if (key === "rate")   seg.rate   = clamp(Math.round(rateFromDisplay(displayValue)), LIMITS.rate);
+  if (key === "target") seg.target = clamp(Math.round(fromDisplay(displayValue)), LIMITS.target);
+  if (key === "hold")   seg.hold   = clamp(Math.round(displayValue), LIMITS.hold);
+  markCustom();
+}
+function fieldDisplayValue(i, key){
+  var seg = state.segments[i];
+  if (key === "rate") return Math.round(rateToDisplay(seg.rate));
+  if (key === "target") return Math.round(toDisplay(seg.target));
+  return Math.round(seg.hold);
+}
+$("segments").addEventListener("click", function(e){
+  var stepBtn = e.target.closest("[data-step]");
+  var removeBtn = e.target.closest("[data-remove]");
+  if (stepBtn){
+    var i = +stepBtn.dataset.seg, key = stepBtn.dataset.key;
+    var step = key === "hold" ? 5 : (state.unit === "F" ? 18 : 10);
+    setField(i, key, fieldDisplayValue(i, key) + step * (+stepBtn.dataset.step));
+    var input = document.getElementById("seg" + i + "-" + key);
+    if (input) input.value = fieldDisplayValue(i, key);
+    render();
+  } else if (removeBtn && state.segments.length > 1){
+    var card = removeBtn.closest(".segment");
+    var idx = Array.prototype.indexOf.call($("segments").children, card);
+    state.segments.splice(idx, 1);
+    markCustom();
+    refreshAll();
+  }
+});
+$("segments").addEventListener("input", function(e){
+  var input = e.target.closest("input[data-key]");
+  if (!input) return;
+  var v = parseFloat(input.value);
+  if (!Number.isFinite(v)) return;      // mid-typing: keep last good value
+  setField(+input.dataset.seg, input.dataset.key, v);
+  render();
+});
+$("segments").addEventListener("change", function(e){
+  var input = e.target.closest("input[data-key]");
+  if (!input) return;
+  input.value = fieldDisplayValue(+input.dataset.seg, input.dataset.key);  // normalise/clamp
+});
+document.querySelectorAll(".chip").forEach(function(chip){
+  chip.addEventListener("click", function(){
+    state.preset = chip.dataset.preset;
+    state.segments = PRESETS[state.preset].segments.map(cloneSeg);
+    refreshAll();
+    toast(PRESETS[state.preset].name + " loaded");
+  });
+});
+$("addBtn").addEventListener("click", function(){
+  if (state.segments.length >= 8) return;
+  var last = state.segments[state.segments.length - 1];
+  state.segments.push({
+    rate: -60,
+    target: last.target > 200 ? last.target - 200 : 0,
+    hold: 0
+  });
+  markCustom();
+  refreshAll();
+});
+$("startInput").addEventListener("input", function(e){
+  if (validStart(e.target.value)){ state.start = e.target.value; render(); }
+});
+$("kwInput").addEventListener("input", function(e){
+  var v = parseFloat(e.target.value);
+  if (Number.isFinite(v)){ state.kw = clamp(v, LIMITS.kw); render(); }
+});
+$("kwInput").addEventListener("change", function(e){ e.target.value = state.kw; });
+function setUnit(u){
+  if (state.unit === u) return;
+  state.unit = u;
+  refreshAll();
+}
+$("unitC").addEventListener("click", function(){ setUnit("C"); });
+$("unitF").addEventListener("click", function(){ setUnit("F"); });
+$("resetBtn").addEventListener("click", function(){
+  state.preset = "cone6";
+  state.segments = PRESETS.cone6.segments.map(cloneSeg);
+  refreshAll();
+  toast("Reset to Glaze · Cone 6");
+});
+/* ================= copy / save / open ================= */
+function scheduleText(){
+  var calc = compute(), cone = coneEstimate(calc), finish = finishClock(calc.totalH);
+  var lines = [
+    "Cone & Hold firing schedule — " +
+      (state.preset === "custom" ? "Custom" : PRESETS[state.preset].name),
+    "Start " + state.start + " · finish " + finish.text + " · total " + fmtDuration(calc.totalH),
+    "Peak " + fmtTemp(calc.peak) + " · witness cone ≈ " + cone.cone + " (estimate) · " +
+      "energy ≈ " + (state.kw * calc.totalH * 0.65).toFixed(1) + " kWh (rough)",
+    ""
+  ];
+  state.segments.forEach(function(seg, i){
+    lines.push("Segment " + (i+1) + ": ramp " + fmtRate(seg.rate) + " to " + fmtTemp(seg.target) +
+      ", hold " + Math.round(seg.hold) + " min");
+  });
+  if (calc.warnings.length){
+    lines.push("", "Warnings:");
+    calc.warnings.forEach(function(w){ lines.push("- " + w); });
+  }
+  lines.push("", "Estimate only — use witness cones and your kiln manual.");
+  return lines.join("\n");
+}
+function copySchedule(){
+  var text = scheduleText();
+  function done(){ toast("Schedule copied as plain text"); }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+  } else { fallbackCopy(text); done(); }
+}
+function fallbackCopy(text){
+  var ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); } catch (e) { /* clipboard unavailable */ }
+  ta.remove();
+}
+function saveJson(){
+  var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "cone-hold-schedule.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  toast("Schedule saved as JSON");
+}
+function openJson(file){
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var clean = null;
+    try { clean = validateState(JSON.parse(String(reader.result))); } catch (e) { clean = null; }
+    if (!clean){
+      toast("That file is not a valid Cone & Hold schedule — your current firing is unchanged.", true);
+      return;
+    }
+    state = clean;               // only replaced after full validation passes
+    refreshAll();
+    toast("Schedule loaded from " + file.name);
+  };
+  reader.onerror = function(){ toast("Could not read that file — current firing unchanged.", true); };
+  reader.readAsText(file);
+}
+$("copyBtn").addEventListener("click", copySchedule);
+$("saveBtn").addEventListener("click", saveJson);
+$("openBtn").addEventListener("click", function(){ $("fileInput").click(); });
+$("fileInput").addEventListener("change", function(e){
+  openJson(e.target.files[0]);
+  e.target.value = "";
+});
+/* ================= keyboard & toast ================= */
+document.addEventListener("keydown", function(e){
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  var t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
+            t.tagName === "SELECT" || t.isContentEditable)) return;
+  var k = e.key.toLowerCase();
+  if (k === "s") saveJson();
+  else if (k === "o") $("fileInput").click();
+  else if (k === "c") copySchedule();
+  else if (k === "u") setUnit(state.unit === "C" ? "F" : "C");
+});
+var toastTimer = null;
+function toast(msg, isError){
+  var el = $("toast");
+  el.textContent = msg;
+  el.classList.toggle("error", !!isError);
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 3200);
+}
+/* ================= init ================= */
+restore();
+refreshAll();
+</script>
+</body>
+</html>

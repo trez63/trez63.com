@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>Daily Build 2026-12-08 — Rent or Buy</title>
+    <style>
+      /* ---------- Palette & base ---------- */
+      :root {
+        --paper: #faf6ef;
+        --ink: #23201c;
+        --ink-soft: #5c554b;
+        --green: #1f4d3a;
+        --green-tint: #e3ede4;
+        --brick: #c2543a;
+        --brick-tint: #f7e6df;
+        --brass: #b98a1d;
+        --card: #ffffff;
+        --line: #e4dccb;
+        --track: #ddd2ba;
+        --radius: 14px;
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif;
+        font-size: 16px;
+        line-height: 1.45;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 40px; }
+      h1, h2, .serif { font-family: Georgia, "Times New Roman", Times, serif; }
+      button { font: inherit; cursor: pointer; }
+      button:focus-visible, summary:focus-visible,
+      input:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+      /* ---------- Header & presets ---------- */
+      header h1 { font-size: 2rem; line-height: 1.1; margin: 4px 0 6px; font-weight: 600; }
+      header p { margin: 0 0 16px; color: var(--ink-soft); max-width: 42rem; }
+      .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+      .presets button {
+        flex: 1 1 150px;
+        min-height: 44px; padding: 8px 14px; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--card); color: var(--ink);
+        font-size: 0.92rem; font-weight: 600;
+      }
+      .presets button small { display: block; font-weight: 400; color: var(--ink-soft); font-size: 0.78rem; }
+      .presets button[aria-pressed="true"] { border-color: var(--green); background: var(--green-tint); }
+      /* ---------- Layout ---------- */
+      .layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+      .layout > * { min-width: 0; }
+      .card {
+        background: var(--card); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 18px;
+      }
+      .card h2 { font-size: 1.15rem; margin: 0 0 4px; font-weight: 600; }
+      .card .sub { margin: 0 0 12px; color: var(--ink-soft); font-size: 0.9rem; }
+      @media (min-width: 860px) {
+        .layout { grid-template-columns: 380px minmax(0, 1fr); align-items: start; }
+        .verdict { grid-column: 1 / -1; }
+        .controls { position: sticky; top: 16px; }
+        .wide { grid-column: 1 / -1; }
+      }
+      /* ---------- Verdict banner ---------- */
+      .verdict {
+        border-radius: var(--radius); padding: 18px 20px;
+        border: 1px solid var(--line); background: var(--green-tint);
+      }
+      .verdict.renting { background: var(--brick-tint); }
+      .verdict .headline {
+        font-family: Georgia, "Times New Roman", Times, serif;
+        font-size: 1.45rem; line-height: 1.25; font-weight: 600; margin: 0;
+      }
+      .verdict .detail { margin: 6px 0 0; color: var(--ink-soft); font-size: 0.95rem; }
+      .verdict strong.buy { color: var(--green); }
+      .verdict strong.rent { color: var(--brick); }
+      /* ---------- Sliders ---------- */
+      .field { margin: 0 0 6px; }
+      .field .row {
+        display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+      }
+      .field label { font-weight: 600; font-size: 0.95rem; }
+      .field output {
+        font-variant-numeric: tabular-nums; font-weight: 700; color: var(--green);
+        white-space: nowrap; font-size: 0.95rem;
+      }
+      .field input[type="range"] {
+        -webkit-appearance: none; appearance: none;
+        width: 100%; height: 44px; margin: 0; background: transparent; display: block;
+      }
+      .field input[type="range"]::-webkit-slider-runnable-track {
+        height: 6px; border-radius: 3px; background: var(--track);
+      }
+      .field input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none; appearance: none;
+        width: 28px; height: 28px; border-radius: 50%; margin-top: -11px;
+        background: var(--green); border: 3px solid #fff;
+        box-shadow: 0 1px 4px rgba(35, 32, 28, 0.35);
+      }
+      .field input[type="range"]::-moz-range-track {
+        height: 6px; border-radius: 3px; background: var(--track);
+      }
+      .field input[type="range"]::-moz-range-thumb {
+        width: 22px; height: 22px; border-radius: 50%;
+        background: var(--green); border: 3px solid #fff;
+        box-shadow: 0 1px 4px rgba(35, 32, 28, 0.35);
+      }
+      /* ---------- Loan term chips ---------- */
+      .chips { display: flex; gap: 8px; margin: 2px 0 10px; }
+      .chips button {
+        flex: 1; min-height: 44px; border-radius: 10px; font-weight: 600;
+        border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+      }
+      .chips button[aria-pressed="true"] {
+        background: var(--green); border-color: var(--green); color: #fff;
+      }
+      .chips-label { font-weight: 600; font-size: 0.95rem; margin: 8px 0 6px; }
+      /* ---------- Details disclosure ---------- */
+      details.details { border-top: 1px solid var(--line); margin-top: 10px; }
+      details.details summary {
+        min-height: 44px; display: flex; align-items: center; justify-content: space-between;
+        cursor: pointer; font-weight: 700; padding: 6px 2px; list-style: none;
+      }
+      details.details summary::-webkit-details-marker { display: none; }
+      details.details summary::after { content: "+"; font-size: 1.3rem; color: var(--brass); }
+      details.details[open] summary::after { content: "−"; }
+      details.details .hint { color: var(--ink-soft); font-size: 0.88rem; margin: 0 0 12px; }
+      /* ---------- Action buttons ---------- */
+      .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+      .actions button {
+        min-height: 44px; border-radius: 10px; padding: 8px 10px; font-weight: 600;
+        border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+        font-size: 0.92rem;
+      }
+      .actions button.primary { background: var(--green); border-color: var(--green); color: #fff; }
+      .actions kbd {
+        font-family: inherit; font-size: 0.75rem; opacity: 0.75;
+        border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; margin-left: 4px;
+      }
+      .keys-note { color: var(--ink-soft); font-size: 0.82rem; margin: 10px 0 0; }
+      /* ---------- Stat cards ---------- */
+      .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .stat {
+        background: var(--card); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 14px;
+      }
+      .stat .name { font-size: 0.82rem; color: var(--ink-soft); font-weight: 600; margin: 0; }
+      .stat .value {
+        font-family: Georgia, "Times New Roman", Times, serif;
+        font-size: 1.5rem; font-weight: 600; margin: 2px 0; font-variant-numeric: tabular-nums;
+      }
+      .stat .note { font-size: 0.82rem; color: var(--ink-soft); margin: 0; }
+      .stat.wide-stat { grid-column: 1 / -1; }
+      .stat .value.pos { color: var(--green); }
+      .stat .value.neg { color: var(--brick); }
+      @media (min-width: 640px) {
+        .stats { grid-template-columns: repeat(3, 1fr); }
+        .stat.wide-stat { grid-column: auto; }
+      }
+      /* ---------- Chart ---------- */
+      .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.88rem; margin: 4px 0 8px; }
+      .legend span { display: inline-flex; align-items: center; gap: 6px; }
+      .legend i { width: 22px; height: 3px; border-radius: 2px; display: inline-block; }
+      .legend .sw-rent { background: var(--brick); }
+      .legend .sw-buy { background: var(--green); }
+      .legend .sw-stay { background: var(--brass); height: 12px; width: 3px; }
+      canvas#chart { width: 100%; height: 290px; display: block; }
+      @media (min-width: 640px) { canvas#chart { height: 330px; } }
+      /* ---------- Table ---------- */
+      .table-scroll { max-height: 340px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
+      table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      caption { text-align: left; padding: 10px 12px 4px; color: var(--ink-soft); font-size: 0.88rem; }
+      th, td { padding: 7px 8px; text-align: right; font-size: 0.9rem; white-space: nowrap; }
+      th:first-child, td:first-child { text-align: left; }
+      thead th {
+        position: sticky; top: 0; background: var(--paper); z-index: 1;
+        font-size: 0.78rem; color: var(--ink-soft); border-bottom: 1px solid var(--line);
+      }
+      tbody tr:nth-child(even) { background: #fbf8f1; }
+      tbody tr.horizon { background: var(--green-tint); font-weight: 700; }
+      td.pos { color: var(--green); font-weight: 600; }
+      td.neg { color: var(--brick); font-weight: 600; }
+      @media (max-width: 639px) {
+        th, td { padding: 6px 2px; font-size: 0.66rem; letter-spacing: -0.02em; }
+        thead th { font-size: 0.6rem; white-space: normal; line-height: 1.2; }
+        .card { padding: 14px; }
+        header h1 { font-size: 1.7rem; }
+        .verdict .headline { font-size: 1.25rem; }
+        .stat .value { font-size: 1.3rem; }
+      }
+      /* ---------- How it works & toast ---------- */
+      .how p, .how li { color: var(--ink-soft); font-size: 0.93rem; }
+      .how ul { margin: 8px 0; padding-left: 20px; }
+      .how li { margin-bottom: 5px; }
+      .how strong { color: var(--ink); }
+      .toast {
+        position: fixed; left: 50%; transform: translateX(-50%) translateY(16px);
+        bottom: calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 999px;
+        font-size: 0.92rem; font-weight: 600; opacity: 0; pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease; z-index: 20;
+        max-width: calc(100vw - 32px); text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      @media (prefers-reduced-motion: reduce) {
+        .toast { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>Rent or buy?</h1>
+        <p>Compare the money you never get back either way — mortgage interest, taxes and upkeep if you buy, rent if you don't — and find the year buying pulls ahead. Drag a slider; everything updates instantly.</p>
+      </header>
+
+      <!-- One-tap presets: set price and rent only -->
+      <div class="presets" id="presets" role="group" aria-label="Presets"></div>
+
+      <div class="layout">
+        <!-- Verdict -->
+        <section class="verdict" id="verdict" aria-live="polite">
+          <p class="headline" id="verdictHeadline"></p>
+          <p class="detail" id="verdictDetail"></p>
+        </section>
+
+        <!-- Controls -->
+        <section class="card controls" aria-label="Your numbers">
+          <h2>Your numbers</h2>
+          <p class="sub">The essentials first — finer assumptions live under Details.</p>
+          <div id="mainFields"></div>
+          <p class="chips-label" id="termLabel">Loan term</p>
+          <div class="chips" id="termChips" role="group" aria-labelledby="termLabel"></div>
+          <details class="details" id="detailsBox">
+            <summary>Details — taxes, upkeep &amp; growth</summary>
+            <p class="hint">The assumptions behind the comparison. Insurance and HOA rise 2% a year; tax and maintenance track the home's value.</p>
+            <div id="detailFields"></div>
+          </details>
+          <div class="actions">
+            <button type="button" class="primary" id="copyBtn">Copy summary</button>
+            <button type="button" id="resetBtn">Reset to sample<kbd>R</kbd></button>
+            <button type="button" id="saveBtn">Save JSON<kbd>S</kbd></button>
+            <button type="button" id="openBtn">Open JSON<kbd>O</kbd></button>
+          </div>
+          <input type="file" id="fileInput" accept=".json,application/json" hidden />
+          <p class="keys-note">Your numbers autosave in this browser. Keys: S save · O open · R reset.</p>
+        </section>
+
+        <!-- Results column -->
+        <div style="display: grid; gap: 16px; align-content: start;">
+          <div class="stats" aria-label="Key figures">
+            <div class="stat">
+              <p class="name">Monthly mortgage (P&amp;I)</p>
+              <p class="value" id="statMortgage">—</p>
+              <p class="note" id="statMortgageNote"></p>
+            </div>
+            <div class="stat">
+              <p class="name">Monthly cost to buy</p>
+              <p class="value" id="statBuyMonthly">—</p>
+              <p class="note">Mortgage + tax, insurance, HOA &amp; upkeep</p>
+            </div>
+            <div class="stat">
+              <p class="name">Monthly rent now</p>
+              <p class="value" id="statRent">—</p>
+              <p class="note" id="statRentNote"></p>
+            </div>
+            <div class="stat">
+              <p class="name">Break-even year</p>
+              <p class="value" id="statBreakEven">—</p>
+              <p class="note" id="statBreakEvenNote"></p>
+            </div>
+            <div class="stat wide-stat">
+              <p class="name" id="statSavingName">Saving at year 8</p>
+              <p class="value" id="statSaving">—</p>
+              <p class="note" id="statSavingNote"></p>
+            </div>
+          </div>
+
+          <section class="card" aria-label="Cumulative cost chart">
+            <h2>Cumulative unrecoverable cost</h2>
+            <p class="sub">Money gone for good, year by year. Lower wins.</p>
+            <div class="legend">
+              <span><i class="sw-rent"></i>Renting</span>
+              <span><i class="sw-buy"></i>Buying (incl. selling cost if you sell that year)</span>
+              <span><i class="sw-stay"></i>Your stay</span>
+            </div>
+            <canvas id="chart" role="img" aria-label="Chart of cumulative unrecoverable cost of renting versus buying over 30 years"></canvas>
+          </section>
+        </div>
+
+        <!-- Year-by-year table -->
+        <section class="card wide" aria-label="Year by year table">
+          <h2>Year by year</h2>
+          <p class="sub">Up to the year you plan to stay. “Ahead by” is cumulative rent minus cumulative buy — positive means buying is ahead.</p>
+          <div class="table-scroll">
+            <table>
+              <caption id="tableCaption"></caption>
+              <thead>
+                <tr>
+                  <th scope="col">Year</th>
+                  <th scope="col">Rent that year</th>
+                  <th scope="col">Buy unrecoverable</th>
+                  <th scope="col">Cum. rent</th>
+                  <th scope="col">Cum. buy</th>
+                  <th scope="col">Ahead by</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- How this works -->
+        <section class="card wide how" aria-label="How this works">
+          <h2>How this works</h2>
+          <p>This compares <strong>unrecoverable costs</strong> — the money you never see again — rather than monthly payments. Mortgage principal isn't counted, because it becomes home equity you get back when you sell. What counts against buying:</p>
+          <ul>
+            <li><strong>Mortgage interest</strong> each year, from a month-by-month amortisation of your loan.</li>
+            <li><strong>Property tax and maintenance</strong>, charged on the home's value as it appreciates; <strong>insurance and HOA</strong>, rising 2% a year.</li>
+            <li><strong>Opportunity cost</strong>: the return your down payment and closing costs could have earned if invested instead.</li>
+            <li><strong>Selling cost</strong> (agent fees etc.), counted once in the year you sell — each year's buying total is “what it costs if you sell that year”.</li>
+            <li>Minus <strong>appreciation</strong>: the value your home gains that year works in buying's favour.</li>
+          </ul>
+          <p>Renting's unrecoverable cost is simply rent (growing each year) plus renter's insurance. The <strong>break-even year</strong> is the first year buying's cumulative total drops to or below renting's. Not included: income-tax deductions, PMI, capital-gains tax, or the value of being able to move — treat the result as a well-informed estimate, not financial advice.</p>
+        </section>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script>
+      "use strict";
+      /* ================================================================
+         Rent or Buy — unrecoverable-cost comparison (NYT-style).
+         Sections: config · state · formatting · model · rendering
+         (verdict/stats/table/chart) · persistence · events · init.
+         ================================================================ */
+
+      /* ---------- Config: every slider, its range and default ---------- */
+      var FIELDS = [
+        { key: "price",        label: "Home price",                          min: 100000, max: 1500000, step: 5000,  def: 550000, fmt: "money",   group: "main" },
+        { key: "downPct",      label: "Down payment",                        min: 0,      max: 50,      step: 1,     def: 20,     fmt: "down",    group: "main" },
+        { key: "rate",         label: "Mortgage rate",                       min: 2,      max: 12,      step: 0.125, def: 6.5,    fmt: "pct",     group: "main" },
+        { key: "rent",         label: "Monthly rent",                        min: 500,    max: 6000,    step: 50,    def: 2900,   fmt: "moneyMo", group: "main" },
+        { key: "stay",         label: "Years you'll stay",                   min: 1,      max: 30,      step: 1,     def: 8,      fmt: "years",   group: "main" },
+        { key: "taxRate",      label: "Property tax rate",                   min: 0.2,    max: 3,       step: 0.05,  def: 1.1,    fmt: "pct",     group: "detail" },
+        { key: "insurance",    label: "Home insurance",                      min: 600,    max: 6000,    step: 100,   def: 2400,   fmt: "moneyYr", group: "detail" },
+        { key: "hoa",          label: "HOA dues",                            min: 0,      max: 1000,    step: 25,    def: 0,      fmt: "moneyMo", group: "detail" },
+        { key: "maintPct",     label: "Maintenance",                         min: 0.5,    max: 3,       step: 0.1,   def: 1,      fmt: "pctPrice", group: "detail" },
+        { key: "rentGrowth",   label: "Rent growth",                         min: 0,      max: 8,       step: 0.25,  def: 3,      fmt: "pctYr",   group: "detail" },
+        { key: "appreciation", label: "Home appreciation",                   min: 0,      max: 6,       step: 0.25,  def: 3,      fmt: "pctYr",   group: "detail" },
+        { key: "investReturn", label: "Investment return (opportunity cost)", min: 0,     max: 10,      step: 0.25,  def: 5,      fmt: "pctYr",   group: "detail" },
+        { key: "rentersIns",   label: "Renter's insurance",                  min: 0,      max: 600,     step: 20,    def: 240,    fmt: "moneyYr", group: "detail" },
+        { key: "closingPct",   label: "Closing costs",                       min: 0,      max: 5,       step: 0.25,  def: 2,      fmt: "pctPrice", group: "detail" },
+        { key: "sellingPct",   label: "Selling cost",                        min: 0,      max: 10,      step: 0.25,  def: 6,      fmt: "pctValue", group: "detail" }
+      ];
+      var TERMS = [15, 20, 30];
+      var PRESETS = [
+        { name: "City condo",     price: 520000,  rent: 3100 },
+        { name: "Suburban house", price: 650000,  rent: 2800 },
+        { name: "Starter home",   price: 380000,  rent: 1900 },
+        { name: "High-cost city", price: 1100000, rent: 4500 }
+      ];
+      var STORAGE_KEY = "rent-or-buy-v1";
+      var FILE_VERSION = 1;
+      function defaults() {
+        var s = { term: 30 };
+        FIELDS.forEach(function (f) { s[f.key] = f.def; });
+        return s;
+      }
+
+      /* ---------- State ---------- */
+      var state = loadAutosave() || defaults();
+      var lastModel = null;
+      var sliderEls = {};   // key -> {input, output, field}
+      var chipEls = {};     // term -> button
+      var presetEls = [];   // {button, preset}
+
+      /* ---------- Formatting ---------- */
+      var moneyFmt = new Intl.NumberFormat("en-US", {
+        style: "currency", currency: "USD", maximumFractionDigits: 0
+      });
+      function money(n) { return moneyFmt.format(Math.round(n)); }
+      function signedMoney(n) {
+        return (n < 0 ? "−" : "") + money(Math.abs(n));
+      }
+      function pct(n) { return String(Math.round(n * 1000) / 1000) + "%"; }
+      function formatField(field, s) {
+        var v = s[field.key];
+        switch (field.fmt) {
+          case "money":    return money(v);
+          case "moneyMo":  return money(v) + "/mo";
+          case "moneyYr":  return money(v) + "/yr";
+          case "down":     return pct(v) + " · " + money(s.price * v / 100);
+          case "pct":      return pct(v);
+          case "pctYr":    return pct(v) + "/yr";
+          case "pctPrice": return pct(v) + " of price/yr";
+          case "pctValue": return pct(v) + " of value";
+          case "years":    return v + (v === 1 ? " year" : " years");
+          default:         return String(v);
+        }
+      }
+      function axisMoney(n) {
+        if (n === 0) return "$0";
+        var sign = n < 0 ? "−" : "";
+        var a = Math.abs(n);
+        if (a >= 1000000) return sign + "$" + (Math.round(a / 100000) / 10) + "M";
+        return sign + "$" + Math.round(a / 1000) + "k";
+      }
+
+      /* ---------- The model ----------
+         Buy unrecoverable in year y =
+           interest_y + tax + insurance + HOA + maintenance
+           + opportunity cost − appreciation gain,
+         and the cumulative buying total adds the selling cost for
+         selling in year y (counted once, as a snapshot). The table's
+         yearly buying figure is the change in that cumulative total,
+         so the yearly figures sum to the cumulative. */
+      function compute(s) {
+        var downAmt = s.price * s.downPct / 100;
+        var closingAmt = s.price * s.closingPct / 100;
+        var loan = s.price - downAmt;
+        var mr = s.rate / 100 / 12;
+        var n = s.term * 12;
+        var pmt = loan <= 0 ? 0
+          : mr === 0 ? loan / n
+          : loan * mr / (1 - Math.pow(1 + mr, -n));
+        // Amortise month by month; bucket interest by year.
+        var interestByYear = [];
+        var balance = loan;
+        for (var y0 = 0; y0 <= 30; y0++) interestByYear.push(0);
+        for (var m = 1; m <= n && m <= 360; m++) {
+          var interest = balance * mr;
+          interestByYear[Math.ceil(m / 12)] += interest;
+          balance = Math.max(0, balance - (pmt - interest));
+        }
+        var app = s.appreciation / 100;
+        var rows = [];
+        var cumBase = 0, cumRent = 0, prevCumBuy = 0, breakEven = null;
+        for (var y = 1; y <= 30; y++) {
+          var factorPrev = Math.pow(1 + app, y - 1);
+          var factor = Math.pow(1 + app, y);
+          var value = s.price * factor;
+          var inflation = Math.pow(1.02, y - 1);
+          var base =
+            interestByYear[y] +
+            s.price * factorPrev * s.taxRate / 100 +
+            s.insurance * inflation +
+            s.hoa * 12 * inflation +
+            s.price * factorPrev * s.maintPct / 100 +
+            (downAmt + closingAmt) * s.investReturn / 100 -
+            s.price * (factor - factorPrev);
+          cumBase += base;
+          var cumBuy = cumBase + value * s.sellingPct / 100;
+          var rentYear =
+            s.rent * 12 * Math.pow(1 + s.rentGrowth / 100, y - 1) +
+            s.rentersIns * inflation;
+          cumRent += rentYear;
+          rows.push({
+            year: y,
+            rentYear: rentYear,
+            buyYear: cumBuy - prevCumBuy,
+            cumRent: cumRent,
+            cumBuy: cumBuy,
+            ahead: cumRent - cumBuy
+          });
+          prevCumBuy = cumBuy;
+          if (breakEven === null && cumBuy <= cumRent) breakEven = y;
+        }
+        var monthlyBuy = pmt +
+          s.price * s.taxRate / 100 / 12 +
+          s.insurance / 12 + s.hoa +
+          s.price * s.maintPct / 100 / 12;
+        return {
+          loan: loan, downAmt: downAmt, closingAmt: closingAmt,
+          pmt: pmt, monthlyBuy: monthlyBuy,
+          rows: rows, breakEven: breakEven,
+          horizon: rows[s.stay - 1]
+        };
+      }
+
+      /* ---------- Rendering: verdict & stats ---------- */
+      function el(id) { return document.getElementById(id); }
+      function renderVerdict(s, model) {
+        var n = s.stay;
+        var ahead = model.horizon.ahead;
+        var be = model.breakEven;
+        var head, detail;
+        if (be === null) {
+          head = "Renting wins for the first 30 years";
+          detail = "At year " + n + " renting is ahead by " + money(-ahead) +
+            " in unrecoverable costs.";
+        } else if (be === 1 && ahead >= 0) {
+          head = "Buying wins from year 1 — by year " + n +
+            " you'd be " + money(ahead) + " ahead";
+          detail = "Even after selling costs, buying's unrecoverable costs " +
+            "stay below renting's from the start.";
+        } else if (ahead >= 0) {
+          head = "Buying wins from year " + be + " — by year " + n +
+            " you'd be " + money(ahead) + " ahead";
+          detail = "Stay at least " + be + (be === 1 ? " year" : " years") +
+            " and buying's unrecoverable costs drop below renting's.";
+        } else {
+          head = "Buying wins from year " + be + ", but not by year " + n;
+          detail = "If you move in year " + n + ", renting is still ahead by " +
+            money(-ahead) + ". Staying to year " + be + " flips it.";
+        }
+        el("verdictHeadline").textContent = head;
+        el("verdictDetail").textContent = detail;
+        el("verdict").classList.toggle("renting", ahead < 0);
+      }
+      function renderStats(s, model) {
+        el("statMortgage").textContent = money(model.pmt);
+        el("statMortgageNote").textContent =
+          money(model.loan) + " loan · " + pct(s.rate) + " · " + s.term + " yr";
+        el("statBuyMonthly").textContent = money(model.monthlyBuy);
+        el("statRent").textContent = money(s.rent);
+        el("statRentNote").textContent =
+          "Rising " + pct(s.rentGrowth) + "/yr · + " + money(s.rentersIns) + "/yr insurance";
+        if (model.breakEven === null) {
+          el("statBreakEven").textContent = "—";
+          el("statBreakEvenNote").textContent = "Not within 30 years";
+        } else {
+          el("statBreakEven").textContent = "Year " + model.breakEven;
+          el("statBreakEvenNote").textContent = "Buying ahead from then on";
+        }
+        var ahead = model.horizon.ahead;
+        el("statSavingName").textContent = "Saving at year " + s.stay;
+        var savingEl = el("statSaving");
+        savingEl.textContent = signedMoney(ahead);
+        savingEl.className = "value " + (ahead >= 0 ? "pos" : "neg");
+        el("statSavingNote").textContent = ahead >= 0
+          ? "Buying ahead by " + money(ahead) + " if you sell in year " + s.stay
+          : "Renting ahead by " + money(-ahead) + " if you move in year " + s.stay;
+      }
+
+      /* ---------- Rendering: table ---------- */
+      function renderTable(s, model) {
+        el("tableCaption").textContent =
+          "Unrecoverable costs for years 1–" + s.stay + " (dollars).";
+        var html = "";
+        for (var i = 0; i < s.stay; i++) {
+          var r = model.rows[i];
+          var cls = r.ahead >= 0 ? "pos" : "neg";
+          html += "<tr" + (r.year === s.stay ? ' class="horizon"' : "") + ">" +
+            "<td>" + r.year + "</td>" +
+            "<td>" + money(r.rentYear) + "</td>" +
+            "<td>" + money(r.buyYear) + "</td>" +
+            "<td>" + money(r.cumRent) + "</td>" +
+            "<td>" + money(r.cumBuy) + "</td>" +
+            '<td class="' + cls + '">' + signedMoney(r.ahead) + "</td></tr>";
+        }
+        el("tableBody").innerHTML = html;
+      }
+
+      /* ---------- Rendering: chart ---------- */
+      function niceStep(raw) {
+        var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+        var norm = raw / mag;
+        var step = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+        return step * mag;
+      }
+      function drawChart(s, model) {
+        var canvas = el("chart");
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var w = canvas.clientWidth, h = canvas.clientHeight;
+        if (!w || !h) return;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        var ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        var padL = 54, padR = 14, padT = 20, padB = 34;
+        var plotW = w - padL - padR, plotH = h - padT - padB;
+        var minV = 0, maxV = 0;
+        model.rows.forEach(function (r) {
+          minV = Math.min(minV, r.cumRent, r.cumBuy);
+          maxV = Math.max(maxV, r.cumRent, r.cumBuy);
+        });
+        var step = niceStep((maxV - minV) / 4 || 1);
+        var yMin = Math.floor(minV / step) * step;
+        var yMax = Math.ceil(maxV / step) * step;
+        if (yMax === yMin) yMax = yMin + step;
+        function X(year) { return padL + (year - 1) / 29 * plotW; }
+        function Y(v) { return padT + (yMax - v) / (yMax - yMin) * plotH; }
+        ctx.font = "12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        // Gridlines + y labels
+        ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        for (var v = yMin; v <= yMax + step / 2; v += step) {
+          var gy = Y(v);
+          ctx.strokeStyle = v === 0 ? "#c9bda0" : "#eee5d2";
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + plotW, gy); ctx.stroke();
+          ctx.fillStyle = "#5c554b";
+          ctx.fillText(axisMoney(v), padL - 7, gy);
+        }
+        // X labels
+        ctx.textAlign = "center"; ctx.textBaseline = "top";
+        [1, 5, 10, 15, 20, 25, 30].forEach(function (yr) {
+          ctx.fillStyle = "#5c554b";
+          ctx.fillText(String(yr), X(yr), padT + plotH + 7);
+        });
+        ctx.fillText("Year", padL + plotW / 2, padT + plotH + 21);
+        // Horizon marker
+        var hx = X(s.stay);
+        ctx.strokeStyle = "#b98a1d"; ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + plotH); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#b98a1d"; ctx.textBaseline = "bottom";
+        ctx.textAlign = hx > padL + plotW - 40 ? "right" : "left";
+        ctx.fillText("Year " + s.stay, hx + (ctx.textAlign === "left" ? 5 : -5), padT - 3);
+        // The two lines
+        function line(key, color) {
+          ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+          ctx.lineJoin = "round"; ctx.lineCap = "round";
+          ctx.beginPath();
+          model.rows.forEach(function (r, i) {
+            var px = X(r.year), py = Y(r[key]);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          });
+          ctx.stroke();
+        }
+        line("cumRent", "#c2543a");
+        line("cumBuy", "#1f4d3a");
+        // Break-even dot + label
+        if (model.breakEven !== null) {
+          var beRow = model.rows[model.breakEven - 1];
+          var bx = X(beRow.year), by = Y(beRow.cumBuy);
+          ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2);
+          ctx.fillStyle = "#1f4d3a"; ctx.fill();
+          ctx.lineWidth = 2.5; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+          var label = "Break-even · yr " + model.breakEven;
+          ctx.font = "600 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+          var tw = ctx.measureText(label).width;
+          var lx = Math.min(Math.max(bx - tw / 2, padL), padL + plotW - tw);
+          var ly = by - 14;
+          if (ly < padT + 4) ly = by + 22;
+          ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+          ctx.fillStyle = "#1f4d3a";
+          ctx.fillText(label, lx, ly);
+        }
+        canvas.setAttribute("aria-label",
+          "Cumulative unrecoverable cost over 30 years. " +
+          (model.breakEven === null
+            ? "Renting stays cheaper through year 30."
+            : "Buying becomes cheaper in year " + model.breakEven + ".") +
+          " At year " + s.stay + ", cumulative rent is " + money(model.horizon.cumRent) +
+          " and cumulative buy is " + money(model.horizon.cumBuy) + ".");
+      }
+
+      /* ---------- Rendering: controls sync ---------- */
+      function syncControls() {
+        FIELDS.forEach(function (f) {
+          var entry = sliderEls[f.key];
+          if (!entry) return;
+          entry.input.value = state[f.key];
+          entry.output.textContent = formatField(f, state);
+        });
+        TERMS.forEach(function (t) {
+          if (chipEls[t]) chipEls[t].setAttribute("aria-pressed", String(state.term === t));
+        });
+        presetEls.forEach(function (p) {
+          var active = state.price === p.preset.price && state.rent === p.preset.rent;
+          p.button.setAttribute("aria-pressed", String(active));
+        });
+      }
+      function render() {
+        lastModel = compute(state);
+        syncControls();
+        renderVerdict(state, lastModel);
+        renderStats(state, lastModel);
+        renderTable(state, lastModel);
+        drawChart(state, lastModel);
+        autosave();
+      }
+
+      /* ---------- Persistence: autosave + JSON file ---------- */
+      function serialize() {
+        var out = { version: FILE_VERSION, term: state.term };
+        FIELDS.forEach(function (f) { out[f.key] = state[f.key]; });
+        return out;
+      }
+      // Strict validation: plain object, right version, no missing or
+      // unknown fields, numeric finite values inside each slider's range.
+      function validate(data) {
+        if (!data || typeof data !== "object" || Array.isArray(data)) {
+          return { ok: false, error: "That file isn't a Rent or Buy save." };
+        }
+        if (data.version !== FILE_VERSION) {
+          return { ok: false, error: "Unsupported file version — expected version 1." };
+        }
+        var allowed = { version: true, term: true };
+        FIELDS.forEach(function (f) { allowed[f.key] = true; });
+        for (var k in data) {
+          if (!allowed[k]) return { ok: false, error: "Unexpected field “" + k + "” in file." };
+        }
+        if (TERMS.indexOf(data.term) === -1) {
+          return { ok: false, error: "Loan term must be 15, 20 or 30 years." };
+        }
+        var next = { term: data.term };
+        for (var i = 0; i < FIELDS.length; i++) {
+          var f = FIELDS[i];
+          if (!(f.key in data)) {
+            return { ok: false, error: "Missing field “" + f.key + "” in file." };
+          }
+          var v = data[f.key];
+          if (typeof v !== "number" || !isFinite(v)) {
+            return { ok: false, error: "Field “" + f.key + "” must be a number." };
+          }
+          if (v < f.min || v > f.max) {
+            return { ok: false, error: "Field “" + f.key + "” is out of range (" + f.min + "–" + f.max + ")." };
+          }
+          if (f.key === "stay" && Math.round(v) !== v) {
+            return { ok: false, error: "Years you'll stay must be a whole number." };
+          }
+          next[f.key] = v;
+        }
+        return { ok: true, state: next };
+      }
+      function autosave() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(serialize())); }
+        catch (e) { /* storage unavailable — the page still works */ }
+      }
+      function loadAutosave() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          var result = validate(JSON.parse(raw));
+          return result.ok ? result.state : null; // corrupt → defaults
+        } catch (e) { return null; }
+      }
+      function saveJSON() {
+        var blob = new Blob([JSON.stringify(serialize(), null, 2)],
+          { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "rent-or-buy.json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        toast("Saved rent-or-buy.json");
+      }
+      function openJSON(file) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var data;
+          try { data = JSON.parse(String(reader.result)); }
+          catch (e) { toast("Couldn't open that file — it isn't valid JSON."); return; }
+          var result = validate(data);
+          if (!result.ok) { toast(result.error); return; }
+          state = result.state;
+          render();
+          toast("Opened your saved numbers.");
+        };
+        reader.onerror = function () { toast("Couldn't read that file."); };
+        reader.readAsText(file);
+      }
+
+      /* ---------- Copy summary & toast ---------- */
+      function summaryText() {
+        var m = lastModel, s = state;
+        var lines = [
+          "Rent or Buy — summary",
+          "Home " + money(s.price) + " · down " + pct(s.downPct) +
+            " (" + money(m.downAmt) + ") · " + pct(s.rate) + " for " + s.term + " years",
+          "Rent " + money(s.rent) + "/mo, rising " + pct(s.rentGrowth) + "/yr",
+          "Monthly mortgage (P&I): " + money(m.pmt),
+          "Monthly cost to buy: " + money(m.monthlyBuy),
+          "Break-even: " + (m.breakEven === null
+            ? "not within 30 years" : "year " + m.breakEven),
+          "At year " + s.stay + ": cumulative rent " + money(m.horizon.cumRent) +
+            " vs cumulative buy " + money(m.horizon.cumBuy) + " — " +
+            (m.horizon.ahead >= 0
+              ? "buying ahead by " + money(m.horizon.ahead)
+              : "renting ahead by " + money(-m.horizon.ahead))
+        ];
+        return lines.join("\n");
+      }
+      function copySummary() {
+        var text = summaryText();
+        function done() { toast("Summary copied."); }
+        function fallback() {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); done(); }
+          catch (e) { toast("Copy failed in this browser."); }
+          ta.remove();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, fallback);
+        } else { fallback(); }
+      }
+      var toastTimer = null;
+      function toast(msg) {
+        var t = el("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3200);
+      }
+      function resetToSample() {
+        state = defaults();
+        render();
+        toast("Reset to the sample numbers.");
+      }
+
+      /* ---------- Building the controls ---------- */
+      function buildSliders() {
+        FIELDS.forEach(function (f) {
+          var wrap = document.createElement("div");
+          wrap.className = "field";
+          var id = "field-" + f.key;
+          wrap.innerHTML =
+            '<div class="row"><label for="' + id + '">' + f.label + "</label>" +
+            '<output id="' + id + '-out" for="' + id + '"></output></div>';
+          var input = document.createElement("input");
+          input.type = "range";
+          input.id = id;
+          input.min = f.min; input.max = f.max; input.step = f.step;
+          input.value = state[f.key];
+          input.setAttribute("aria-label", f.label);
+          input.addEventListener("input", function () {
+            state[f.key] = parseFloat(input.value);
+            render();
+          });
+          wrap.appendChild(input);
+          el(f.group === "main" ? "mainFields" : "detailFields").appendChild(wrap);
+          sliderEls[f.key] = { input: input, output: wrap.querySelector("output"), field: f };
+        });
+      }
+      function buildChips() {
+        TERMS.forEach(function (t) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.textContent = t + " years";
+          b.setAttribute("aria-pressed", String(state.term === t));
+          b.addEventListener("click", function () {
+            state.term = t;
+            render();
+          });
+          el("termChips").appendChild(b);
+          chipEls[t] = b;
+        });
+      }
+      function buildPresets() {
+        PRESETS.forEach(function (p) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.setAttribute("aria-pressed", "false");
+          b.innerHTML = p.name + "<small>" + money(p.price) + " home · " +
+            money(p.rent) + "/mo rent</small>";
+          b.addEventListener("click", function () {
+            state.price = p.price;   // presets set price and rent only
+            state.rent = p.rent;
+            render();
+          });
+          el("presets").appendChild(b);
+          presetEls.push({ button: b, preset: p });
+        });
+      }
+
+      /* ---------- Events ---------- */
+      function wireEvents() {
+        el("copyBtn").addEventListener("click", copySummary);
+        el("resetBtn").addEventListener("click", resetToSample);
+        el("saveBtn").addEventListener("click", saveJSON);
+        el("openBtn").addEventListener("click", function () { el("fileInput").click(); });
+        el("fileInput").addEventListener("change", function (e) {
+          if (e.target.files && e.target.files[0]) openJSON(e.target.files[0]);
+          e.target.value = "";
+        });
+        window.addEventListener("resize", function () {
+          if (lastModel) drawChart(state, lastModel);
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          var t = e.target;
+          if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
+                    t.tagName === "SELECT" || t.isContentEditable)) return;
+          var key = e.key.toLowerCase();
+          if (key === "s") saveJSON();
+          else if (key === "o") el("fileInput").click();
+          else if (key === "r") resetToSample();
+        });
+      }
+
+      /* ---------- Init: full chart, verdict and table on load ---------- */
+      buildPresets();
+      buildSliders();
+      buildChips();
+      wireEvents();
+      render();
+    </script>
+  </body>
+</html>

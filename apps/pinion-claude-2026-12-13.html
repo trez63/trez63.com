@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Daily Build 2026-12-13 — Pinion</title>
+<meta name="claude:search" content="Pinion is a gear-train puzzle and sandbox in one page. Drag gears onto a board; they snap together when their teeth mesh and the whole train turns from a motor, with live rpm and direction on every gear. Seven puzzles ask for a target speed and direction using idlers and two-level compound gears; a sandbox lets you build anything. Looks like animated steel and brass cogs on a dark or light board; a gears, cogs, gear ratio, mechanism toy.">
+<style>
+:root{--bg:#0f1318;--panel:#171d25;--ink:#e8edf3;--mute:#8a96a6;--line:#2a3340;--acc:#f5b23b;--acc2:#4cc9f0;--bad:#ff5d5d;--ok:#3ddc84;--steel0:#d2d9e3;--steel1:#5f6b7b;--brass0:#f3cf74;--brass1:#946a1c;--shadow:rgba(0,0,0,.6);--boardbg:#131920}
+[data-theme=light]{--bg:#e9edf2;--panel:#ffffff;--ink:#17202b;--mute:#5d6b7c;--line:#d5dce5;--acc:#c77d00;--acc2:#0a84b8;--bad:#d93025;--ok:#128a4a;--steel0:#eef1f5;--steel1:#7d8a9b;--brass0:#f6d98a;--brass1:#a8781f;--shadow:rgba(20,30,40,.35);--boardbg:#f6f8fa}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;height:100dvh;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden;-webkit-user-select:none;user-select:none}
+header{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:21px;margin:0 8px 0 0;letter-spacing:.5px}
+h1 small{color:var(--mute);font-weight:400;font-size:12px;margin-left:8px}
+button{min-height:44px;min-width:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:0 12px;font:inherit;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.35;cursor:default}
+button.pri{background:var(--acc);color:#1a1200;border-color:transparent;font-weight:600}
+.sp{flex:1}
+#goal{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;min-height:48px;font-size:14px}
+#goal b{color:var(--acc)}
+#status{font-weight:600}
+#status.ok{color:var(--ok)}#status.bad{color:var(--bad)}
+#board{flex:1;position:relative;min-height:180px}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#tray{display:flex;gap:8px;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line);align-items:center;flex-wrap:wrap}
+#chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:60px;height:60px;padding:4px;position:relative;touch-action:none;flex:none}
+.chip svg{width:34px;height:34px}
+.chip span{font-size:12px;line-height:1}
+.chip .cnt{position:absolute;top:-6px;right:-6px;background:var(--acc);color:#1a1200;border-radius:999px;font-size:11px;font-weight:700;min-width:20px;height:20px;line-height:20px;text-align:center}
+.chip.empty{opacity:.3}
+#acts{display:flex;gap:8px;margin-left:auto;flex:none}
+input[type=range]{width:110px;vertical-align:middle}
+#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--ok);padding:8px 8px 8px 14px;border-radius:12px;display:none;align-items:center;gap:12px;box-shadow:0 8px 30px var(--shadow);z-index:5;white-space:nowrap}
+#help{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+#help .card{background:var(--panel);color:var(--ink);max-width:560px;max-height:88dvh;overflow:auto;border-radius:16px;padding:20px 22px;border:1px solid var(--line);-webkit-user-select:text;user-select:text}
+#help h2{margin:0 0 8px}#help p{margin:6px 0}
+#help kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-family:ui-monospace,monospace;font-size:13px}
+#help td{padding:3px 10px 3px 0;vertical-align:top}
+.hint{color:var(--mute);font-size:13px}
+@media (max-width:600px){h1 small{display:none}header,#goal,#tray{padding:6px 8px}#goal .hint{display:none}.chip{min-width:46px;height:52px;padding:2px}.chip svg{width:28px;height:28px}button{padding:0 9px}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Pinion<small>gear-train puzzles &amp; sandbox</small></h1>
+ <button id="bMode">Puzzles</button>
+ <button id="bPrev" title="Previous level (P)">◀</button>
+ <button id="bNext" title="Next level (N)">▶</button>
+ <button id="bReset" title="Reset (R)">Reset</button>
+ <span class="sp"></span>
+ <button id="bSave" title="Save (S)">Save</button>
+ <button id="bOpen" title="Open (O)">Open</button>
+ <button id="bTheme" title="Theme (T)">☾</button>
+ <button id="bHelp" title="Help (Ctrl+/)">?</button>
+</header>
+<div id="goal"><span id="lvlName"></span><span id="goalText"></span><span id="status"></span><span class="hint" id="hint"></span><span class="sp"></span>
+ <label id="rpmWrap">Motor <input type="range" id="rpm" min="-120" max="120" step="5" value="60"> <span id="rpmVal">60</span> rpm</label></div>
+<div id="board"><canvas id="cv"></canvas><div id="toast"><span id="toastMsg"></span><button class="pri" id="bToast">Next ▶</button></div></div>
+<div id="tray"><div id="chips"></div><div id="acts"><button id="bFlip" disabled title="Flip level (F)">⇅ Flip</button><button id="bDel" disabled title="Remove (Del)">✕ Remove</button></div></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<div id="help"><div class="card">
+ <h2>Pinion</h2>
+ <p>A gear train that really meshes. Drag gears from the tray onto the board; a gear snaps when its pitch circle touches another on the same level, and the whole train turns from the motor. Every mesh reverses direction; speed is set by tooth counts (rpm × N<sub>in</sub> / N<sub>out</sub>). Idlers never change speed — only a <b>compound</b> gear (two gears on one axle, one per level) does. A gear driven two different ways <b>jams</b>.</p>
+ <p><b>Puzzles:</b> make the output gear spin at the target rpm and direction. <b>Sandbox:</b> unlimited gears, adjustable motor.</p>
+ <p>Tap a placed gear to select it, then <b>Flip</b> moves it to the other level (steel = lower, brass = upper) or <b>Remove</b> returns it to the tray. Tap a tray chip to drop a gear on the board, or drag it straight to where you want it.</p>
+ <table>
+ <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>/</kbd></td><td>this help</td><td><kbd>Esc</kbd></td><td>close / deselect</td></tr>
+ <tr><td><kbd>Space</kbd></td><td>pause / run</td><td><kbd>F</kbd></td><td>flip selected gear's level</td></tr>
+ <tr><td><kbd>Del</kbd> / <kbd>⌫</kbd></td><td>remove selected gear</td><td><kbd>R</kbd></td><td>reset level</td></tr>
+ <tr><td><kbd>N</kbd> / <kbd>P</kbd></td><td>next / previous level</td><td><kbd>G</kbd></td><td>puzzles ⇄ sandbox</td></tr>
+ <tr><td><kbd>1</kbd>–<kbd>8</kbd></td><td>drop tray gear 1–8</td><td><kbd>T</kbd></td><td>dark / light theme</td></tr>
+ <tr><td><kbd>S</kbd> / <kbd>O</kbd></td><td>save / open a .json</td><td></td><td></td></tr>
+ </table>
+ <p class="hint">Save downloads a JSON of the board, tray and settings; Open restores it exactly. Save works when the file is opened directly (the artifact viewer blocks downloads). Everything runs offline in this one file.</p>
+ <p style="text-align:right"><button id="bHelpClose" class="pri">Got it</button></p>
+</div></div>
+<script>
+'use strict';
+/*CORE*/
+const TAU=Math.PI*2, W=16, H=10, TOL=0.06, SNAP=0.7;
+const rad=n=>n/8;                                   // pitch radius in world units (module = 0.25)
+const mod=(a,m)=>((a%m)+m)%m;
+let uid=1;
+function mkGear(x,y,def,lvl=0,role=null){           // def: "16" or "32/8" (big/small compound)
+  const [n,n2]=def.split('/').map(Number); const parts=[{n,lvl}]; if(n2) parts.push({n:n2,lvl:1-lvl});
+  return {id:uid++,x,y,def,parts,role,fixed:!!role}; }
+const outerR=g=>Math.max(...g.parts.map(p=>rad(p.n)+0.25));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+// How two gears relate: {kind:'hit'} (overlap / shared axle), {kind:'mesh',p,q} (parts touching on one level) or null.
+function relation(a,b){ const d=dist(a,b); if(d<0.9) return {kind:'hit'}; let mesh=null;
+  for(const p of a.parts) for(const q of b.parts){ if(p.lvl!==q.lvl) continue; const D=rad(p.n)+rad(q.n);
+    if(d<D-TOL) return {kind:'hit'}; if(Math.abs(d-D)<=TOL) mesh={kind:'mesh',p,q}; }
+  return mesh; }
+function hitsWall(g,walls){ const R=outerR(g); return walls.some(w=>{ const cx=Math.max(w.x,Math.min(g.x,w.x+w.w)), cy=Math.max(w.y,Math.min(g.y,w.y+w.h)); return Math.hypot(g.x-cx,g.y-cy)<R; }); }
+function collides(g,gears,walls){ const R=outerR(g); if(g.x<R||g.y<R||g.x>W-R||g.y>H-R||hitsWall(g,walls)) return true;
+  return gears.some(o=>o!==g&&(relation(g,o)||{}).kind==='hit'); }
+// Kinematics: breadth-first from the motor. ω flips sign and scales by N_in/N_out at every mesh; the phase formula
+// puts a gap of the driven gear exactly where a tooth of the driver meets the line of centres, so teeth interleave.
+function solve(gears,motorRpm,t){ const omega=new Map(), theta=new Map(), jam=new Set(), meshes=[];
+  const motor=gears.find(g=>g.role==='motor'); if(!motor) return {omega,theta,jam,meshes};
+  omega.set(motor.id,motorRpm); theta.set(motor.id,motorRpm*TAU/60*t); const q=[motor];
+  while(q.length){ const a=q.shift(); for(const b of gears){ if(b===a) continue; const r=relation(a,b); if(!r||r.kind!=='mesh') continue;
+      const w=-omega.get(a.id)*r.p.n/r.q.n; if(a.id<b.id) meshes.push([a,b]);
+      if(omega.has(b.id)){ if(Math.abs(omega.get(b.id)-w)>1e-6){ jam.add(a.id); jam.add(b.id); } continue; }
+      omega.set(b.id,w); const phi=Math.atan2(b.y-a.y,b.x-a.x), off=mod(theta.get(a.id)-phi,TAU/r.p.n);
+      theta.set(b.id,phi+Math.PI+Math.PI/r.q.n-off*r.p.n/r.q.n); q.push(b); } }
+  return {omega,theta,jam,meshes}; }
+// Where a dragged gear should sit for pointer (px,py): onto one meshing circle, or the intersection of two.
+function snapPos(g,px,py,gears){ const c=[];
+  for(const o of gears){ if(o===g) continue; const d=Math.hypot(px-o.x,py-o.y);
+    for(const p of g.parts) for(const q of o.parts){ if(p.lvl!==q.lvl) continue; const D=rad(p.n)+rad(q.n); if(Math.abs(d-D)<SNAP) c.push({o,D,err:Math.abs(d-D)}); } }
+  if(!c.length) return {x:px,y:py}; c.sort((u,v)=>u.err-v.err); const A=c[0]; const d=Math.hypot(px-A.o.x,py-A.o.y)||1e-9;
+  let x=A.o.x+(px-A.o.x)/d*A.D, y=A.o.y+(py-A.o.y)/d*A.D;
+  const B=c.find(k=>k.o!==A.o&&Math.abs(Math.hypot(x-k.o.x,y-k.o.y)-k.D)<0.4);
+  if(B){ const dx=B.o.x-A.o.x, dy=B.o.y-A.o.y, L=Math.hypot(dx,dy);
+    if(L>1e-9&&L<=A.D+B.D&&L>=Math.abs(A.D-B.D)){ const a=(A.D*A.D-B.D*B.D+L*L)/(2*L), h=Math.sqrt(Math.max(0,A.D*A.D-a*a));
+      const mx=A.o.x+dx/L*a, my=A.o.y+dy/L*a, p1={x:mx-dy/L*h,y:my+dx/L*h}, p2={x:mx+dy/L*h,y:my-dx/L*h};
+      ({x,y}=Math.hypot(p1.x-px,p1.y-py)<Math.hypot(p2.x-px,p2.y-py)?p1:p2); } }
+  return {x,y}; }
+const LEVELS=[
+ {name:'Reverse',hint:'Idlers never change speed, only direction: every mesh flips it.',motor:{x:2,y:5,n:16},out:{x:14,y:5,n:16},target:-60,tray:['16','16']},
+ {name:'Same way',hint:'An even number of meshes keeps the direction.',motor:{x:2,y:5,n:16},out:{x:14,y:5,n:16},target:60,tray:['32','8','8']},
+ {name:'Half, reversed',hint:'Only the first and last gear set the speed: 16 into 32 halves it.',motor:{x:2,y:5,n:16},out:{x:12,y:5,n:32},target:-30,tray:['16','8','8']},
+ {name:'Quarter',hint:'A compound gear shares one axle: its small top gear drives the upper (brass) level slower.',motor:{x:2,y:5,n:16},out:{x:11,y:5,n:16,lvl:1},target:15,tray:['32/8','16']},
+ {name:'Triple, reversed',hint:'Big into small speeds up. Use an odd number of meshes.',motor:{x:3,y:5,n:24},out:{x:13,y:5,n:8},target:-180,tray:['8','8','8','16']},
+ {name:'Around the wall',hint:'Gears cannot pass through the wall.',motor:{x:2,y:2,n:16},out:{x:14,y:8,n:16},target:-60,walls:[{x:7.5,y:0,w:1,h:6.5}],tray:['8','8','8','8','8','16','16','24']},
+ {name:'Crawl',hint:'Two reductions in series. Tap a compound and Flip it to put its big gear on top.',motor:{x:1.75,y:5,n:12},out:{x:12.5,y:5,n:24},target:-5,tray:['16/8','24/8','16']},
+];
+const SANDBOX_TRAY=['8','12','16','24','32','16/8','24/8','32/8'];
+function demoGears(){ uid=1; return [mkGear(2.5,5,'16',0,'motor'),mkGear(4,2.4,'8'),mkGear(8.5,5,'32/8'),mkGear(11.5,5,'16',1),mkGear(14.5,5,'8',1),mkGear(13,8.15,'12')]; }
+/*ENDCORE*/
+const $=id=>document.getElementById(id);
+const cv=$('cv'), ctx=cv.getContext('2d'), C={};
+const S={mode:'sandbox',level:0,gears:[],walls:[],tray:[],motorRpm:60,paused:false,t:0,sel:null};
+let view={s:1,ox:0,oy:0,rot:false,dpr:1}, drag=null, last=performance.now(), toastOn=false;
+function readColors(){ const cs=getComputedStyle(document.documentElement); for(const k of ['bg','panel','ink','mute','line','acc','acc2','bad','ok','steel0','steel1','brass0','brass1','shadow','boardbg']) C[k]=cs.getPropertyValue('--'+k).trim(); }
+function resize(){ const r=cv.getBoundingClientRect(); view.dpr=devicePixelRatio||1; cv.width=Math.round(r.width*view.dpr); cv.height=Math.round(r.height*view.dpr);
+  view.rot=r.height>r.width; const ww=view.rot?H:W, hh=view.rot?W:H; view.s=Math.min(r.width/ww,r.height/hh)*0.97; view.ox=(r.width-ww*view.s)/2; view.oy=(r.height-hh*view.s)/2; }
+const w2s=(x,y)=>view.rot?[view.ox+(H-y)*view.s,view.oy+x*view.s]:[view.ox+x*view.s,view.oy+y*view.s];
+const s2w=(sx,sy)=>view.rot?[(sy-view.oy)/view.s,H-(sx-view.ox)/view.s]:[(sx-view.ox)/view.s,(sy-view.oy)/view.s];
+function gearPath(c,cx,cy,r,n,th){ const m=2*r/n, ra=r+m*0.95, rd=r-m*1.15, st=TAU/n; c.beginPath();
+  for(let k=0;k<n;k++){ const a=th+k*st, a0=a-st*.25, a1=a-st*.13, a2=a+st*.13, a3=a+st*.25;
+    if(k===0) c.moveTo(cx+rd*Math.cos(a0),cy+rd*Math.sin(a0)); else c.arc(cx,cy,rd,a-st*.75,a0);
+    c.lineTo(cx+ra*Math.cos(a1),cy+ra*Math.sin(a1)); c.arc(cx,cy,ra,a1,a2); c.lineTo(cx+rd*Math.cos(a3),cy+rd*Math.sin(a3)); }
+  c.arc(cx,cy,rd,th+TAU-st*.75,th+TAU-st*.25); c.closePath(); }
+function gearSvg(def){ const [n,n2]=def.split('/').map(Number); let s='<svg viewBox="-20 -20 40 40">';
+  const path=(N,r,col)=>{ let d=''; const m=2*r/N, ra=r+m*.95, rd=r-m*1.15, st=TAU/N;
+    for(let k=0;k<N;k++){ const a=k*st; const P=(rr,ang)=>`${(rr*Math.cos(ang)).toFixed(2)} ${(rr*Math.sin(ang)).toFixed(2)}`;
+      d+=(k?'L':'M')+P(rd,a-st*.25)+'L'+P(ra,a-st*.13)+'L'+P(ra,a+st*.13)+'L'+P(rd,a+st*.25); }
+    return `<path d="${d}Z" fill="${col}"/>`; };
+  s+=path(n,n>=24?17:n>=16?14:n>=12?11.5:9,'var(--steel1)'); if(n2) s+=path(n2,8,'var(--brass0)');
+  return s+'<circle r="2.2" fill="var(--panel)"/></svg>'; }
+function draw(){ const now=performance.now(), dt=Math.min(0.05,(now-last)/1000); last=now; if(!S.paused) S.t+=dt;
+  const d=view.dpr; ctx.setTransform(d,0,0,d,0,0); ctx.clearRect(0,0,cv.width,cv.height);
+  const [bx0,by0]=w2s(0,0),[bx1,by1]=w2s(W,H); const bx=Math.min(bx0,bx1), by=Math.min(by0,by1), bw=Math.abs(bx1-bx0), bh=Math.abs(by1-by0);
+  ctx.fillStyle=C.boardbg; ctx.strokeStyle=C.line; ctx.lineWidth=1; ctx.beginPath(); ctx.roundRect(bx,by,bw,bh,10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle=C.line; for(let x=1;x<W;x++) for(let y=1;y<H;y++){ const [sx,sy]=w2s(x,y); ctx.fillRect(sx-1,sy-1,2,2); }
+  for(const w of S.walls){ const [x0,y0]=w2s(w.x,w.y),[x1,y1]=w2s(w.x+w.w,w.y+w.h); const rx=Math.min(x0,x1),ry=Math.min(y0,y1),rw=Math.abs(x1-x0),rh=Math.abs(y1-y0);
+    ctx.save(); ctx.beginPath(); ctx.rect(rx,ry,rw,rh); ctx.fillStyle=C.mute; ctx.globalAlpha=.25; ctx.fill(); ctx.globalAlpha=1; ctx.clip(); ctx.strokeStyle=C.mute; ctx.lineWidth=2; ctx.beginPath();
+    for(let k=-rh;k<rw+rh;k+=10){ ctx.moveTo(rx+k,ry); ctx.lineTo(rx+k+rh,ry+rh); } ctx.stroke(); ctx.restore(); ctx.strokeStyle=C.mute; ctx.strokeRect(rx,ry,rw,rh); }
+  const k=solve(S.gears,S.motorRpm,S.t); const rot=view.rot?Math.PI/2:0;
+  ctx.setLineDash([4,5]); ctx.strokeStyle=C.acc2; ctx.globalAlpha=.45; ctx.lineWidth=1.5; ctx.beginPath();
+  for(const [a,b] of k.meshes){ const [ax,ay]=w2s(a.x,a.y),[bx2,by2]=w2s(b.x,b.y); ctx.moveTo(ax,ay); ctx.lineTo(bx2,by2); } ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1;
+  for(const lvl of [0,1]) for(const g of S.gears) for(const p of g.parts){ if(p.lvl!==lvl) continue;
+    const [cx,cy]=w2s(g.x,g.y), r=rad(p.n)*view.s, th=(k.theta.get(g.id)||0)+rot; ctx.save();
+    if(lvl===1){ ctx.shadowColor=C.shadow; ctx.shadowBlur=14; ctx.shadowOffsetY=5; }
+    const gr=ctx.createRadialGradient(cx-r*.4,cy-r*.4,r*.1,cx,cy,r*1.2); const [c0,c1]=lvl?[C.brass0,C.brass1]:[C.steel0,C.steel1]; gr.addColorStop(0,c0); gr.addColorStop(1,c1);
+    gearPath(ctx,cx,cy,r,p.n,th); ctx.fillStyle=g.bad?C.bad:gr; ctx.fill(); ctx.shadowColor='transparent';
+    ctx.lineWidth=1; ctx.strokeStyle=g.bad?C.bad:'rgba(0,0,0,.35)'; ctx.stroke();
+    if(k.jam.has(g.id)){ ctx.lineWidth=3; ctx.strokeStyle=C.bad; ctx.stroke(); }
+    const hub=Math.max(r*.3,7); ctx.beginPath(); ctx.arc(cx,cy,hub,0,TAU); ctx.fillStyle=g.role==='motor'?C.acc:g.role==='out'?C.acc2:(lvl?C.brass1:C.steel1); ctx.fill();
+    if(p.n>=16){ ctx.fillStyle='rgba(0,0,0,.22)'; for(let i=0;i<5;i++){ const a=th+i*TAU/5; ctx.beginPath(); ctx.arc(cx+Math.cos(a)*r*.58,cy+Math.sin(a)*r*.58,r*.14,0,TAU); ctx.fill(); } }
+    ctx.beginPath(); ctx.arc(cx,cy,3,0,TAU); ctx.fillStyle=C.boardbg; ctx.fill();
+    if(g.role==='out'){ ctx.setLineDash([6,4]); ctx.strokeStyle=C.acc2; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(cx,cy,r+rad(p.n)/p.n*2*view.s+8,0,TAU); ctx.stroke(); ctx.setLineDash([]); }
+    if(S.sel===g){ ctx.setLineDash([3,4]); ctx.strokeStyle=C.ink; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(cx,cy,outerR(g)*view.s+5,0,TAU); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.restore(); }
+  ctx.font='600 11px system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(const g of S.gears){ const [cx,cy]=w2s(g.x,g.y), w=k.omega.get(g.id); const txt=w===undefined?'—':w===0?'0':fmt(Math.abs(w))+(w>0?' ↻':' ↺'); const tw=ctx.measureText(txt).width+10;
+    const yy=cy+Math.max(rad(g.parts[0].n)*view.s*.3,7)+11; ctx.fillStyle=C.panel; ctx.globalAlpha=.9; ctx.beginPath(); ctx.roundRect(cx-tw/2,yy-8,tw,16,8); ctx.fill(); ctx.globalAlpha=1;
+    ctx.fillStyle=k.jam.has(g.id)?C.bad:w?C.ink:C.mute; ctx.fillText(k.jam.has(g.id)?'JAM':txt,cx,yy); }
+  updateStatus(k); requestAnimationFrame(draw); }
+const fmt=v=>(Math.round(v*100)/100).toString();
+let lastStatus='';
+function setStatus(txt,cls){ if(txt===lastStatus) return; lastStatus=txt; const st=$('status'); st.textContent=txt; st.className=cls; }
+function updateStatus(k){ if(S.flash&&performance.now()<S.flash.until){ setStatus(S.flash.msg,'bad'); return; } if(S.paused){ setStatus('Paused (Space)',''); showToast(false); return; }
+  const st={set textContent(v){ this._t=v; },set className(v){ setStatus(this._t,v); }}; if(S.mode==='sandbox'){ st.textContent=k.jam.size?'Jammed: a gear is driven two ways':''; st.className=k.jam.size?'bad':''; showToast(false); return; }
+  const L=LEVELS[S.level], out=S.gears.find(g=>g.role==='out'), w=k.omega.get(out.id);
+  if(k.jam.size){ st.textContent='Jammed'; st.className='bad'; showToast(false); return; }
+  if(S.gears.some(g=>g.bad)){ st.textContent='A gear overlaps: move it'; st.className='bad'; showToast(false); return; }
+  const ok=w!==undefined&&Math.sign(w)===Math.sign(L.target)&&Math.abs(w-L.target)<=Math.abs(L.target)*.02+1e-9;
+  st.textContent=w===undefined||w===0?'Output: not turning':`Output: ${fmt(Math.abs(w))} rpm ${w>0?'↻':'↺'}`; st.className=ok?'ok':w?'bad':'';
+  showToast(ok); }
+function showToast(on){ if(on===toastOn) return; toastOn=on; $('toast').style.display=on?'flex':'none'; if(on){ const lastL=S.level===LEVELS.length-1; $('toastMsg').textContent=lastL?'All puzzles solved! Try the sandbox.':'Solved!'; $('bToast').textContent=lastL?'Sandbox':'Next ▶'; } }
+function renderTray(){ const el=$('chips'); el.innerHTML=''; S.tray.forEach((t,i)=>{ const b=document.createElement('button'); b.className='chip'+(t.count<=0?' empty':''); b.dataset.i=i;
+    b.innerHTML=gearSvg(t.def)+`<span>${t.def}</span>`+(t.count===Infinity?'':`<b class="cnt">${t.count}</b>`); b.title=`${t.def} teeth (${i+1})`;
+    b.addEventListener('pointerdown',e=>{ e.preventDefault(); startFromTray(i,e); }); el.appendChild(b); }); }
+function updateGoal(){ const puzzle=S.mode==='puzzle'; $('bMode').textContent=puzzle?'Sandbox':'Puzzles'; $('rpmWrap').style.display=puzzle?'none':''; $('bPrev').disabled=!puzzle||S.level===0; $('bNext').disabled=!puzzle||S.level===LEVELS.length-1;
+  if(puzzle){ const L=LEVELS[S.level]; $('lvlName').innerHTML=`<b>Level ${S.level+1} · ${L.name}</b>`; $('goalText').textContent=`Target: ${fmt(Math.abs(L.target))} rpm ${L.target>0?'↻ clockwise':'↺ counter-clockwise'}`; $('hint').textContent=L.hint; }
+  else { $('lvlName').innerHTML='<b>Sandbox</b>'; $('goalText').textContent='Build anything: steel = lower level, brass = upper.'; $('hint').textContent=''; }
+  $('rpm').value=S.motorRpm; $('rpmVal').textContent=S.motorRpm; select(null); }
+function loadLevel(i){ S.mode='puzzle'; S.level=i; const L=LEVELS[i]; uid=1;
+  S.gears=[mkGear(L.motor.x,L.motor.y,String(L.motor.n),0,'motor'),mkGear(L.out.x,L.out.y,String(L.out.n),L.out.lvl||0,'out')]; S.walls=L.walls||[]; S.motorRpm=60;
+  const m=new Map(); L.tray.forEach(d=>m.set(d,(m.get(d)||0)+1)); S.tray=[...m].map(([def,count])=>({def,count})); S.t=0; renderTray(); updateGoal(); }
+function loadSandbox(){ S.mode='sandbox'; S.gears=demoGears(); S.walls=[]; S.motorRpm=60; S.tray=SANDBOX_TRAY.map(def=>({def,count:Infinity})); S.t=0; renderTray(); updateGoal(); }
+function select(g){ S.sel=g; const can=!!g&&!g.fixed; $('bFlip').disabled=!can; $('bDel').disabled=!can; }
+function hit(x,y){ for(let i=S.gears.length-1;i>=0;i--){ const g=S.gears[i]; if(Math.hypot(g.x-x,g.y-y)<=outerR(g)+0.15) return g; } return null; }
+function ptr(e){ const r=cv.getBoundingClientRect(); return s2w(e.clientX-r.left,e.clientY-r.top); }
+function draggable(g){ return !g.fixed||(S.mode==='sandbox'&&g.role==='motor'); }
+cv.addEventListener('pointerdown',e=>{ const [x,y]=ptr(e); const g=hit(x,y); select(g); if(g&&draggable(g)){ drag={g,dx:g.x-x,dy:g.y-y,orig:{x:g.x,y:g.y},origBad:!!g.bad,moved:false}; S.gears.splice(S.gears.indexOf(g),1); S.gears.push(g); } });
+function startFromTray(i,e){ const t=S.tray[i]; if(!t||t.count<=0) return; const [x,y]=ptr(e); const g=mkGear(x,y,t.def); S.gears.push(g); t.count--; renderTray(); select(g); drag={g,dx:0,dy:0,orig:null,tray:t,moved:false,sx:e.clientX,sy:e.clientY}; moveTo(g,x,y); }
+function moveTo(g,x,y){ const p=snapPos(g,x,y,S.gears); const R=outerR(g); g.x=Math.max(R,Math.min(W-R,p.x)); g.y=Math.max(R,Math.min(H-R,p.y)); g.bad=collides(g,S.gears,S.walls); }
+window.addEventListener('pointermove',e=>{ if(!drag) return; if(drag.sx!==undefined&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6) drag.moved=true; else if(drag.sx===undefined) drag.moved=true; const [x,y]=ptr(e); moveTo(drag.g,x+drag.dx,y+drag.dy); });
+window.addEventListener('pointerup',e=>{ if(!drag) return; const g=drag.g;
+  if(drag.tray&&!drag.moved){ const spot=freeSpot(g); if(spot){ g.x=spot.x; g.y=spot.y; g.bad=spot.bad; drag=null; return; } g.bad=true; }
+  if(g.bad){ if(drag.orig){ g.x=drag.orig.x; g.y=drag.orig.y; g.bad=drag.origBad; } else removeGear(g); } else g.bad=false; drag=null; });
+window.addEventListener('pointercancel',()=>{ if(drag){ drag.g.bad=true; window.dispatchEvent(new PointerEvent('pointerup')); } });
+// Nearest-to-centre free grid spot; if the board is too crowded, the roomiest spot instead, flagged bad (red) so it must be dragged.
+function freeSpot(g){ let best=null, roomy=null; const R=outerR(g);
+  for(let y=R;y<=H-R;y+=0.25) for(let x=R;x<=W-R;x+=0.25){ g.x=x; g.y=y; if(hitsWall(g,S.walls)) continue; const d=Math.hypot(x-W/2,y-H/2);
+    if(!collides(g,S.gears,S.walls)){ if(!best||d<best.d) best={x,y,d,bad:false}; continue; }
+    const gap=Math.min(...S.gears.filter(o=>o!==g).map(o=>dist(g,o)-outerR(o)-R)); if(!roomy||gap>roomy.gap) roomy={x,y,gap,bad:true}; }
+  if(!best&&roomy) flash('No room: drag the red gear into place'); return best||roomy; }
+function removeGear(g){ const i=S.gears.indexOf(g); if(i<0||g.fixed) return; S.gears.splice(i,1); const t=S.tray.find(t=>t.def===g.def); if(t&&t.count!==Infinity){ t.count++; renderTray(); } if(S.sel===g) select(null); }
+function flip(){ const g=S.sel; if(!g||g.fixed) return; g.parts.forEach(p=>p.lvl=1-p.lvl); const c=collides(g,S.gears,S.walls); if(c&&!g.bad){ g.parts.forEach(p=>p.lvl=1-p.lvl); flash('No room on that level'); } else g.bad=c; }
+function flash(msg){ S.flash={msg,until:performance.now()+1800}; lastStatus=''; }
+function spawnFromTray(i){ const t=S.tray[i]; if(!t||t.count<=0) return; const g=mkGear(W/2,H/2,t.def); const spot=freeSpot(g); if(!spot) return; g.x=spot.x; g.y=spot.y; g.bad=spot.bad; S.gears.push(g); t.count--; renderTray(); select(g); }
+function toggleMode(){ if(S.mode==='puzzle') loadSandbox(); else loadLevel(S.level); }
+function next(){ if(S.mode==='puzzle'&&S.level<LEVELS.length-1) loadLevel(S.level+1); else loadSandbox(); }
+function prev(){ if(S.mode==='puzzle'&&S.level>0) loadLevel(S.level-1); }
+function reset(){ S.mode==='puzzle'?loadLevel(S.level):loadSandbox(); }
+function setTheme(t){ document.documentElement.dataset.theme=t; $('bTheme').textContent=t==='dark'?'☾':'☀'; readColors(); }
+function toggleHelp(force){ const h=$('help'); const on=force!==undefined?force:h.style.display!=='flex'; h.style.display=on?'flex':'none'; }
+function save(){ const data={app:'Pinion',version:1,mode:S.mode,level:S.level,motorRpm:S.motorRpm,theme:document.documentElement.dataset.theme,paused:S.paused,
+    gears:S.gears.map(g=>({x:g.x,y:g.y,def:g.def,lvl:g.parts[0].lvl,role:g.role})),tray:S.tray.map(t=>({def:t.def,count:t.count===Infinity?null:t.count}))};
+  const d=new Date(), day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'})); a.download=`pinion-${day}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+function restore(data){ if(!data||data.app!=='Pinion'||data.version!==1||!Array.isArray(data.gears)) throw new Error('bad');
+  S.mode=data.mode==='puzzle'?'puzzle':'sandbox'; S.level=Math.min(LEVELS.length-1,Math.max(0,data.level|0)); S.walls=S.mode==='puzzle'?(LEVELS[S.level].walls||[]):[];
+  uid=1; S.gears=data.gears.map(g=>mkGear(+g.x,+g.y,String(g.def),g.lvl?1:0,g.role||null)); S.motorRpm=+data.motorRpm||60; S.paused=!!data.paused; S.t=0;
+  S.tray=(data.tray||[]).map(t=>({def:String(t.def),count:t.count===null?Infinity:(t.count|0)})); if(data.theme) setTheme(data.theme==='light'?'light':'dark'); renderTray(); updateGoal(); }
+$('file').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ try{ restore(JSON.parse(rd.result)); }catch(_){ flash('That is not a Pinion save file'); } }; rd.readAsText(f); });
+$('bMode').onclick=toggleMode; $('bPrev').onclick=prev; $('bNext').onclick=next; $('bReset').onclick=reset; $('bSave').onclick=save; $('bOpen').onclick=()=>$('file').click();
+$('bTheme').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'); $('bHelp').onclick=()=>toggleHelp(); $('bHelpClose').onclick=()=>toggleHelp(false);
+$('help').addEventListener('click',e=>{ if(e.target.id==='help') toggleHelp(false); });
+$('bFlip').onclick=flip; $('bDel').onclick=()=>removeGear(S.sel); $('bToast').onclick=next;
+$('rpm').addEventListener('input',e=>{ S.motorRpm=+e.target.value; $('rpmVal').textContent=S.motorRpm; });
+document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>b.blur()));
+window.addEventListener('keydown',e=>{ const t=e.target; if(/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable) return; const k=e.key;
+  if((e.ctrlKey||e.metaKey)&&k==='/'){ e.preventDefault(); toggleHelp(); return; } if(e.ctrlKey||e.metaKey||e.altKey) return;
+  const map={Escape:()=>$('help').style.display==='flex'?toggleHelp(false):select(null),' ':()=>S.paused=!S.paused,f:flip,Delete:()=>removeGear(S.sel),Backspace:()=>removeGear(S.sel),r:reset,n:next,p:prev,g:toggleMode,t:()=>$('bTheme').click(),s:save,o:()=>$('file').click()};
+  const key=k.length===1?k.toLowerCase():k; if(map[key]){ e.preventDefault(); map[key](); } else if(/^[1-8]$/.test(k)) spawnFromTray(+k-1); });
+window.addEventListener('resize',resize);
+readColors(); resize(); loadSandbox(); requestAnimationFrame(draw);
+</script>
+</body>
+</html>

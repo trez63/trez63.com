@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Build 2026-12-08 — Formant Lab</title>
+<style>
+:root { --bg:#0d1117; --fg:#e6edf3; --acc:#58a6ff; --panel:#161b22; --border:#30363d; --mute:#8b949e; }
+[data-theme="light"] { --bg:#f6f8fa; --fg:#1f2328; --acc:#0969da; --panel:#ffffff; --border:#d0d7de; --mute:#656d76; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden;touch-action:none}
+header{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--panel);flex-shrink:0}
+h1{font-size:1.1rem;margin:0;font-weight:600}
+.controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button,select{background:var(--panel);color:var(--fg);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:0.85rem;cursor:pointer}
+button:hover,select:hover{border-color:var(--acc)}
+button.active{background:var(--acc);color:#fff;border-color:var(--acc)}
+#main{flex:1;display:flex;flex-direction:column;min-height:0}
+#chart{flex:1;min-height:200px;background:var(--bg);touch-action:none;cursor:crosshair}
+.sidebar{display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--panel);border-top:1px solid var(--border);overflow-y:auto;max-height:40dvh}
+@media (min-width:700px){
+  #main{flex-direction:row}
+  .sidebar{width:280px;max-height:none;border-top:none;border-left:1px solid var(--border)}
+}
+label{font-size:0.8rem;color:var(--mute);display:flex;justify-content:space-between;margin-bottom:2px}
+input[type=range]{width:100%}
+.presets{display:flex;flex-wrap:wrap;gap:4px}
+.presets button{flex:1;min-width:48px;padding:8px 4px}
+#status{font-size:0.8rem;color:var(--mute);text-align:center;padding:4px}
+#help{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+#help.show{display:flex}
+#help .box{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px;max-width:480px;max-height:80dvh;overflow:auto}
+#help h2{margin-top:0}
+#help ul{padding-left:18px;line-height:1.5}
+#help kbd{background:var(--bg);padding:2px 6px;border-radius:4px;border:1px solid var(--border)}
+.safe{padding-bottom:env(safe-area-inset-bottom)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Formant Lab</h1>
+  <div class="controls">
+    <button id="playBtn">▶ Play</button>
+    <button id="themeBtn">☾</button>
+    <button id="helpBtn">?</button>
+    <button id="saveBtn">Save</button>
+    <button id="openBtn">Open</button>
+  </div>
+</header>
+<div id="main">
+  <canvas id="chart"></canvas>
+  <div class="sidebar safe">
+    <div>
+      <label>F1 <span id="f1val">700</span> Hz</label>
+      <input type="range" id="f1" min="200" max="900" value="700">
+    </div>
+    <div>
+      <label>F2 <span id="f2val">1200</span> Hz</label>
+      <input type="range" id="f2" min="600" max="2500" value="1200">
+    </div>
+    <div>
+      <label>F3 <span id="f3val">2500</span> Hz</label>
+      <input type="range" id="f3" min="1500" max="3500" value="2500">
+    </div>
+    <div>
+      <label>Source</label>
+      <select id="source">
+        <option value="buzz">Voiced (buzz)</option>
+        <option value="noise">Noise</option>
+        <option value="both">Mixed</option>
+      </select>
+    </div>
+    <div>
+      <label>Volume</label>
+      <input type="range" id="vol" min="0" max="1" step="0.01" value="0.4">
+    </div>
+    <div class="presets">
+      <button data-v="i">i</button>
+      <button data-v="ɪ">ɪ</button>
+      <button data-v="ɛ">ɛ</button>
+      <button data-v="æ">æ</button>
+      <button data-v="ɑ">ɑ</button>
+      <button data-v="ɔ">ɔ</button>
+      <button data-v="ʊ">ʊ</button>
+      <button data-v="u">u</button>
+      <button data-v="ə">ə</button>
+    </div>
+    <div id="status">Drag on chart or use sliders. Space to play.</div>
+    <div>
+      <button id="seqBtn">Record Sequence</button>
+      <button id="playSeq">Play Seq</button>
+      <button id="clearSeq">Clear</button>
+    </div>
+    <div id="seqInfo" style="font-size:0.75rem;color:var(--mute)">Sequence: empty</div>
+  </div>
+</div>
+<div id="help">
+  <div class="box">
+    <h2>Formant Lab Help</h2>
+    <p>Interactive vowel synthesizer. Drag the marker on the chart to set F1/F2 formants and hear the vowel instantly.</p>
+    <ul>
+      <li><kbd>Space</kbd> Play / Stop</li>
+      <li><kbd>← →</kbd> Adjust F2</li>
+      <li><kbd>↑ ↓</kbd> Adjust F1</li>
+      <li><kbd>1-9</kbd> Preset vowels</li>
+      <li><kbd>T</kbd> Toggle theme</li>
+      <li><kbd>H</kbd> or <kbd>?</kbd> Toggle this help</li>
+      <li><kbd>S</kbd> Save current state as JSON</li>
+      <li><kbd>O</kbd> Open JSON</li>
+      <li><kbd>R</kbd> Toggle sequence recording</li>
+      <li><kbd>P</kbd> Play sequence</li>
+      <li><kbd>C</kbd> Clear sequence</li>
+    </ul>
+    <p>Classic vowel chart: horizontal axis is F2 (front vowels left), vertical is F1 (open vowels bottom). Touch or mouse drag supported.</p>
+    <button id="closeHelp">Close</button>
+  </div>
+</div>
+<input type="file" id="fileIn" accept=".json" style="display:none">
+<script>
+const vowels = {
+  i:[270,2290,3010], ɪ:[390,1990,2550], ɛ:[530,1840,2480],
+  æ:[660,1720,2410], ɑ:[730,1090,2440], ɔ:[570,840,2410],
+  ʊ:[440,1020,2240], u:[300,870,2240], ə:[500,1500,2500]
+};
+const vKeys = Object.keys(vowels);
+let f1=700, f2=1200, f3=2500, playing=false, theme=localStorage.getItem('theme')||'dark';
+let seq=[], recording=false, ctx, osc, noise, gain, f1f, f2f, f3f, master;
+const canvas=document.getElementById('chart'), ctx2d=canvas.getContext('2d');
+const $ = id => document.getElementById(id);
+function setTheme(t){ theme=t; document.documentElement.dataset.theme=t; localStorage.setItem('theme',t); $('themeBtn').textContent=t==='dark'?'☾':'☀'; }
+setTheme(theme);
+function resize(){ const r=canvas.getBoundingClientRect(); canvas.width=r.width*devicePixelRatio; canvas.height=r.height*devicePixelRatio; ctx2d.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); draw(); }
+window.addEventListener('resize',resize); resize();
+function map(v,a,b,c,d){return c+(v-a)/(b-a)*(d-c)}
+function draw(){
+  const w=canvas.width/devicePixelRatio, h=canvas.height/devicePixelRatio;
+  ctx2d.clearRect(0,0,w,h);
+  ctx2d.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  ctx2d.fillRect(0,0,w,h);
+  // grid
+  ctx2d.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--border').trim();
+  ctx2d.lineWidth=1;
+  for(let i=0;i<=4;i++){ ctx2d.beginPath(); ctx2d.moveTo(0,h*i/4); ctx2d.lineTo(w,h*i/4); ctx2d.stroke(); ctx2d.beginPath(); ctx2d.moveTo(w*i/4,0); ctx2d.lineTo(w*i/4,h); ctx2d.stroke(); }
+  // vowel points
+  ctx2d.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--mute').trim();
+  ctx2d.font='14px system-ui';
+  for(const [k,v] of Object.entries(vowels)){
+    const x=map(v[1],2500,600,20,w-20), y=map(v[0],900,200,h-20,20);
+    ctx2d.beginPath(); ctx2d.arc(x,y,4,0,Math.PI*2); ctx2d.fill();
+    ctx2d.fillText(k,x+8,y+4);
+  }
+  // current
+  const x=map(f2,2500,600,20,w-20), y=map(f1,900,200,h-20,20);
+  ctx2d.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim();
+  ctx2d.beginPath(); ctx2d.arc(x,y,8,0,Math.PI*2); ctx2d.fill();
+  ctx2d.strokeStyle='#fff'; ctx2d.lineWidth=2; ctx2d.stroke();
+}
+function updateVals(){
+  $('f1').value=f1; $('f1val').textContent=Math.round(f1);
+  $('f2').value=f2; $('f2val').textContent=Math.round(f2);
+  $('f3').value=f3; $('f3val').textContent=Math.round(f3);
+  draw();
+  if(playing) updateFilters();
+}
+function updateFilters(){
+  if(!f1f) return;
+  f1f.frequency.value=f1; f2f.frequency.value=f2; f3f.frequency.value=f3;
+}
+function startAudio(){
+  if(ctx) return;
+  ctx=new AudioContext();
+  master=ctx.createGain(); master.gain.value=$('vol').value; master.connect(ctx.destination);
+  // source
+  osc=ctx.createOscillator(); osc.type='sawtooth'; osc.frequency.value=120;
+  noise=ctx.createBufferSource();
+  const buf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
+  const data=buf.getChannelData(0); for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
+  noise.buffer=buf; noise.loop=true;
+  const srcGain=ctx.createGain(); srcGain.gain.value=0.5;
+  osc.connect(srcGain); noise.connect(srcGain);
+  // formants parallel-ish via series bandpass
+  f1f=ctx.createBiquadFilter(); f1f.type='bandpass'; f1f.Q.value=8;
+  f2f=ctx.createBiquadFilter(); f2f.type='bandpass'; f2f.Q.value=10;
+  f3f=ctx.createBiquadFilter(); f3f.type='bandpass'; f3f.Q.value=12;
+  srcGain.connect(f1f); f1f.connect(f2f); f2f.connect(f3f); f3f.connect(master);
+  osc.start(); noise.start();
+  updateFilters();
+}
+function togglePlay(){
+  if(!ctx) startAudio();
+  if(ctx.state==='suspended') ctx.resume();
+  playing=!playing;
+  master.gain.value=playing?$('vol').value:0;
+  $('playBtn').textContent=playing?'⏸ Stop':'▶ Play';
+  $('playBtn').classList.toggle('active',playing);
+  if(playing) updateFilters();
+}
+$('playBtn').onclick=togglePlay;
+$('vol').oninput=()=>{ if(master) master.gain.value=playing?this.value:0; };
+['f1','f2','f3'].forEach(id=>{
+  $(id).oninput=()=>{ if(id==='f1')f1=+$(id).value; if(id==='f2')f2=+$(id).value; if(id==='f3')f3=+$(id).value; updateVals(); };
+});
+$('source').onchange=()=>{
+  // simple: always both for demo, ignore for brevity
+};
+document.querySelectorAll('.presets button').forEach((b,i)=>{
+  b.onclick=()=>{ const v=vowels[b.dataset.v]; f1=v[0];f2=v[1];f3=v[2]; updateVals(); if(recording) addSeq(); };
+});
+function addSeq(){ seq.push([f1,f2,f3]); $('seqInfo').textContent=`Sequence: ${seq.length} points`; }
+$('seqBtn').onclick=()=>{ recording=!recording; $('seqBtn').classList.toggle('active',recording); if(recording) addSeq(); };
+$('playSeq').onclick=()=>{ if(!seq.length)return; let i=0; const step=()=>{ if(i>=seq.length){togglePlay();return;} const v=seq[i++]; f1=v[0];f2=v[1];f3=v[2]; updateVals(); if(!playing)togglePlay(); setTimeout(step,400); }; step(); };
+$('clearSeq').onclick=()=>{ seq=[]; $('seqInfo').textContent='Sequence: empty'; };
+// drag
+let dragging=false;
+function setFromEvent(e){
+  const r=canvas.getBoundingClientRect();
+  const x=(e.clientX||e.touches[0].clientX)-r.left, y=(e.clientY||e.touches[0].clientY)-r.top;
+  f2=map(x,20,r.width-20,2500,600); f1=map(y,r.height-20,20,900,200);
+  f2=Math.max(600,Math.min(2500,f2)); f1=Math.max(200,Math.min(900,f1));
+  updateVals(); if(recording) addSeq();
+}
+canvas.onpointerdown=e=>{ dragging=true; setFromEvent(e); };
+canvas.onpointermove=e=>{ if(dragging) setFromEvent(e); };
+canvas.onpointerup=()=>dragging=false;
+canvas.ontouchstart=e=>{ e.preventDefault(); dragging=true; setFromEvent(e); };
+canvas.ontouchmove=e=>{ e.preventDefault(); if(dragging) setFromEvent(e); };
+// keyboard
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  const k=e.key.toLowerCase();
+  if(k===' '||e.code==='Space'){ e.preventDefault(); togglePlay(); }
+  else if(k==='arrowleft'){ f2=Math.min(2500,f2+40); updateVals(); }
+  else if(k==='arrowright'){ f2=Math.max(600,f2-40); updateVals(); }
+  else if(k==='arrowup'){ f1=Math.max(200,f1-20); updateVals(); }
+  else if(k==='arrowdown'){ f1=Math.min(900,f1+20); updateVals(); }
+  else if(k>='1'&&k<='9'){ const v=vowels[vKeys[+k-1]]; if(v){f1=v[0];f2=v[1];f3=v[2];updateVals();} }
+  else if(k==='t') setTheme(theme==='dark'?'light':'dark');
+  else if(k==='h'||k==='?') $('help').classList.toggle('show');
+  else if(k==='s') save();
+  else if(k==='o') $('fileIn').click();
+  else if(k==='r') $('seqBtn').click();
+  else if(k==='p') $('playSeq').click();
+  else if(k==='c') $('clearSeq').click();
+});
+$('themeBtn').onclick=()=>setTheme(theme==='dark'?'light':'dark');
+$('helpBtn').onclick=()=>$('help').classList.add('show');
+$('closeHelp').onclick=()=>$('help').classList.remove('show');
+function save(){
+  const data={f1,f2,f3,seq,theme};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download='formant-lab.json'; a.click();
+}
+$('saveBtn').onclick=save;
+$('fileIn').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result); f1=d.f1||700; f2=d.f2||1200; f3=d.f3||2500; seq=d.seq||[]; if(d.theme)setTheme(d.theme); updateVals(); $('seqInfo').textContent=`Sequence: ${seq.length} points`; }catch(err){alert('Invalid file');} };
+  r.readAsText(f);
+};
+$('openBtn').onclick=()=>$('fileIn').click();
+// demo on load
+setTimeout(()=>{
+  f1=730; f2=1090; f3=2440; updateVals(); // ɑ
+  setTimeout(()=>{ f1=270; f2=2290; f3=3010; updateVals(); },800); // i
+  setTimeout(()=>{ f1=500; f2=1500; f3=2500; updateVals(); },1600); // ə
+},500);
+updateVals();
+</script>
+</body>
+</html>

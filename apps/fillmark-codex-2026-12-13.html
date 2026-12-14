@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<!-- Fillmark | Created 2026-12-13 (America/Los_Angeles)
+Purpose: Calculate fill heights and print a milliliter ruler for an upright round vessel.
+Interaction: Enter three inside diameters, move the waterline, and select marks to inspect exact fill depths.
+Visual approach: Teal drafting paper, a cutaway waterline and a cream field notebook.
+Distinction: Converts physical interior measurements to a volume scale, separate from Lathe's pottery sculpting, Hangline's hook placement and Turnsheet's booklet printing.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9eee8">
+<title>Daily Build 2026-12-13 — Fillmark</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231e4240'/%3E%3Cpath d='M8 6L11 25H21L24 6M10 16H22' fill='none' stroke='%23aff2d6' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light;--paper:#e9eee8;--card:#faf8ef;--ink:#173b38;--muted:#506561;--line:#b5c5ba;--teal:#214947;--mint:#baf2d9;--hot:#8e412c;--mono:ui-monospace,Consolas,monospace;font:100%/1.45 system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}h1,h2,h3,p{margin:0}button,input,select,textarea{font:inherit}button,select{touch-action:manipulation}button{min-height:44px;background:var(--card);color:var(--ink);border:1px solid #829990;border-radius:5px;cursor:pointer;padding:.45em .8em;font-weight:720}button:hover{border-color:var(--hot)}button:disabled{opacity:.52;cursor:default}button.primary{background:var(--ink);border-color:var(--ink);color:white}:focus-visible{outline:3px solid #a84932;outline-offset:3px}[hidden]{display:none!important}
+.limit{max-width:1180px;margin-inline:auto;padding-inline:clamp(12px,3vw,38px)}.top{border-bottom:1px solid var(--line)}.topin{min-height:65px;padding-block:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.brand{display:inline-flex;align-items:center;gap:9px;font-size:1.14rem;font-weight:820}.logo{width:26px;height:27px;display:block}.actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.hero{padding-block:clamp(18px,3.8vw,43px) 16px}.hero h1{font:400 clamp(2.35rem,6.3vw,4.7rem)/.98 Georgia,serif;letter-spacing:-.056em;text-wrap:balance}.hero p{max-width:66ch;margin-top:9px;color:var(--muted)}.status{font-size:.92rem;margin-bottom:8px;overflow-wrap:anywhere}.status:empty,.alert:empty{display:none}.status.bad,.alert{color:var(--hot)}
+.work{display:grid;grid-template-columns:minmax(0,1.26fr) minmax(310px,1fr);gap:16px;align-items:start;padding-bottom:30px}.card{background:var(--card);border:1px solid var(--line);border-radius:9px;overflow:hidden;min-width:0}.plate{background:var(--teal);color:#f6fffb}.platehead{padding:10px 14px;border-bottom:1px solid #678d83;display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap}.platehead h2{font-size:1rem}.platehead span,.caption{font-family:var(--mono);font-size:.72rem;letter-spacing:.03em}.platehead span{color:#d7ebe0}.diagram{display:block;width:100%;height:auto;max-height:350px;background:radial-gradient(circle,#99c3ab44 1px,transparent 1.2px) 5px 5px/17px 17px}.diagram text{fill:#edf3ed;font:11px var(--mono)}.diagram .levelText{fill:#e9ab85;font-weight:bold}.diagram .wide{fill:var(--mint);font-size:15px;font-weight:bold}.platefoot{padding:10px 14px 13px;border-top:1px solid #688d85}.platefoot label{display:flex;justify-content:space-between;font-size:.86rem;font-weight:680;gap:5px}.platefoot input{width:100%;height:44px;display:block;margin:0;accent-color:var(--mint);cursor:pointer}.platefoot :focus-visible{outline-color:#ffd09f}.readout{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:14px;border-bottom:1px solid var(--line)}.metric span{display:block}.metric .label{font-size:.76rem;color:var(--muted)}.metric output{display:block;font:400 clamp(1.23rem,3.1vw,2.25rem)/1.08 Georgia,serif;overflow-wrap:anywhere;font-variant-numeric:lining-nums tabular-nums}.metric small{font-size:.7rem;color:var(--muted)}.marks{padding:10px 14px}.marks summary,dialog summary{min-height:44px;padding:11px 0;font-weight:750;cursor:pointer}.marks p{font-size:.86rem;color:var(--muted);padding-bottom:5px}.marklist{list-style:none;padding:0;margin:3px 0 7px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.marklist button{display:grid;text-align:left;width:100%;padding:6px 8px;overflow-wrap:anywhere;font-size:.84rem}.marklist button small{color:var(--muted)}.marklist button[aria-pressed=true]{border-color:var(--hot);background:#f3dfc7}
+.editor{padding:clamp(11px,2vw,20px)}.editor h2{font:400 clamp(1.6rem,3.2vw,2.4rem)/1.03 Georgia,serif;letter-spacing:-.035em}.editor p{font-size:.88rem;margin-top:7px}.editor .muted{color:var(--muted)}.presetrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px}.presetrow label{font-weight:690;font-size:.84rem}.presetrow select{flex:1 1 140px}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin:13px 0}.formgrid label{min-width:0;display:grid;align-content:start;gap:3px;font-size:.85rem;font-weight:680}.formgrid label span{overflow-wrap:anywhere}.formgrid input,select,textarea{background:#fffef9;color:var(--ink);border:1px solid #829990;border-radius:5px;padding:6px 8px;min-width:0;min-height:44px;font-size:1rem}.formgrid label small{color:var(--muted);font-weight:500}.note{border-top:1px solid var(--line);margin-top:14px;padding-top:4px}.note .actions{margin-block:9px 4px}.note .muted{font-size:.84rem}
+dialog{background:var(--card);color:var(--ink);border:1px solid #899e93;border-radius:9px;padding:clamp(14px,3.6vw,24px);width:min(485px,calc(100% - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)));max-height:calc(100dvh - 26px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:#173a3abb}dialog p,dialog ol,dialog .actions{margin-top:10px}dialog li+li{margin-top:7px}dialog textarea{width:100%;min-height:115px;display:block;font-family:var(--mono)}
+@media(max-width:770px){.work{grid-template-columns:1fr;max-width:575px;margin-inline:auto;gap:12px}.diagram{max-height:300px}}
+@media(max-width:365px){.topin{justify-content:center}.brand{width:100%;justify-content:center}.marklist{grid-template-columns:repeat(2,minmax(0,1fr))}.platehead span{font-size:.67rem}}
+.print-only{display:none}
+@page{margin:12mm}
+@media print{body{margin:0;padding:0;background:white;color:black}.screen-only{display:none!important}.print-only{display:flex;gap:8mm;align-items:flex-start;font:11pt/1.4 Arial,sans-serif;break-inside:avoid;color:black}.print-only svg{flex:none;display:block}.print-only h2{font:24pt Georgia,serif}.print-only p,.print-only ol{margin-top:3mm}.print-only ol{padding-left:5mm}.print-only li{margin-bottom:2mm}.print-only .sheet-notes{max-width:85mm}}
+</style>
+</head>
+<body>
+<header class="top screen-only"><div class="limit topin"><div class="brand"><svg class="logo" viewBox="0 0 26 27" aria-hidden="true"><rect width="26" height="27" rx="5" fill="#214947"/><path d="M6 6L8 21H18L20 6M7 14H19" fill="none" stroke="#baf2d9" stroke-width="1.7"/></svg>Fillmark</div><div class="actions"><button id="guide" type="button">Guide</button><button id="open" type="button">Open</button><button class="primary" id="save" type="button">Save</button><input type="file" id="file" accept=".json,application/json" hidden></div></div></header>
+<main class="limit screen-only">
+<section class="hero"><h1>A scale that fits your vessel.</h1><p>Measure the inside of a round jar or pitcher. Find the waterline for each volume and print a ruler you can align with the vessel.</p></section>
+<p id="status" class="status" role="status"></p>
+<div class="work">
+<section class="card" aria-label="Vessel preview and fill marks">
+<div class="plate"><div class="platehead"><h2>Vessel cross-section</h2><span>Inside measurements · mm</span></div>
+<svg class="diagram" id="diagram" viewBox="0 0 420 302" role="img" aria-labelledby="diagramTitle diagramDesc"><title id="diagramTitle">Waterline cross-section</title><desc id="diagramDesc"></desc><defs><linearGradient id="water" x2="0" y2="1"><stop stop-color="#a4eed4" stop-opacity=".88"/><stop offset="100%" stop-color="#4cae9c" stop-opacity=".7"/></linearGradient></defs><g id="drawing"></g></svg>
+<div class="platefoot"><label for="depth">Preview fill depth <span id="depthLabel"></span></label><input id="depth" type="range" min="0" max="1000" value="0" aria-label="Preview fill depth"></div></div>
+<div class="readout" aria-label="Calculated values"><div class="metric"><span class="label">Fill volume</span><output id="fill">—</output><small>mL</small></div><div class="metric"><span class="label">Fill depth</span><output id="fillDepth">—</output><small>mm above inside floor</small></div><div class="metric"><span class="label">Est. capacity</span><output id="capacity">—</output><small>mL</small></div></div>
+<details class="marks" id="markDetails" open><summary id="markTitle">Fill marks</summary><p id="markNote">Select a volume to preview its height.</p><ul class="marklist" id="marks"></ul></details>
+</section>
+<section class="card editor" aria-labelledby="editTitle"><h2 id="editTitle">Inside dimensions</h2><p class="muted">Enter three inside diameters of an upright round vessel with a flat bottom. Pick the middle height where the wall changes slope.</p>
+<div class="presetrow"><label for="preset">Example</label><select id="preset"><option value="">Select an example</option><option value="pitcher">Wide-bellied pitcher</option><option value="jar">Straight jar</option><option value="cup">Tapered cup</option></select></div>
+<form id="measurements" novalidate>
+<div class="formgrid">
+<label><span>Base diameter (mm)</span><input id="base" type="number" inputmode="decimal" min="5" max="250" step=".1" required><small>At the inside floor</small></label>
+<label><span>Middle diameter (mm)</span><input id="band" type="number" inputmode="decimal" min="5" max="250" step=".1" required><small>At the middle height</small></label>
+<label><span>Top diameter (mm)</span><input id="rim" type="number" inputmode="decimal" min="5" max="250" step=".1" required><small>At the top height</small></label>
+<label><span>Middle height (mm)</span><input id="bandAt" type="number" inputmode="decimal" min="1" max="204" step=".1" required><small>Above the inside floor</small></label>
+<label><span>Top height (mm)</span><input id="height" type="number" inputmode="decimal" min="20" max="205" step=".1" required><small>20–205 mm above the floor</small></label>
+<label><span>Mark interval (mL)</span><input id="step" type="number" inputmode="numeric" min="1" max="5000" step="1" required><small>Volume between marks</small></label>
+</div>
+<div class="actions"><button class="primary" type="submit" id="apply">Apply measurements</button></div><p id="editStatus" class="status" role="status"></p>
+</form>
+<div class="note"><p>Print at <strong>100% or Actual size.</strong> Check the 50 mm reference with a ruler before using the scale.</p><div class="actions"><button id="print" type="button">Print ruler</button></div><p class="muted">Align zero with the inside floor height. Check at least one mark with a known volume. Curved walls and imperfect measurements make this an estimate.</p></div>
+</section>
+</div>
+</main>
+<section class="print-only" aria-label="Print scale">
+<svg id="printRuler" xmlns="http://www.w3.org/2000/svg" aria-label="Full-scale volume ruler"></svg>
+<div class="sheet-notes"><h2>Fillmark</h2><p id="printSummary"></p><ol><li>Print in portrait at 100% or Actual size, then measure the reference bar.</li><li>Cut out the left strip. Align its zero line with the height of the vessel’s inside floor.</li><li>Test one mark with a known volume. Read the volume labels at the water surface.</li></ol>
+<svg width="62mm" height="18mm" viewBox="0 0 62 18" role="img" aria-label="50 millimeter calibration bar"><path d="M5 3V10M5 6.5H55M55 3V10" stroke="#000" stroke-width=".35" fill="none"/><text x="5" y="15" font-family="Arial, sans-serif" font-size="3.1">50 mm reference</text></svg>
+<p id="printSpacing"></p></div></section>
+<dialog id="guideDialog" class="screen-only" aria-labelledby="guideTitle"><h2 id="guideTitle">Make a fill ruler</h2><ol><li>Measure three inside diameters. The bottom, middle and top points define two straight-sided sections.</li><li>Apply the measurements, then move the waterline or select a fill mark to check its height.</li><li>Choose a mark interval that gives 1–32 marks. Print the ruler at actual size and check the 50 mm reference.</li><li>Use Save to keep your measurements and preview depth. Open restores them from the JSON file.</li></ol><p>The calculation treats each section as a truncated cone. Use the result for a rough household scale with water.</p><div class="actions"><button class="primary" type="button" data-close autofocus>Back to vessel</button></div></dialog>
+<dialog id="confirmDialog" class="screen-only" aria-labelledby="confirmTitle" aria-describedby="confirmText"><h2 id="confirmTitle">Replace this vessel?</h2><p id="confirmText">The current vessel has changes. Keep it and save a copy first if you want to preserve them.</p><div class="actions"><button type="button" id="keep" autofocus>Keep current</button><button class="primary" type="button" id="replace">Open file</button></div></dialog>
+<dialog id="saveDialog" class="screen-only" aria-labelledby="saveTitle"><h2 id="saveTitle">Save your vessel</h2><p id="saveInfo" role="status"></p><div class="actions"><button type="button" id="again">Download again</button><button type="button" id="share" hidden>Share to Files</button><button class="primary" type="button" data-close autofocus>Done</button></div><details><summary>Copy file text</summary><label for="saveText">Complete JSON file</label><textarea id="saveText" readonly></textarea><button type="button" id="selectText">Select all text</button></details></dialog>
+<script>
+(() => {
+'use strict';
+
+const maxProjectBytes=8192;
+const maxMarks=32;
+const presets={
+pitcher:{base:66,band:108,rim:94,bandAt:73,height:147,step:100},
+jar:{base:86,band:86,rim:86,bandAt:60,height:125,step:100},
+cup:{base:48,band:69,rim:87,bandAt:53,height:98,step:50}
+};
+const ranges={base:[5,250],band:[5,250],rim:[5,250],bandAt:[1,204],height:[20,205],step:[1,5000]};
+let state={...presets.pitcher,depth:82};
+
+function validateShape(shape) {
+const keys=Object.keys(ranges);
+if (!shape || !keys.every(k=>typeof shape[k]==='number'&&Number.isFinite(shape[k])&&
+shape[k]>=ranges[k][0]&&shape[k]<=ranges[k][1]&&Math.abs(Math.round(shape[k]*10)-shape[k]*10)<1e-8)) {
+throw Error('Check the measurement ranges. Use at most one decimal place.');
+}
+if (!Number.isInteger(shape.step)) throw Error('Use a whole number for the mark interval.');
+if (shape.bandAt>shape.height-1) throw Error('The middle measurement must be at least 1 mm below the top.');
+return Object.fromEntries(keys.map(k=>[k,shape[k]]));
+}
+function frustum(h,r1,r2) {
+return Math.PI*h*(r1*r1+r1*r2+r2*r2)/3000;
+}
+function radiusAt(shape,depth) {
+if (depth<=shape.bandAt) return (shape.base+(shape.band-shape.base)*depth/shape.bandAt)/2;
+return (shape.band+(shape.rim-shape.band)*(depth-shape.bandAt)/(shape.height-shape.bandAt))/2;
+}
+function volumeAt(shape,depth) {
+if (depth<=shape.bandAt) return frustum(depth,shape.base/2,radiusAt(shape,depth));
+return frustum(shape.bandAt,shape.base/2,shape.band/2)+frustum(depth-shape.bandAt,shape.band/2,radiusAt(shape,depth));
+}
+function depthFor(shape,target) {
+if (target<=0) return 0;
+if (target>=volumeAt(shape,shape.height)) return shape.height;
+let low=0,high=shape.height;
+for (let i=0;i<44;i++) {
+const mid=(low+high)/2;
+if (volumeAt(shape,mid)<target) low=mid;
+else high=mid;
+}
+return (low+high)/2;
+}
+function computeMarks(shape) {
+const capacity=volumeAt(shape,shape.height);
+const count=Math.floor(capacity/shape.step);
+const marks=count>maxMarks?[]:Array.from({length:count},(_,i)=>{
+const volume=(i+1)*shape.step;
+return {volume,depth:depthFor(shape,volume)};
+});
+return {count,marks,capacity};
+}
+function serialize(project) {
+return JSON.stringify({app:'fillmark',version:1,vessel:project},null,2);
+}
+function parseProject(raw) {
+let file;
+try {file=JSON.parse(raw);} catch {throw Error('That file contains invalid JSON.');}
+if (file?.app!=='fillmark'||file.version!==1) throw Error('Choose a Fillmark version 1 vessel.');
+const shape=validateShape(file.vessel);
+const depth=file.vessel.depth;
+if (typeof depth!=='number'||!Number.isFinite(depth)||depth<0||depth>shape.height) {
+throw Error('The preview depth is outside the vessel.');
+}
+return {...shape,depth};
+}
+
+
+const get=id=>document.getElementById(id);
+const keys=Object.keys(ranges);
+const number=new Intl.NumberFormat('en-US',{maximumFractionDigits:1});
+const format=value=>number.format(value);
+const svgNS='http://www.w3.org/2000/svg';
+let calculated;
+let scale;
+let waterShape;
+let waterline;
+let waterLabel;
+let markButtons=[];
+let printable=false;
+
+function msg(id,text,bad=false) {
+get(id).textContent=text;
+get(id).classList.toggle('bad',bad);
+}
+function svg(tag,attributes={},label='') {
+const node=document.createElementNS(svgNS,tag);
+for(const [name,value] of Object.entries(attributes)) node.setAttribute(name,value);
+if (label) node.textContent=label;
+return node;
+}
+function line(x1,y1,x2,y2,attributes={}) {
+return svg('line',{x1,y1,x2,y2,...attributes});
+}
+const yAt=depth=>251-depth*scale;
+const lo=radius=>168-radius*scale;
+const hi=radius=>168+radius*scale;
+function wallPoints(depth) {
+const heights=[0];
+if (depth>state.bandAt) heights.push(state.bandAt);
+if (depth>0) heights.push(depth);
+return heights.map(h=>[radiusAt(state,h),yAt(h)]);
+}
+function outline(depth) {
+const water=wallPoints(depth);
+return [...water.slice().reverse().map(([r,y])=>[lo(r),y]),...water.map(([r,y])=>[hi(r),y])].map(pair=>pair.join(',')).join(' ');
+}
+function drawVessel() {
+scale=Math.min(209/Math.max(state.base,state.band,state.rim),216/state.height);
+const group=get('drawing');
+const bottom=yAt(0);
+const top=yAt(state.height);
+group.replaceChildren(line(168,top-13,168,bottom+13,{stroke:'#8ab2a5','stroke-opacity':'.6','stroke-dasharray':'4 5'}));
+waterShape=svg('polygon',{fill:'url(#water)'});
+group.append(waterShape);
+for(const {depth} of calculated.marks) {
+const r=radiusAt(state,depth);
+const y=yAt(depth);
+group.append(line(lo(r),y,hi(r),y,{stroke:'#d0f6e4','stroke-opacity':'.5','stroke-dasharray':'3 5'}));
+}
+group.append(svg('polyline',{points:outline(state.height),stroke:'#e0f2e8','stroke-width':2.4,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'}));
+const data=[['Top',state.height,state.rim],['Middle',state.bandAt,state.band],['Base',0,state.base]];
+let lastY=15;
+data.forEach(([name,h,diameter],i)=>{
+const y=yAt(h);
+const tx=310;
+const labelY=Math.min(276-(2-i)*22,Math.max(y,lastY+22));
+lastY=labelY;
+const r=diameter/2;
+group.append(svg('circle',{cx:hi(r),cy:y,r:3.35,fill:'#edf3ed'}),
+svg('polyline',{points:`${hi(r)},${y} 289,${y} 301,${labelY}`,stroke:'#9bbcb0',fill:'none'}),
+svg('text',{x:tx,y:labelY+4},`${name} Ø ${format(diameter)}`));
+});
+group.append(line(43,top,43,bottom,{stroke:'#9bbcb0'}),line(39,top,47,top,{stroke:'#9bbcb0'}),
+line(39,bottom,47,bottom,{stroke:'#9bbcb0'}));
+const axis=(top+bottom)/2;
+group.append(svg('text',{x:30,y:axis,transform:`rotate(-90 30 ${axis})`,'text-anchor':'middle'},`${format(state.height)} mm`));
+waterline=line(0,0,0,0,{stroke:'#ffb994','stroke-width':2,'stroke-linecap':'round'});
+waterLabel=svg('text',{x:168,y:285,'text-anchor':'middle',class:'levelText'});
+group.append(waterline,waterLabel);
+}
+function preview(depth) {
+state.depth=depth;
+const volume=volumeAt(state,depth);
+const y=yAt(depth);
+const r=radiusAt(state,depth);
+waterShape.setAttribute('points',outline(depth));
+for(const [key,value] of Object.entries({x1:lo(r)-8,x2:hi(r)+8,y1:y,y2:y})) waterline.setAttribute(key,value);
+waterLabel.textContent=`${format(volume)} mL at ${format(depth)} mm`;
+get('diagramDesc').textContent=`Round vessel ${format(state.height)} millimeters high. Waterline at ${format(depth)} millimeters, ${format(volume)} milliliters.`;
+get('depth').value=String(Math.round(depth*1000/state.height));
+get('depth').setAttribute('aria-valuetext',`${format(depth)} millimeters, ${format(volume)} milliliters`);
+get('depthLabel').textContent=`${format(depth)} mm`;
+get('fillDepth').textContent=format(depth);
+get('fill').textContent=format(volume);
+markButtons.forEach(({button,mark})=>button.setAttribute('aria-pressed',String(Math.abs(depth-mark.depth)<.001)));
+}
+function drawMarks() {
+const {count,marks,capacity}=calculated;
+printable=marks.length>0&&marks.every((mark,i)=>mark.depth-(marks[i-1]?.depth??0)>=1);
+get('capacity').textContent=format(capacity);
+get('markTitle').textContent=count>0&&count<=maxMarks?`Fill marks · ${count}`:'Fill marks';
+get('markNote').textContent=count===0?'No mark fits. Use an interval smaller than the vessel capacity.':
+count>maxMarks?`This interval gives ${count} marks. Use at least ${Math.floor(capacity/(maxMarks+1))+1} mL.`:
+printable?'Select a volume to preview its height above the inside floor.':
+'Some ticks are less than 1 mm apart. Increase the interval to print a readable ruler.';
+get('print').disabled=!printable;
+markButtons=marks.map(mark=>{
+const button=document.createElement('button');
+button.type='button';
+button.textContent=`${format(mark.volume)} mL`;
+const below=document.createElement('small');
+below.textContent=`${format(mark.depth)} mm`;
+button.append(below);
+button.addEventListener('click',()=>preview(mark.depth));
+const li=document.createElement('li');
+li.append(button);
+return {button,mark,li};
+});
+get('marks').replaceChildren(...markButtons.map(({li})=>li));
+}
+function makePrintRuler() {
+const ruler=get('printRuler');
+const {marks,capacity}=calculated;
+const paperHeight=state.height+17;
+const baseLine=state.height+7;
+ruler.setAttribute('width','49mm');
+ruler.setAttribute('height',`${paperHeight}mm`);
+ruler.setAttribute('viewBox',`0 0 49 ${paperHeight}`);
+ruler.replaceChildren();
+get('printSummary').textContent=printable?`Marks every ${format(state.step)} mL · Estimated capacity ${format(capacity)} mL.`:get('markNote').textContent;
+get('printSpacing').textContent='';
+if (!printable) return;
+const ink={stroke:'#000','stroke-width':.3};
+ruler.append(svg('rect',{x:1,y:1,width:46,height:paperHeight-2,rx:1,stroke:'#000','stroke-width':.25,fill:'none'}),
+line(6,7,6,baseLine,ink),line(6,baseLine,22,baseLine,ink),
+svg('text',{x:6,y:baseLine+5,'font-size':3.4,'font-family':'Arial, sans-serif'},'0 mL · Inside floor'));
+let lastLabel=-5;
+let missing=false;
+for(const mark of marks) {
+const y=baseLine-mark.depth;
+const label=mark.depth-lastLabel>=5;
+ruler.append(line(6,y,label?18:13,y,ink));
+if (label) {
+ruler.append(svg('text',{x:20,y:y+1.15,'font-size':3.4,'font-family':'Arial, sans-serif'},`${format(mark.volume)} mL`));
+lastLabel=mark.depth;
+} else missing=true;
+}
+if (missing) get('printSpacing').textContent=`Each unlabeled tick adds ${format(state.step)} mL to the preceding tick.`;
+}
+function render() {
+calculated=computeMarks(state);
+drawVessel();
+drawMarks();
+makePrintRuler();
+preview(state.depth);
+}
+function loadEditor() {
+for(const key of keys) get(key).value=String(state[key]);
+get('preset').value=Object.keys(presets).find(name=>keys.every(key=>presets[name][key]===state[key]))||'';
+}
+const draftChanges=()=>keys.some(key=>get(key).value!==String(state[key]));
+function applyDraft(announce=true) {
+for(const key of keys) {
+const input=get(key);
+if (!input.checkValidity()) {
+const [min,max]=ranges[key];
+msg('editStatus',`Enter ${min}–${max} for ${input.labels[0].querySelector('span').textContent.toLowerCase()}${key==='step'?' as a whole number':' with at most one decimal place'}.`,true);
+input.focus();
+return false;
+}
+}
+try {
+const draft=validateShape(Object.fromEntries(keys.map(key=>[key,get(key).valueAsNumber])));
+// Keep the current preview height when measurements change. Clamp it to the new rim.
+state={...draft,depth:Math.min(state.depth,draft.height)};
+loadEditor();
+render();
+msg('editStatus',announce?'Measurements applied.':'');
+return true;
+} catch(error) {
+msg('editStatus',error.message,true);
+get('bandAt').focus();
+return false;
+}
+}
+get('depth').addEventListener('input',event=>preview(event.currentTarget.valueAsNumber*state.height/1000));
+get('measurements').addEventListener('submit',event=>{event.preventDefault();applyDraft();});
+get('measurements').addEventListener('input',()=>{
+get('preset').value='';
+msg('editStatus',draftChanges()?'Apply to update the diagram. Save and Print also apply valid edits.':'');
+get('print').disabled=!draftChanges()&&!printable;
+});
+get('preset').addEventListener('change',event=>{
+const example=presets[event.currentTarget.value];
+if (!example) return;
+for(const key of keys) get(key).value=String(example[key]);
+msg('editStatus',draftChanges()?'Example loaded. Apply measurements to preview it.':'');
+get('print').disabled=!draftChanges()&&!printable;
+});
+get('print').addEventListener('click',()=>{
+if (draftChanges() && !applyDraft(false)) return;
+if (!printable) {msg('editStatus',get('markNote').textContent,true);return;}
+try {window.print();}
+catch {msg('editStatus','Printing is unavailable in this browser.',true);}
+});
+// Keep native activation and input editing. Suppress repeat activation and form submission.
+document.addEventListener('keydown',event=>{
+if (event.repeat && event.key==='Enter' && !event.isComposing && !event.ctrlKey &&
+!event.altKey && !event.shiftKey && !event.metaKey &&
+event.target.matches?.('button, #measurements input[type="number"]')) event.preventDefault();
+});
+loadEditor();
+render();
+
+
+const origins=new Map();
+let baseline=serialize(state);
+let pending=null;
+let prepared=null;
+let reading=false;
+const status=(text,bad)=>msg('status',text,bad);
+const dialogOpen=()=>document.querySelector('dialog[open]');
+
+function show(id,origin) {
+origins.set(id,origin);
+get(id).showModal();
+}
+for (const dialog of document.querySelectorAll('dialog')) {
+dialog.addEventListener('close',() => {
+if (dialog.open) return;
+if (dialog.id==='saveDialog') {
+prepared=null;
+get('saveText').value='';
+}
+if (dialog.id==='confirmDialog') pending=null;
+const origin=origins.get(dialog.id);
+const active=document.activeElement;
+if (origin?.isConnected && !origin.disabled && !dialogOpen() &&
+(active===document.body || dialog.contains(active))) origin.focus();
+});
+}
+for (const button of document.querySelectorAll('[data-close]')) {
+button.addEventListener('click',() => button.closest('dialog').close());
+}
+get('guide').addEventListener('click',event => show('guideDialog',event.currentTarget));
+
+function restore(next) {
+state=next;
+baseline=serialize(state);
+loadEditor();
+render();
+msg('editStatus','');
+status('Vessel opened. Measurements, mark interval and preview depth restored.');
+}
+function keep() {
+pending=null;
+status('Current vessel kept.');
+}
+get('confirmDialog').addEventListener('cancel',keep);
+get('keep').addEventListener('click',() => { keep();get('confirmDialog').close(); });
+get('replace').addEventListener('click',() => {
+const next=pending;
+pending=null;
+get('confirmDialog').close();
+if (next) restore(next);
+});
+get('open').addEventListener('click',() => {
+if (reading) return;
+get('file').value='';
+try { get('file').click(); }
+catch {status('The file picker could not open.',true);}
+});
+get('file').addEventListener('cancel',() => status('Open canceled. Current vessel kept.'));
+get('file').addEventListener('change',async event => {
+const file=event.currentTarget.files?.[0];
+if (!file || reading) return;
+reading=true;
+get('open').disabled=true;
+try {
+if (file.size>maxProjectBytes) throw Error('Choose a Fillmark file of 8 KB or less.');
+let text;
+try {text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());}
+catch {throw Error('The file could not be read as UTF-8.');}
+const next=parseProject(text);
+if (dialogOpen()) throw Error('Close the current dialog and try again.');
+if (serialize(state)!==baseline || draftChanges()) {
+pending=next;
+show('confirmDialog',get('open'));
+} else restore(next);
+} catch (error) {
+status(error.message+' Current vessel kept.',true);
+} finally {
+get('file').value='';
+reading=false;
+get('open').disabled=false;
+if (document.activeElement===document.body && !dialogOpen()) get('open').focus();
+}
+});
+
+function download() {
+if (!prepared) return;
+const link=document.createElement('a');
+let url;
+try {
+try {if (prepared.blob) url=URL.createObjectURL(prepared.blob);} catch {}
+link.href=url || 'data:'+prepared.mime+';charset=utf-8,'+encodeURIComponent(prepared.text);
+link.download=prepared.name;
+document.body.append(link);
+link.click();
+get('saveInfo').textContent='Check Downloads for '+prepared.name+'.';
+} catch {
+get('saveInfo').textContent='Downloading is unavailable. Copy the complete file text below.';
+} finally {
+link.remove();
+if (url) setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+}
+function saveFile(origin) {
+if (reading) return;
+if (draftChanges() && !applyDraft(false)) return;
+status('');
+const text=serialize(state);
+const mime='application/json';
+const name='fillmark-vessel.json';
+prepared={text,mime,name,blob:null,file:null};
+try {
+prepared.blob=new Blob([text],{type:mime});
+const file=new File([prepared.blob],name,{type:mime});
+if (navigator.share && navigator.canShare?.({files:[file]})) prepared.file=file;
+} catch {}
+
+get('saveText').value=text;
+get('saveDialog').querySelector('details').open=false;
+get('share').hidden=!prepared.file;
+download();
+show('saveDialog',origin);
+}
+get('save').addEventListener('click',event => saveFile(event.currentTarget));
+get('again').addEventListener('click',download);
+get('selectText').addEventListener('click',()=>{get('saveText').focus();get('saveText').select();});
+get('share').addEventListener('click',async () => {
+const item=prepared;
+if (!item?.file) return;
+try {
+await navigator.share({files:[item.file]});
+if (item===prepared) get('saveInfo').textContent='Share sheet completed.';
+} catch (error) {
+if (item===prepared) get('saveInfo').textContent=error.name==='AbortError'?'Sharing canceled.':'Use Download again or copy the complete file text.';
+}
+});
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Daily Build 2026-12-09 — Decal</title>
+<meta name="claude:search" content="Decal is a bitmap-to-vector tracer that runs entirely in one page: open a photo, scan or logo and it becomes a real SVG of coloured paths. Drag a split handle to compare original and vector, inspect every node in Outline view, tune colours, simplification, smoothing, corners and despeckling, then download or copy the SVG. Like Potrace or Illustrator Image Trace, with Save and Open for projects.">
+<style>
+:root{--bg:#0f1115;--panel:#161920;--line:#2a2f3a;--fg:#e8eaf0;--mute:#8b93a7;--acc:#ffb347;--acc2:#4fd1c5;--btn:#222733;--btnh:#2c3342;color-scheme:dark}
+html[data-theme=light]{--bg:#f3f4f7;--panel:#fff;--line:#dcdfe7;--fg:#1a1d24;--mute:#6b7384;--acc:#e08a00;--acc2:#0f9d8a;--btn:#e9ebf1;--btnh:#dde0e8;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column;min-height:100dvh;overflow-x:hidden}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:21px;margin:0 4px 0 0;letter-spacing:.5px}
+h1 small{color:var(--mute);font-weight:400;font-size:13px;margin-left:8px}
+button{min-height:44px;min-width:44px;padding:0 14px;border:1px solid var(--line);background:var(--btn);color:var(--fg);border-radius:10px;font:inherit;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+button:active{background:var(--btnh)}
+button.primary{background:var(--acc);color:#111;border-color:transparent;font-weight:600}
+.spacer{flex:1}
+main{display:flex;flex-direction:column;flex:1;min-height:0}
+#stageWrap{flex:1;display:flex;flex-direction:column;padding:12px;min-width:0}
+.views{display:flex;gap:6px;margin-bottom:8px}
+.views button{flex:1;padding:0 4px}
+.views button[aria-pressed=true]{background:var(--acc2);color:#04302b;border-color:transparent;font-weight:600}
+#stage{position:relative;margin:0 auto;flex-shrink:0;background:repeating-conic-gradient(var(--line) 0 25%,transparent 0 50%) 0 0/16px 16px;border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage>*{position:absolute;inset:0;width:100%;height:100%}
+#orig{display:block;object-fit:contain}
+#vec svg{width:100%;height:100%;display:block}
+#vec .nodes{display:none}
+#vec.outline svg rect{display:none}
+#vec.outline svg path{fill:none!important;stroke:#ff3d8a;stroke-width:1;vector-effect:non-scaling-stroke}
+#vec.outline svg .nodes{display:block;stroke:#2bd3ff;stroke-width:3.5;stroke-linecap:round}
+#divider{position:absolute;inset:0 auto 0 50%;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
+#divider::after{content:"◂ ▸";position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);background:#fff;color:#111;border-radius:999px;padding:6px 8px;font-size:13px;font-weight:700}
+#stats{color:var(--mute);font-size:13px;margin-top:8px;min-height:1.4em}
+#panel{padding:4px 12px 16px;border-top:1px solid var(--line);background:var(--panel)}
+label.range{display:block;margin:6px 0}
+label.range span{display:flex;justify-content:space-between;font-size:14px}
+label.range output{color:var(--acc);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--acc)}
+label.check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px}
+label.check input{width:22px;height:22px;accent-color:var(--acc)}
+.row{display:flex;gap:8px;margin-top:8px}
+.row button{flex:1}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none;font-size:14px;max-width:90vw}
+#help{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#help[open]{display:flex}
+#help>div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;max-width:560px;width:100%;max-height:90dvh;overflow:auto}
+#help h2{margin:0 0 8px}
+#help table{border-collapse:collapse;width:100%;font-size:14px}
+#help td{padding:4px 6px;border-bottom:1px solid var(--line)}
+#help kbd{font:12px ui-monospace,monospace;background:var(--btn);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+@media(min-width:900px){
+  body{height:100dvh;overflow:hidden}
+  main{flex-direction:row}
+  #panel{width:330px;border-top:0;border-left:1px solid var(--line);overflow:auto}
+  header .hide-desk{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Decal <small>bitmap → vector, in the page</small></h1>
+  <span class="spacer"></span>
+  <button id="btnImg" title="Open an image (O)">Open image</button>
+  <button id="btnDemo" title="Next demo (D)">Demo</button>
+  <button id="btnTheme" title="Theme (T)">Theme</button>
+  <button id="btnHelp" title="Help (Ctrl+/)" aria-label="Help">?</button>
+</header>
+<main>
+  <section id="stageWrap">
+    <div class="views" role="tablist">
+      <button data-view="original" aria-pressed="false">Original</button>
+      <button data-view="split" aria-pressed="true">Split</button>
+      <button data-view="vector" aria-pressed="false">Vector</button>
+      <button data-view="outline" aria-pressed="false">Outline</button>
+    </div>
+    <div id="stage">
+      <img id="orig" alt="Original image">
+      <div id="vec"></div>
+      <div id="divider"></div>
+    </div>
+    <div id="stats">Loading…</div>
+  </section>
+  <aside id="panel">
+    <label class="range"><span>Colours <output id="oColors">8</output></span><input type="range" id="colors" min="2" max="16" value="8"></label>
+    <label class="range"><span>Simplify <output id="oSimplify">1.0 px</output></span><input type="range" id="simplify" min="0" max="40" value="10"></label>
+    <label class="range"><span>Smooth <output id="oSmooth">70%</output></span><input type="range" id="smooth" min="0" max="100" value="70"></label>
+    <label class="range"><span>Corners sharper than <output id="oCorners">70°</output></span><input type="range" id="corners" min="20" max="150" value="70"></label>
+    <label class="range"><span>Despeckle <output id="oDespeckle">16 px²</output></span><input type="range" id="despeckle" min="0" max="300" value="16"></label>
+    <label class="check"><input type="checkbox" id="transparent"> Transparent background (drop the lightest colour)</label>
+    <div class="row"><button id="btnSvg" class="primary">Download SVG</button><button id="btnCopy">Copy SVG</button></div>
+    <div class="row"><button id="btnSave">Save</button><button id="btnOpen">Open</button></div>
+  </aside>
+</main>
+<input type="file" id="fileImg" accept="image/*" hidden>
+<input type="file" id="fileJson" accept=".json,application/json" hidden>
+<div id="toast" role="status"></div>
+<div id="help" role="dialog" aria-modal="true"><div>
+  <h2>Decal</h2>
+  <p>Turn any photo, scan or logo into a real SVG. Everything runs in this page: k-means colour quantization, boundary tracing of every colour layer, Douglas–Peucker simplification and Bézier smoothing. Nothing leaves the browser.</p>
+  <p>Drag across the picture in <b>Split</b> view to compare. <b>Outline</b> shows every path and node the tracer produced. The lightest colour becomes the background; tick <i>Transparent</i> to drop it (good for logos on paper).</p>
+  <table>
+    <tr><td><kbd>1</kbd>–<kbd>4</kbd></td><td>Original / Split / Vector / Outline</td></tr>
+    <tr><td><kbd>O</kbd></td><td>Open an image</td></tr>
+    <tr><td><kbd>D</kbd></td><td>Next demo image</td></tr>
+    <tr><td><kbd>[</kbd> / <kbd>]</kbd></td><td>Fewer / more colours</td></tr>
+    <tr><td><kbd>B</kbd></td><td>Toggle transparent background</td></tr>
+    <tr><td><kbd>E</kbd></td><td>Download SVG</td></tr>
+    <tr><td><kbd>C</kbd></td><td>Copy SVG to clipboard</td></tr>
+    <tr><td><kbd>S</kbd> / <kbd>L</kbd></td><td>Save / Open project (JSON)</td></tr>
+    <tr><td><kbd>T</kbd></td><td>Dark / light theme</td></tr>
+    <tr><td><kbd>Ctrl/⌘ /</kbd>, <kbd>?</kbd>, <kbd>Esc</kbd></td><td>This help</td></tr>
+  </table>
+  <p style="color:var(--mute);font-size:13px">Save and Download write files to your device; they work when this file is opened directly (the artifact viewer blocks downloads). Open restores the image and every setting.</p>
+  <button id="btnCloseHelp" class="primary" style="width:100%">Close</button>
+</div></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const APP = 'Decal', VERSION = 1, MAX = 800;
+const state = { img: null, settings: { colors: 8, simplify: 1, smooth: 70, corners: 70, despeckle: 16, transparent: false }, view: 'split', split: 50 };
+const cache = { quant: null, loops: null, svg: '', nodes: 0, paths: 0 };
+const today = () => new Date().toLocaleDateString('en-CA');
+
+/* ---------- demo images (drawn procedurally, so the page needs no files) ---------- */
+function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', { willReadFrequently: true }); return c; }
+function noise(c, amp, rnd) {
+  const g = c.getContext('2d'), id = g.getImageData(0, 0, c.width, c.height), d = id.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (rnd() - .5) * amp; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  g.putImageData(id, 0, 0);
+}
+function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+function demoPoster() {
+  const c = mk(800, 600), g = c.getContext('2d'), r = rng(7);
+  const sky = g.createLinearGradient(0, 0, 0, 480);
+  sky.addColorStop(0, '#1b2a6b'); sky.addColorStop(.55, '#c94f6a'); sky.addColorStop(1, '#ffc46b');
+  g.fillStyle = sky; g.fillRect(0, 0, 800, 600);
+  g.fillStyle = '#fff1b0'; g.beginPath(); g.arc(560, 340, 78, 0, 7); g.fill();
+  const ranges = [['#7a4a8a', 300, 70, 1.3], ['#4a2f66', 380, 55, 2.1], ['#2a1d44', 450, 42, 3.7]];
+  for (const [col, base, amp, ph] of ranges) {
+    g.fillStyle = col; g.beginPath(); g.moveTo(0, 600);
+    for (let x = 0; x <= 800; x += 8) g.lineTo(x, base + amp * Math.sin(x / 95 + ph) + amp * .6 * Math.sin(x / 31 + ph * 2) + amp * .25 * Math.sin(x / 11 + ph * 3));
+    g.lineTo(800, 600); g.fill();
+  }
+  g.fillStyle = '#1d2f5e'; g.fillRect(0, 500, 800, 100);
+  g.fillStyle = '#f4b56a'; for (let i = 0; i < 9; i++) g.fillRect(520 + r() * 20, 508 + i * 10, 80 - i * 7 + r() * 10, 3);
+  g.fillStyle = '#120c22';
+  for (const [x, h] of [[60, 180], [120, 230], [170, 150], [700, 200], [760, 160]]) { g.beginPath(); g.moveTo(x - h * .25, 600); g.lineTo(x, 600 - h); g.lineTo(x + h * .25, 600); g.fill(); g.fillRect(x - 5, 560, 10, 40); }
+  g.strokeStyle = '#2a1d44'; g.lineWidth = 3;
+  for (const [x, y] of [[300, 140], [330, 125], [360, 150]]) { g.beginPath(); g.arc(x - 8, y, 8, Math.PI, 0); g.arc(x + 8, y, 8, Math.PI, 0); g.stroke(); }
+  noise(c, 6, r);
+  return c;
+}
+function demoLogo() {
+  const c = mk(800, 600), g = c.getContext('2d'), r = rng(3);
+  g.fillStyle = '#f4efe4'; g.fillRect(0, 0, 800, 600);
+  g.translate(400, 300); g.rotate(-.025); g.translate(-400, -300);
+  g.strokeStyle = '#161412'; g.lineWidth = 22; g.lineJoin = 'round'; g.lineCap = 'round';
+  g.beginPath(); g.arc(400, 250, 165, 0, 7); g.stroke();
+  g.beginPath(); g.moveTo(285, 330); g.lineTo(355, 200); g.lineTo(400, 275); g.lineTo(440, 215); g.lineTo(515, 330); g.closePath(); g.stroke();
+  g.fillStyle = '#161412'; g.beginPath(); g.arc(470, 170, 22, 0, 7); g.fill();
+  g.font = '700 92px Impact, "Arial Black", Helvetica, sans-serif'; g.textAlign = 'center'; g.fillText('DECAL', 400, 540);
+  g.fillStyle = 'rgba(0,0,0,.35)'; for (let i = 0; i < 140; i++) { g.beginPath(); g.arc(r() * 800, r() * 600, r() * 1.6, 0, 7); g.fill(); }
+  noise(c, 16, r);
+  return c;
+}
+function demoFruit() {
+  const c = mk(800, 600), g = c.getContext('2d'), r = rng(11);
+  const wall = g.createLinearGradient(0, 0, 0, 380); wall.addColorStop(0, '#5f6f7d'); wall.addColorStop(1, '#2d3640');
+  g.fillStyle = wall; g.fillRect(0, 0, 800, 380);
+  g.fillStyle = '#8a6a48'; g.fillRect(0, 380, 800, 220); g.fillStyle = '#6a4f34'; g.fillRect(0, 380, 800, 14);
+  const ball = (x, y, R, a, b) => {
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x + R * .3, y + R * .95, R * 1.1, R * .28, 0, 0, 7); g.fill();
+    const s = g.createRadialGradient(x - R * .4, y - R * .45, R * .1, x, y, R); s.addColorStop(0, a); s.addColorStop(1, b);
+    g.fillStyle = s; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill();
+  };
+  ball(250, 300, 120, '#ffd27a', '#c2460e'); ball(470, 330, 95, '#d8f58a', '#3c7d18'); ball(610, 280, 70, '#f6a9c4', '#8d1038');
+  g.strokeStyle = '#3a2a18'; g.lineWidth = 7; g.beginPath(); g.moveTo(250, 182); g.quadraticCurveTo(262, 150, 290, 148); g.stroke();
+  noise(c, 8, r);
+  return c;
+}
+const demos = [['Poster', demoPoster, 8], ['Logo', demoLogo, 2], ['Still life', demoFruit, 10]];   // name, painter, colours that suit it
+let demoIdx = 0;
+
+/* ---------- stage 1: a 3×3 blur to tame noise, then k-means colour quantization ---------- */
+function blur3(px, W, H) {
+  const t = new Float32Array(px.length), o = new Uint8ClampedArray(px.length);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) {
+    const i = (y * W + x) * 4 + c, l = x ? i - 4 : i, r = x < W - 1 ? i + 4 : i; t[i] = (px[l] + px[i] + px[r]) / 3;
+  }
+  const R = W * 4;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) {
+    const i = (y * W + x) * 4 + c, u = y ? i - R : i, d = y < H - 1 ? i + R : i; o[i] = (t[u] + t[i] + t[d]) / 3;
+  }
+  return o;
+}
+function quantize(px, N, k, rnd) {
+  const step = Math.max(1, Math.floor(N / 30000)), S = [];
+  for (let i = 0; i < N; i += step) S.push(i * 4);
+  const C = [], d2 = new Float64Array(S.length).fill(Infinity);
+  let i0 = S[Math.floor(rnd() * S.length)]; C.push([px[i0], px[i0 + 1], px[i0 + 2]]);
+  while (C.length < k) {                       // k-means++ seeding
+    const c = C[C.length - 1]; let sum = 0;
+    for (let j = 0; j < S.length; j++) { const i = S[j], dd = (px[i] - c[0]) ** 2 + (px[i + 1] - c[1]) ** 2 + (px[i + 2] - c[2]) ** 2; if (dd < d2[j]) d2[j] = dd; sum += d2[j]; }
+    let t = rnd() * sum, j = 0; for (; j < S.length - 1; j++) { t -= d2[j]; if (t <= 0) break; }
+    const i = S[j]; C.push([px[i], px[i + 1], px[i + 2]]);
+  }
+  const nearest = i => { let b = 0, bd = Infinity; for (let m = 0; m < k; m++) { const c = C[m], dd = (px[i] - c[0]) ** 2 + (px[i + 1] - c[1]) ** 2 + (px[i + 2] - c[2]) ** 2; if (dd < bd) { bd = dd; b = m; } } return b; };
+  for (let it = 0; it < 10; it++) {
+    const acc = Array.from({ length: k }, () => [0, 0, 0, 0]);
+    for (const i of S) { const a = acc[nearest(i)]; a[0] += px[i]; a[1] += px[i + 1]; a[2] += px[i + 2]; a[3]++; }
+    acc.forEach((a, m) => { if (a[3]) C[m] = [a[0] / a[3], a[1] / a[3], a[2] / a[3]]; });
+  }
+  // lightest first: index 0 is the background, higher indices stack on top
+  const order = C.map((c, m) => [c[0] * .299 + c[1] * .587 + c[2] * .114, m]).sort((a, b) => b[0] - a[0]).map(o => o[1]);
+  const remap = new Uint8Array(k); order.forEach((m, j) => remap[m] = j);
+  const labels = new Uint8Array(N);
+  for (let p = 0; p < N; p++) labels[p] = remap[nearest(p * 4)];
+  return { palette: order.map(m => C[m].map(Math.round)), labels };
+}
+
+/* ---------- stage 2: trace the boundary of every pixel at or above a level ---------- */
+function traceMask(lab, W, H, level) {
+  const VW = W + 1, nV = VW * (H + 1);
+  const out1 = new Int32Array(nV).fill(-1), out2 = new Int32Array(nV).fill(-1);
+  const add = (a, b) => { if (out1[a] < 0) out1[a] = b; else out2[a] = b; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (lab[y * W + x] < level) continue;
+    const v = y * VW + x;                       // directed edges keep the shape on the right: clockwise outlines, anticlockwise holes
+    if (y === 0 || lab[(y - 1) * W + x] < level) add(v, v + 1);
+    if (x === W - 1 || lab[y * W + x + 1] < level) add(v + 1, v + 1 + VW);
+    if (y === H - 1 || lab[(y + 1) * W + x] < level) add(v + 1 + VW, v + VW);
+    if (x === 0 || lab[y * W + x - 1] < level) add(v + VW, v);
+  }
+  const loops = [];
+  for (let s = 0; s < nV; s++) while (out1[s] >= 0) {
+    const pts = []; let v = s, ldx = 0, ldy = 0;
+    for (;;) {
+      let n = out1[v]; if (n >= 0) out1[v] = out2[v], out2[v] = -1; else break;
+      const x = v % VW, y = (v - x) / VW, nx = n % VW, ny = (n - nx) / VW, dx = nx - x, dy = ny - y;
+      if (dx === ldx && dy === ldy) { pts[pts.length - 2] = nx; pts[pts.length - 1] = ny; } else pts.push(nx, ny);
+      ldx = dx; ldy = dy; v = n;
+      if (v === s) break;
+    }
+    if (pts.length >= 6) loops.push(pts);
+  }
+  return loops;
+}
+
+/* ---------- stage 3: simplify, smooth, write SVG ---------- */
+function area(p) { let a = 0; for (let i = 0, n = p.length; i < n; i += 2) { const j = (i + 2) % n; a += p[i] * p[j + 1] - p[j] * p[i + 1]; } return a / 2; }
+function simplify(p, tol) {                      // Douglas–Peucker on a closed loop, iterative
+  const n = p.length / 2; if (n < 4 || tol <= 0) return p;
+  let m = 0, best = -1;
+  for (let i = 1; i < n; i++) { const d = (p[i * 2] - p[0]) ** 2 + (p[i * 2 + 1] - p[1]) ** 2; if (d > best) { best = d; m = i; } }
+  const keep = new Uint8Array(n), stack = [[0, m], [m, n]], t2 = tol * tol; keep[0] = keep[m] = 1;
+  while (stack.length) {
+    const [a, b] = stack.pop(); if (b - a < 2) continue;
+    const ax = p[a * 2], ay = p[a * 2 + 1], bx = p[(b % n) * 2], by = p[(b % n) * 2 + 1], vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy;
+    let far = -1, fd = t2;
+    for (let i = a + 1; i < b; i++) {
+      const x = p[i * 2], y = p[i * 2 + 1], t = L ? Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / L)) : 0;
+      const d = (x - ax - t * vx) ** 2 + (y - ay - t * vy) ** 2; if (d > fd) { fd = d; far = i; }
+    }
+    if (far >= 0) { keep[far] = 1; stack.push([a, far], [far, b]); }
+  }
+  const out = []; for (let i = 0; i < n; i++) if (keep[i]) out.push(p[i * 2], p[i * 2 + 1]);
+  return out;
+}
+const f1 = v => (Math.round(v * 10) / 10).toString();
+function toPath(p, smooth, cornerDeg) {
+  const n = p.length / 2, cosC = Math.cos(cornerDeg * Math.PI / 180), k = smooth * .4, tx = new Float64Array(n), ty = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = (i + n - 1) % n, b = (i + 1) % n;
+    const v1x = p[i * 2] - p[a * 2], v1y = p[i * 2 + 1] - p[a * 2 + 1], v2x = p[b * 2] - p[i * 2], v2y = p[b * 2 + 1] - p[i * 2 + 1];
+    const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y); if (!l1 || !l2) continue;
+    if ((v1x * v2x + v1y * v2y) / (l1 * l2) < cosC) continue;   // sharper than the threshold: keep the corner
+    const ux = v1x / l1 + v2x / l2, uy = v1y / l1 + v2y / l2, L = Math.hypot(ux, uy) || 1; tx[i] = ux / L; ty[i] = uy / L;
+  }
+  let d = 'M' + f1(p[0]) + ' ' + f1(p[1]);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, x0 = p[i * 2], y0 = p[i * 2 + 1], x1 = p[j * 2], y1 = p[j * 2 + 1], L = Math.hypot(x1 - x0, y1 - y0) * k;
+    if (!k || (!tx[i] && !ty[i] && !tx[j] && !ty[j])) d += 'L' + f1(x1) + ' ' + f1(y1);
+    else d += 'C' + f1(x0 + tx[i] * L) + ' ' + f1(y0 + ty[i] * L) + ' ' + f1(x1 - tx[j] * L) + ' ' + f1(y1 - ty[j] * L) + ' ' + f1(x1) + ' ' + f1(y1);
+  }
+  return d + 'Z';
+}
+const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+function buildSVG() {
+  const { W, H } = state.img, s = state.settings, { palette, labels } = cache.quant, k = palette.length;
+  if (!cache.loops) { cache.loops = [null]; for (let lv = 1; lv < k; lv++) cache.loops.push(traceMask(labels, W, H, lv)); }
+  let body = s.transparent ? '' : `<rect width="${W}" height="${H}" fill="${hex(palette[0])}"/>\n`, nodes = '', nNodes = 0, nPaths = 0;
+  for (let lv = 1; lv < k; lv++) {
+    const ds = [];
+    for (const loop of cache.loops[lv]) {
+      if (Math.abs(area(loop)) < s.despeckle) continue;
+      const p = simplify(loop, s.simplify); if (p.length < 6) continue;
+      ds.push(toPath(p, s.smooth / 100, s.corners)); nNodes += p.length / 2;
+      for (let i = 0; i < p.length; i += 2) nodes += 'M' + f1(p[i]) + ' ' + f1(p[i + 1]) + 'h.01';
+    }
+    if (ds.length) { nPaths += ds.length; body += `<path fill="${hex(palette[lv])}" fill-rule="evenodd" d="${ds.join('')}"/>\n`; }
+  }
+  cache.svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">\n${body}</svg>`;
+  cache.nodes = nNodes; cache.paths = nPaths;
+  $('#vec').innerHTML = cache.svg.replace('</svg>', (nNodes <= 20000 ? `<path class="nodes" fill="none" d="${nodes}"/>` : '') + '</svg>');
+}
+function rebuild(all) {
+  if (!state.img) return;
+  $('#stats').textContent = 'Tracing…';
+  setTimeout(() => {
+    const t0 = performance.now(), { canvas, W, H } = state.img;
+    if (all || !cache.quant) { cache.quant = quantize(blur3(canvas.getContext('2d').getImageData(0, 0, W, H).data, W, H), W * H, state.settings.colors, rng(42)); cache.loops = null; }
+    buildSVG();
+    const kb = Math.round(new Blob([cache.svg]).size / 1024);
+    $('#stats').textContent = `${state.settings.colors} colours · ${cache.paths} paths · ${cache.nodes.toLocaleString()} nodes · SVG ${kb} KB · ${W}×${H} px · ${Math.round(performance.now() - t0)} ms`;
+  }, 15);
+}
+
+/* ---------- image handling ---------- */
+function setImage(src, name) {
+  const sc = Math.min(1, MAX / Math.max(src.width, src.height)), W = Math.max(1, Math.round(src.width * sc)), H = Math.max(1, Math.round(src.height * sc));
+  const canvas = mk(W, H); canvas.getContext('2d').drawImage(src, 0, 0, W, H);
+  state.img = { canvas, W, H, name };
+  $('#orig').src = canvas.toDataURL('image/png');
+  cache.quant = null; fitStage(); rebuild(true);
+}
+function loadDemo(i) {
+  demoIdx = ((i % demos.length) + demos.length) % demos.length; const [name, paint, colors] = demos[demoIdx];
+  state.settings.colors = colors; syncControls(); setImage(paint(), name); toast('Demo: ' + name);
+}
+function loadFile(file) {
+  const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => { setImage(im, file.name.replace(/\.[^.]+$/, '')); URL.revokeObjectURL(url); };
+  im.onerror = () => toast('Could not read that image'); im.src = url;
+}
+function fitStage() {
+  if (!state.img) return;
+  const wrap = $('#stageWrap'), { W, H } = state.img, desk = matchMedia('(min-width:900px)').matches;
+  const used = $('.views').offsetHeight + $('#stats').offsetHeight + 44;
+  const aw = wrap.clientWidth - 24, ah = Math.max(200, desk ? wrap.clientHeight - used : innerHeight * .52), sc = Math.min(aw / W, ah / H);
+  $('#stage').style.width = Math.floor(W * sc) + 'px'; $('#stage').style.height = Math.floor(H * sc) + 'px';
+}
+
+/* ---------- views, split handle, files ---------- */
+function setView(v) {
+  state.view = v;
+  document.querySelectorAll('.views button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+  const vec = $('#vec'), orig = $('#orig');
+  vec.className = v === 'outline' ? 'outline' : ''; vec.style.display = v === 'original' ? 'none' : '';
+  orig.style.display = v === 'vector' ? 'none' : ''; orig.style.opacity = v === 'outline' ? '.3' : '1';
+  $('#divider').style.display = v === 'split' ? '' : 'none';
+  vec.style.clipPath = v === 'split' ? `inset(0 0 0 ${state.split}%)` : '';
+  $('#divider').style.left = state.split + '%';
+}
+let dragging = false;
+$('#stage').addEventListener('pointerdown', e => { if (state.view !== 'split') return; dragging = true; $('#stage').setPointerCapture(e.pointerId); moveSplit(e); });
+$('#stage').addEventListener('pointermove', e => { if (dragging) moveSplit(e); });
+$('#stage').addEventListener('pointerup', () => dragging = false);
+$('#stage').addEventListener('pointercancel', () => dragging = false);
+function moveSplit(e) { const r = $('#stage').getBoundingClientRect(); state.split = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)); setView('split'); }
+
+function download(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+function fileStem() { return (state.img && state.img.name ? state.img.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') : 'image'); }
+function downloadSVG() { if (!cache.svg) return; download(`decal-${fileStem()}-${today()}.svg`, new Blob([cache.svg], { type: 'image/svg+xml' })); toast('SVG downloaded'); }
+async function copySVG() {
+  if (!cache.svg) return;
+  try { await navigator.clipboard.writeText(cache.svg); toast('SVG copied to clipboard'); }
+  catch { const t = document.createElement('textarea'); t.value = cache.svg; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); toast('SVG copied'); }
+}
+function saveJSON() {
+  if (!state.img) return;
+  const data = { app: APP, version: VERSION, saved: new Date().toISOString(), settings: state.settings, view: state.view, split: state.split, name: state.img.name, image: state.img.canvas.toDataURL('image/png') };
+  download(`decal-${today()}.json`, new Blob([JSON.stringify(data)], { type: 'application/json' })); toast('Project saved');
+}
+function openJSON(file) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    let d; try { d = JSON.parse(rd.result); } catch { return toast('Not a Decal file: not valid JSON'); }
+    if (!d || d.app !== APP || d.version !== VERSION || typeof d.image !== 'string') return toast('Not a Decal file (expected app "Decal", version 1)');
+    const im = new Image();
+    im.onload = () => {
+      Object.assign(state.settings, d.settings || {}); syncControls();
+      if (typeof d.split === 'number') state.split = d.split;
+      setImage(im, d.name || 'image'); setView(d.view || 'split'); toast('Project restored');
+    };
+    im.onerror = () => toast('Decal file has an unreadable image'); im.src = d.image;
+  };
+  rd.readAsText(file);
+}
+
+/* ---------- controls ---------- */
+const fmt = { colors: v => v, simplify: v => v.toFixed(1) + ' px', smooth: v => v + '%', corners: v => v + '°', despeckle: v => v + ' px²' };
+function syncControls() {
+  const s = state.settings;
+  $('#colors').value = s.colors; $('#simplify').value = Math.round(s.simplify * 10); $('#smooth').value = s.smooth; $('#corners').value = s.corners; $('#despeckle').value = s.despeckle; $('#transparent').checked = s.transparent;
+  for (const id in fmt) $('#o' + id[0].toUpperCase() + id.slice(1)).textContent = fmt[id](s[id]);
+}
+function bindRange(id, read, all) {
+  $('#' + id).addEventListener('input', e => { state.settings[id] = read(+e.target.value); syncControls(); rebuild(all); });
+}
+bindRange('colors', v => v, true); bindRange('simplify', v => v / 10, false); bindRange('smooth', v => v, false); bindRange('corners', v => v, false); bindRange('despeckle', v => v, false);
+$('#transparent').addEventListener('change', e => { state.settings.transparent = e.target.checked; rebuild(false); });
+document.querySelectorAll('.views button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+$('#btnImg').onclick = () => $('#fileImg').click();
+$('#fileImg').addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); e.target.value = ''; });
+$('#btnOpen').onclick = () => $('#fileJson').click();
+$('#fileJson').addEventListener('change', e => { if (e.target.files[0]) openJSON(e.target.files[0]); e.target.value = ''; });
+$('#btnDemo').onclick = () => loadDemo(demoIdx + 1);
+$('#btnSvg').onclick = downloadSVG; $('#btnCopy').onclick = copySVG; $('#btnSave').onclick = saveJSON;
+$('#btnTheme').onclick = toggleTheme;
+$('#btnHelp').onclick = () => toggleHelp(); $('#btnCloseHelp').onclick = () => toggleHelp(false);
+$('#help').addEventListener('click', e => { if (e.target === $('#help')) toggleHelp(false); });
+function toggleHelp(force) { const h = $('#help'); const on = force === undefined ? !h.hasAttribute('open') : force; on ? h.setAttribute('open', '') : h.removeAttribute('open'); }
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = next; try { localStorage.setItem('decal-theme', next); } catch { }
+}
+function stepColors(d) { const s = state.settings; s.colors = Math.max(2, Math.min(16, s.colors + d)); syncControls(); rebuild(true); }
+let toastTimer; function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.opacity = 0, 1800); }
+
+document.addEventListener('keydown', e => {
+  const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+  if ((e.ctrlKey || e.metaKey) && e.key === '/') { e.preventDefault(); return toggleHelp(); }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const views = { 1: 'original', 2: 'split', 3: 'vector', 4: 'outline' };
+  const map = { '?': () => toggleHelp(), Escape: () => toggleHelp(false), o: () => $('#fileImg').click(), d: () => loadDemo(demoIdx + 1), '[': () => stepColors(-1), ']': () => stepColors(1),
+    b: () => { $('#transparent').checked = state.settings.transparent = !state.settings.transparent; rebuild(false); }, e: downloadSVG, c: copySVG, s: saveJSON, l: () => $('#fileJson').click(), t: toggleTheme };
+  if (views[e.key]) setView(views[e.key]); else if (map[e.key]) map[e.key](); else return;
+  e.preventDefault();
+});
+addEventListener('resize', fitStage);
+
+/* ---------- boot ---------- */
+let theme = null; try { theme = localStorage.getItem('decal-theme'); } catch { }
+document.documentElement.dataset.theme = theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+syncControls(); setView('split'); loadDemo(0);
+</script>
+</body>
+</html>

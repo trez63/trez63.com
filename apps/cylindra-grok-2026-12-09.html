@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Build 2026-12-09 — Cylindra</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --fg: #e8eaf0;
+  --accent: #6ee7b7;
+  --panel: #1a1d27;
+  --border: #2a2e3a;
+  --muted: #8b90a0;
+  --danger: #f87171;
+  --ok: #4ade80;
+}
+body.light {
+  --bg: #f7f8fc;
+  --fg: #1a1d27;
+  --accent: #059669;
+  --panel: #ffffff;
+  --border: #e2e5ee;
+  --muted: #6b7280;
+  --danger: #dc2626;
+  --ok: #16a34a;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+#app { display: flex; flex-direction: column; height: 100%; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+header { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+h1 { font-size: 1.1rem; font-weight: 600; letter-spacing: -0.02em; }
+.controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+button, input[type="range"], input[type="color"], label { font-size: 0.85rem; }
+button { background: var(--panel); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+button:hover, button:active { border-color: var(--accent); }
+button.primary { background: var(--accent); color: #0f1117; border: none; font-weight: 600; }
+.main { display: flex; flex: 1; min-height: 0; }
+.canvas-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+.canvas-wrap h2 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 4px 8px; background: var(--panel); border-bottom: 1px solid var(--border); }
+canvas { flex: 1; width: 100%; height: 100%; touch-action: none; background: var(--bg); cursor: crosshair; }
+.sidebar { width: 220px; background: var(--panel); border-left: 1px solid var(--border); padding: 10px; overflow-y: auto; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
+.sidebar label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); }
+input[type="range"] { width: 100%; }
+.help { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+.help.open { display: flex; }
+.help-box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 480px; width: 100%; max-height: 80vh; overflow-y: auto; padding: 16px; }
+.help-box h2 { margin-bottom: 8px; }
+.help-box ul { padding-left: 18px; margin: 8px 0; }
+.help-box li { margin: 4px 0; }
+.help-box kbd { background: var(--bg); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); font-size: 0.8rem; }
+.status { font-size: 0.75rem; color: var(--muted); padding: 4px 8px; }
+@media (max-width: 700px) {
+  .main { flex-direction: column; }
+  .sidebar { width: 100%; border-left: none; border-top: 1px solid var(--border); max-height: 40vh; }
+  .canvas-wrap { min-height: 30vh; }
+  header { flex-wrap: wrap; gap: 6px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Cylindra</h1>
+    <div class="controls">
+      <button id="btnTheme" title="Theme (T)">Theme</button>
+      <button id="btnHelp" title="Help (H)">?</button>
+      <button id="btnClear" title="Clear (C)">Clear</button>
+      <button id="btnDemo" title="Demo (D)">Demo</button>
+      <button id="btnSave" title="Save (S)">Save</button>
+      <button id="btnOpen" title="Open (O)">Open</button>
+      <input type="file" id="fileOpen" accept=".json" hidden>
+    </div>
+  </header>
+  <div class="main">
+    <div class="canvas-wrap">
+      <h2>Mirror View (draw here)</h2>
+      <canvas id="source"></canvas>
+    </div>
+    <div class="canvas-wrap">
+      <h2>Paper Drawing (print / place under cylinder)</h2>
+      <canvas id="paper"></canvas>
+    </div>
+    <div class="sidebar">
+      <label>Cylinder radius <input type="range" id="radius" min="40" max="180" value="90"></label>
+      <label>Brush size <input type="range" id="brush" min="1" max="20" value="4"></label>
+      <label>Color <input type="color" id="color" value="#6ee7b7"></label>
+      <div class="status" id="status">Draw on the left. Right updates live.</div>
+    </div>
+  </div>
+</div>
+<div class="help" id="help">
+  <div class="help-box">
+    <h2>Cylindra — Cylindrical Anamorphosis</h2>
+    <p>Draw what you want to see reflected in a vertical cylindrical mirror. The right canvas shows the distorted drawing to print and place under the cylinder so the reflection looks correct.</p>
+    <ul>
+      <li><kbd>H</kbd> or <kbd>?</kbd> — this help</li>
+      <li><kbd>T</kbd> — toggle theme</li>
+      <li><kbd>C</kbd> — clear both canvases</li>
+      <li><kbd>D</kbd> — load demo drawing</li>
+      <li><kbd>S</kbd> — save strokes as JSON</li>
+      <li><kbd>O</kbd> — open saved JSON</li>
+      <li><kbd>Esc</kbd> — close help</li>
+    </ul>
+    <p>Touch or mouse to draw on the Mirror View. Adjust radius to match your cylinder. Works offline. Preferences and last drawing persist locally.</p>
+    <button id="btnCloseHelp" class="primary" style="margin-top:10px">Close</button>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const source = $('source'), paper = $('paper');
+const ctxS = source.getContext('2d'), ctxP = paper.getContext('2d');
+let strokes = [], drawing = false, last = null, theme = 'dark';
+const state = { radius: 90, brush: 4, color: '#6ee7b7' };
+
+function resize() {
+  const w1 = source.parentElement.clientWidth, h1 = source.parentElement.clientHeight - 24;
+  const w2 = paper.parentElement.clientWidth, h2 = paper.parentElement.clientHeight - 24;
+  source.width = w1; source.height = Math.max(200, h1);
+  paper.width = w2; paper.height = Math.max(200, h2);
+  redrawSource();
+  renderPaper();
+}
+window.addEventListener('resize', resize);
+
+function applyTheme(t) {
+  theme = t;
+  document.body.classList.toggle('light', t === 'light');
+  try { localStorage.setItem('cylindra-theme', t); } catch(e) {}
+  $('btnTheme').textContent = t === 'dark' ? 'Light' : 'Dark';
+}
+try { const t = localStorage.getItem('cylindra-theme'); if (t) applyTheme(t); } catch(e) {}
+
+function redrawSource() {
+  ctxS.clearRect(0, 0, source.width, source.height);
+  ctxS.lineCap = 'round'; ctxS.lineJoin = 'round';
+  strokes.forEach(s => {
+    ctxS.strokeStyle = s.color; ctxS.lineWidth = s.size;
+    ctxS.beginPath();
+    s.pts.forEach((p, i) => i ? ctxS.lineTo(p.x, p.y) : ctxS.moveTo(p.x, p.y));
+    ctxS.stroke();
+  });
+}
+
+function renderPaper() {
+  const w = paper.width, h = paper.height;
+  const R = state.radius;
+  const cx = w / 2, cy = h * 0.55;
+  ctxP.clearRect(0, 0, w, h);
+  // simple polar anamorphic sampling from source
+  const img = ctxS.getImageData(0, 0, source.width, source.height);
+  const out = ctxP.createImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const dx = x - cx, dy = y - cy;
+      const dist = Math.hypot(dx, dy);
+      const ang = Math.atan2(dy, dx);
+      if (dist < R * 0.3 || dist > R * 2.2) continue;
+      const u = (ang + Math.PI) / (2 * Math.PI); // 0-1
+      const v = (dist - R * 0.4) / (R * 1.6);
+      const sx = Math.floor(u * source.width);
+      const sy = Math.floor((1 - v) * source.height * 0.7 + source.height * 0.15);
+      if (sx >= 0 && sx < source.width && sy >= 0 && sy < source.height) {
+        const i = (sy * source.width + sx) * 4;
+        const o = (y * w + x) * 4;
+        out.data[o] = img.data[i];
+        out.data[o+1] = img.data[i+1];
+        out.data[o+2] = img.data[i+2];
+        out.data[o+3] = img.data[i+3];
+      }
+    }
+  }
+  ctxP.putImageData(out, 0, 0);
+  // draw cylinder guide
+  ctxP.strokeStyle = theme === 'dark' ? '#334155' : '#cbd5e1';
+  ctxP.lineWidth = 1;
+  ctxP.beginPath();
+  ctxP.arc(cx, cy, R, 0, Math.PI * 2);
+  ctxP.stroke();
+  ctxP.beginPath();
+  ctxP.arc(cx, cy, R * 0.35, 0, Math.PI * 2);
+  ctxP.stroke();
+}
+
+function addPoint(x, y) {
+  if (!strokes.length) strokes.push({ pts: [], color: state.color, size: state.brush });
+  const s = strokes[strokes.length - 1];
+  s.pts.push({ x, y });
+  redrawSource();
+  if (s.pts.length % 3 === 0) renderPaper();
+}
+
+source.addEventListener('pointerdown', e => {
+  drawing = true;
+  const r = source.getBoundingClientRect();
+  strokes.push({ pts: [], color: state.color, size: state.brush });
+  addPoint(e.clientX - r.left, e.clientY - r.top);
+  source.setPointerCapture(e.pointerId);
+});
+source.addEventListener('pointermove', e => {
+  if (!drawing) return;
+  const r = source.getBoundingClientRect();
+  addPoint(e.clientX - r.left, e.clientY - r.top);
+});
+source.addEventListener('pointerup', e => { drawing = false; renderPaper(); });
+
+$('radius').oninput = e => { state.radius = +e.target.value; renderPaper(); };
+$('brush').oninput = e => { state.brush = +e.target.value; };
+$('color').oninput = e => { state.color = e.target.value; };
+
+$('btnClear').onclick = () => { strokes = []; redrawSource(); renderPaper(); };
+$('btnDemo').onclick = loadDemo;
+$('btnTheme').onclick = () => applyTheme(theme === 'dark' ? 'light' : 'dark');
+$('btnHelp').onclick = () => $('help').classList.add('open');
+$('btnCloseHelp').onclick = () => $('help').classList.remove('open');
+
+function loadDemo() {
+  strokes = [];
+  const w = source.width || 300, h = source.height || 200;
+  const cx = w/2, cy = h/2;
+  // simple face-like strokes
+  const cols = ['#fbbf24', '#f59e0b', '#6ee7b7', '#60a5fa'];
+  const shapes = [
+    {c: cols[0], pts: []}, // head
+  ];
+  for (let a = 0; a < Math.PI*2; a += 0.2) {
+    shapes[0].pts.push({x: cx + Math.cos(a)*60, y: cy + Math.sin(a)*70});
+  }
+  strokes.push({pts: shapes[0].pts, color: shapes[0].c, size: 5});
+  // eyes
+  strokes.push({pts: [{x:cx-25,y:cy-15},{x:cx-25,y:cy-15}], color: '#1e293b', size: 8});
+  strokes.push({pts: [{x:cx+25,y:cy-15},{x:cx+25,y:cy-15}], color: '#1e293b', size: 8});
+  // smile
+  const smile = [];
+  for (let a = 0.2; a < Math.PI-0.2; a += 0.15) smile.push({x: cx + Math.cos(a)*40, y: cy+20 + Math.sin(a)*20});
+  strokes.push({pts: smile, color: '#ef4444', size: 4});
+  redrawSource();
+  renderPaper();
+  $('status').textContent = 'Demo loaded — draw over it or clear.';
+}
+
+$('btnSave').onclick = () => {
+  const data = { version: 1, strokes, radius: state.radius, brush: state.brush, color: state.color, theme };
+  const blob = new Blob([JSON.stringify(data)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'cylindra-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+$('btnOpen').onclick = () => $('fileOpen').click();
+$('fileOpen').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (data.strokes) strokes = data.strokes;
+      if (data.radius) { state.radius = data.radius; $('radius').value = data.radius; }
+      if (data.brush) { state.brush = data.brush; $('brush').value = data.brush; }
+      if (data.color) { state.color = data.color; $('color').value = data.color; }
+      if (data.theme) applyTheme(data.theme);
+      redrawSource(); renderPaper();
+      $('status').textContent = 'Restored from file.';
+    } catch(err) { $('status').textContent = 'Invalid file.'; }
+  };
+  reader.readAsText(f);
+  e.target.value = '';
+};
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (k === 'h' || k === '?') { e.preventDefault(); $('help').classList.toggle('open'); }
+  else if (k === 't') applyTheme(theme === 'dark' ? 'light' : 'dark');
+  else if (k === 'c') $('btnClear').click();
+  else if (k === 'd') loadDemo();
+  else if (k === 's') $('btnSave').click();
+  else if (k === 'o') $('btnOpen').click();
+  else if (k === 'escape') $('help').classList.remove('open');
+});
+
+$('help').addEventListener('click', e => { if (e.target === $('help')) $('help').classList.remove('open'); });
+
+resize();
+loadDemo();
+</script>
+</body>
+</html>

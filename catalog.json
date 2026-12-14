@@ -4221,7 +4221,489 @@
         }
       ],
       "category": "audio"
+    },
+    "chaospendulum-grok-2026-12-11": {
+      "title": "Chaos Pendulum",
+      "engine": "Grok",
+      "description": "A double-pendulum ensemble: a fan of pendulums starts from almost the same angle and their coloured trails peel apart into chaos, and dragging on the canvas releases a new one from wherever you let go.",
+      "source_file": "ChaosPendulum-grok-2026-12-11.html",
+      "first_published": "2026-12-11",
+      "last_updated": "2026-12-11",
+      "version": 1,
+      "sha": "85407fee2d7e",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-11",
+          "sha": "85407fee2d7e"
+        }
+      ],
+      "category": "sim"
+    },
+    "cylindra-grok-2026-12-09": {
+      "title": "Cylindra",
+      "engine": "Grok",
+      "description": "A cylindrical anamorphosis drawing tool: sketch what you want to see in a cylinder mirror on the left, and the stretched drawing to print and place under the cylinder appears on the right as you go.",
+      "source_file": "Cylindra-grok-2026-12-09.html",
+      "first_published": "2026-12-09",
+      "last_updated": "2026-12-09",
+      "version": 1,
+      "sha": "ca6521eca2cb",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-09",
+          "sha": "ca6521eca2cb"
+        }
+      ],
+      "category": "art"
+    },
+    "formantlab-grok-2026-12-08": {
+      "title": "Formant Lab",
+      "engine": "Grok",
+      "description": "A vowel synthesizer on a formant chart: drag the marker to set F1 and F2 and hear the vowel change, jump to IPA presets, switch between a voiced buzz and noise, and record a sequence of vowels to play back.",
+      "source_file": "FormantLab-grok-2026-12-08.html",
+      "first_published": "2026-12-08",
+      "last_updated": "2026-12-08",
+      "version": 1,
+      "sha": "930450105bbc",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-08",
+          "sha": "930450105bbc"
+        }
+      ],
+      "category": "audio"
+    },
+    "hailstone-lab-grok-2026-12-12": {
+      "title": "Hailstone Lab",
+      "engine": "Grok",
+      "description": "A Collatz conjecture explorer: enter a starting number and watch its 3n+1 sequence climb and crash to 1 as a plotted trajectory with the peak and step count, or chart stopping times for every number up to N.",
+      "source_file": "Hailstone-Lab-grok-2026-12-12.html",
+      "first_published": "2026-12-12",
+      "last_updated": "2026-12-12",
+      "version": 1,
+      "sha": "17d3a83abfe6",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-12",
+          "sha": "17d3a83abfe6"
+        }
+      ],
+      "category": "edu"
+    },
+    "memento-grok-2026-12-10": {
+      "title": "Memento",
+      "engine": "Grok",
+      "description": "A life-in-weeks grid: enter a birth date and an expected lifespan to see every week as a square, past ones filled and the current one marked, and tap any week to attach a short note.",
+      "source_file": "Memento-grok-2026-12-10.html",
+      "first_published": "2026-12-10",
+      "last_updated": "2026-12-10",
+      "version": 1,
+      "sha": "1fa3d70a9fe2",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-10",
+          "sha": "1fa3d70a9fe2"
+        }
+      ],
+      "category": "focus",
+      "thumb": {
+        "actions": [
+          {
+            "wait": 1500
+          },
+          {
+            "key": "Escape"
+          },
+          {
+            "wait": 800
+          }
+        ]
+      }
+    },
+    "morpholab-grok-2026-12-13": {
+      "title": "MorphoLab",
+      "engine": "Grok",
+      "description": "A Gray-Scott reaction-diffusion simulator: paint seeds on the canvas and watch spots, worms, mazes and coral patterns grow, switching presets or nudging the feed, kill and diffusion rates while it runs.",
+      "source_file": "MorphoLab-grok-2026-12-13.html",
+      "first_published": "2026-12-13",
+      "last_updated": "2026-12-13",
+      "version": 1,
+      "sha": "6b0b5cd83490",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-13",
+          "sha": "6b0b5cd83490"
+        }
+      ],
+      "category": "sim",
+      "thumb": {
+        "actions": [
+          {
+            "wait": 1500
+          },
+          {
+            "key": "Escape"
+          },
+          {
+            "drag": [
+              [
+                0.42,
+                0.25
+              ],
+              [
+                0.58,
+                0.55
+              ]
+            ]
+          },
+          {
+            "drag": [
+              [
+                0.6,
+                0.3
+              ],
+              [
+                0.45,
+                0.6
+              ]
+            ]
+          },
+          {
+            "wait": 9000
+          }
+        ]
+      }
+    },
+    "canopycast-gemini-2026-12-13": {
+      "title": "CanopyCast",
+      "engine": "Gemini",
+      "description": "A street-canyon shade model: set building height, street width, tree crown size and the sun's elevation, then drag across the cross-section to see where shadows fall, how much direct sun reaches the street and the estimated cooling.",
+      "source_file": "canopycast-gemini-2026-12-13.html",
+      "first_published": "2026-12-13",
+      "last_updated": "2026-12-13",
+      "version": 1,
+      "sha": "788d66c50771",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-13",
+          "sha": "788d66c50771"
+        }
+      ],
+      "category": "sim"
+    },
+    "chronogrid-gemini-2026-12-08": {
+      "title": "ChronoGrid",
+      "engine": "Gemini",
+      "description": "A CSS Grid layout painter: pick an area brush and drag across the cells to lay out header, nav, main and the rest, preview the result at desktop, tablet and mobile widths, and copy the generated grid-template-areas CSS.",
+      "source_file": "chronogrid-gemini-2026-12-08.html",
+      "first_published": "2026-12-08",
+      "last_updated": "2026-12-08",
+      "version": 1,
+      "sha": "8c81c1416ff0",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-08",
+          "sha": "8c81c1416ff0"
+        }
+      ],
+      "category": "dev"
+    },
+    "cone-and-hold-muse-2026-12-11": {
+      "title": "Cone & Hold",
+      "engine": "Muse",
+      "description": "A kiln firing planner: build a schedule segment by segment with ramp rates, targets and holds, and see the temperature curve, total firing time, finish time, energy use and an estimated witness cone update as you edit.",
+      "source_file": "cone-and-hold-muse-2026-12-11.html",
+      "first_published": "2026-12-11",
+      "last_updated": "2026-12-11",
+      "version": 1,
+      "sha": "2cc121d894d2",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-11",
+          "sha": "2cc121d894d2"
+        }
+      ],
+      "category": "tool"
+    },
+    "decal-claude-2026-12-09": {
+      "title": "Decal",
+      "engine": "Claude",
+      "description": "A bitmap-to-vector tracer: open a photo, scan or logo, choose how many colours to keep and how much to simplify and smooth, compare the original and the traced result side by side, and download a real SVG.",
+      "source_file": "decal-claude-2026-12-09.html",
+      "first_published": "2026-12-09",
+      "last_updated": "2026-12-09",
+      "version": 1,
+      "sha": "14d4d8420713",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-09",
+          "sha": "14d4d8420713"
+        }
+      ],
+      "category": "image"
+    },
+    "euclid-claude-2026-12-08": {
+      "title": "Euclid",
+      "engine": "Claude",
+      "description": "A straightedge-and-compass puzzle game: each level asks for a classic construction such as a midpoint, an angle bisector or a tangent, built only from lines and circles through existing points, with a star for beating par.",
+      "source_file": "euclid-claude-2026-12-08.html",
+      "first_published": "2026-12-08",
+      "last_updated": "2026-12-08",
+      "version": 1,
+      "sha": "a73ecadddc88",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-08",
+          "sha": "a73ecadddc88"
+        }
+      ],
+      "category": "game"
+    },
+    "fillmark-codex-2026-12-13": {
+      "title": "Fillmark",
+      "engine": "Codex",
+      "description": "A volume-scale maker for jars and pitchers: enter three inside diameters and heights of a round vessel, preview the waterline for each fill volume, and print a ruler of volume marks to hold against the side.",
+      "source_file": "fillmark-codex-2026-12-13.html",
+      "first_published": "2026-12-13",
+      "last_updated": "2026-12-13",
+      "version": 1,
+      "sha": "8b1cafc0a199",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-13",
+          "sha": "8b1cafc0a199"
+        }
+      ],
+      "category": "tool"
+    },
+    "gantry-claude-2026-12-12": {
+      "title": "Gantry",
+      "engine": "Claude",
+      "description": "An STL slicer and print check: load a model, scrub through its layers in 3D and top-down, see which faces overhang and need support, let it pick the best orientation, and read filament, time and cost estimates.",
+      "source_file": "gantry-claude-2026-12-12.html",
+      "first_published": "2026-12-12",
+      "last_updated": "2026-12-12",
+      "version": 1,
+      "sha": "dff751666ebb",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-12",
+          "sha": "dff751666ebb"
+        }
+      ],
+      "category": "tool"
+    },
+    "gear-table-muse-2026-12-12": {
+      "title": "Gear Table",
+      "engine": "Muse",
+      "description": "A bicycle gear calculator: choose a drivetrain or type your own chainrings and cogs, then tap any combination to see its ratio, gear inches, development and speed at your cadence, with near-duplicate and cross-chained gears flagged.",
+      "source_file": "gear-table-muse-2026-12-12.html",
+      "first_published": "2026-12-12",
+      "last_updated": "2026-12-12",
+      "version": 1,
+      "sha": "f15f50ef9af5",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-12",
+          "sha": "f15f50ef9af5"
+        }
+      ],
+      "category": "tool"
+    },
+    "keyer-muse-2026-12-09": {
+      "title": "Keyer",
+      "engine": "Muse",
+      "description": "A Morse code trainer: hold a key to send dots and dashes and watch them decode into text, listen to characters at a speed you set and type what you heard, and work through the alphabet a few letters at a time.",
+      "source_file": "keyer-muse-2026-12-09.html",
+      "first_published": "2026-12-09",
+      "last_updated": "2026-12-09",
+      "version": 1,
+      "sha": "abe08021d064",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-09",
+          "sha": "abe08021d064"
+        }
+      ],
+      "category": "edu"
+    },
+    "pace-relay-codex-2026-12-09": {
+      "title": "Pace Relay",
+      "engine": "Codex",
+      "description": "A race pacing planner: set a finish goal, split the course into legs, fix the times you already know for climbs or stops, and get the pace the remaining legs need plus a checkpoint card to print.",
+      "source_file": "pace-relay-codex-2026-12-09.html",
+      "first_published": "2026-12-09",
+      "last_updated": "2026-12-09",
+      "version": 1,
+      "sha": "9c17a3a20feb",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-09",
+          "sha": "9c17a3a20feb"
+        }
+      ],
+      "category": "tool"
+    },
+    "pinion-claude-2026-12-13": {
+      "title": "Pinion",
+      "engine": "Claude",
+      "description": "A gear-train puzzle and sandbox: drag gears from the tray so they mesh with a motor and make the output gear turn at the target speed and direction, using idlers and compound gears on two levels.",
+      "source_file": "pinion-claude-2026-12-13.html",
+      "first_published": "2026-12-13",
+      "last_updated": "2026-12-13",
+      "version": 1,
+      "sha": "e7feaa880876",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-13",
+          "sha": "e7feaa880876"
+        }
+      ],
+      "category": "game"
+    },
+    "plot-count-codex-2026-12-12": {
+      "title": "Plot Count",
+      "engine": "Codex",
+      "description": "A sampling lesson in a meadow: pick a few squares to count their flowers, compare your estimate of the whole field with an equally sized random draw, then reveal the full census to see which came closer.",
+      "source_file": "plot-count-codex-2026-12-12.html",
+      "first_published": "2026-12-12",
+      "last_updated": "2026-12-12",
+      "version": 1,
+      "sha": "68c9a361fa13",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-12",
+          "sha": "68c9a361fa13"
+        }
+      ],
+      "category": "edu"
+    },
+    "rain-ledger-codex-2026-12-10": {
+      "title": "Rain Ledger",
+      "engine": "Codex",
+      "description": "A logic puzzle about rainfall: each gauge reports a total across the hours it covers, and you fill in the missing hourly readings from 0 to 4 mm until every overlapping gauge adds up, across six cases with hints.",
+      "source_file": "rain-ledger-codex-2026-12-10.html",
+      "first_published": "2026-12-10",
+      "last_updated": "2026-12-10",
+      "version": 1,
+      "sha": "354bd92dfde3",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-10",
+          "sha": "354bd92dfde3"
+        }
+      ],
+      "category": "game"
+    },
+    "rent-or-buy-muse-2026-12-08": {
+      "title": "Rent or Buy",
+      "engine": "Muse",
+      "description": "A rent-versus-buy calculator: set home price, down payment, mortgage rate, rent and how long you plan to stay, and it compares the money you never get back either way and shows the year buying pulls ahead.",
+      "source_file": "rent-or-buy-muse-2026-12-08.html",
+      "first_published": "2026-12-08",
+      "last_updated": "2026-12-08",
+      "version": 1,
+      "sha": "06f9f62aa6dd",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-08",
+          "sha": "06f9f62aa6dd"
+        }
+      ],
+      "category": "finance"
+    },
+    "seedtime-muse-2026-12-10": {
+      "title": "Seedtime",
+      "engine": "Muse",
+      "description": "A seed-starting calendar: set your last spring frost date and it works out when to start each vegetable indoors, transplant, sow direct and harvest, shown week by week and on a year timeline you can save or copy.",
+      "source_file": "seedtime-muse-2026-12-10.html",
+      "first_published": "2026-12-10",
+      "last_updated": "2026-12-10",
+      "version": 1,
+      "sha": "b1b91359f990",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-10",
+          "sha": "b1b91359f990"
+        }
+      ],
+      "category": "tool"
+    },
+    "split-signal-codex-2026-12-07": {
+      "title": "Split Signal",
+      "engine": "Codex",
+      "description": "A Simpson's paradox explorer: enter successes and trials for two options in two groups, see when the option that wins in both groups loses overall, and slide the group mix to watch the result flip.",
+      "source_file": "split-signal-codex-2026-12-07.html",
+      "first_published": "2026-12-07",
+      "last_updated": "2026-12-07",
+      "version": 1,
+      "sha": "f2be8f63bcc1",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-07",
+          "sha": "f2be8f63bcc1"
+        }
+      ],
+      "category": "edu"
+    },
+    "spur-test-codex-2026-12-11": {
+      "title": "Spur Test",
+      "engine": "Codex",
+      "description": "A network weak-point tester: draw a small map of stations and links, close any station to see which stops lose their route to base, and preview the single bypass link that would reconnect the most of them.",
+      "source_file": "spur-test-codex-2026-12-11.html",
+      "first_published": "2026-12-11",
+      "last_updated": "2026-12-11",
+      "version": 1,
+      "sha": "9a71d5ff6a71",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-11",
+          "sha": "9a71d5ff6a71"
+        }
+      ],
+      "category": "sim"
+    },
+    "swing-trace-codex-2026-12-08": {
+      "title": "Swing Trace",
+      "engine": "Codex",
+      "description": "A door-swing clearance checker: enter the door width and the footprints of nearby furniture, then scrub the opening angle on a top-down plan to see where the door first touches and how far it can open.",
+      "source_file": "swing-trace-codex-2026-12-08.html",
+      "first_published": "2026-12-08",
+      "last_updated": "2026-12-08",
+      "version": 1,
+      "sha": "2d61ede7c8e2",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2026-12-08",
+          "sha": "2d61ede7c8e2"
+        }
+      ],
+      "category": "tool"
     }
   },
-  "generated": "2026-12-11"
+  "generated": "2026-12-14"
 }

@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Daily Build 2026-12-12 — Gear Table</title>
+<style>  /* ---------- Palette & base ---------- */
+  :root{
+    --bg:#e9f2f4; --card:#ffffff; --ink:#0d2f3a; --muted:#52707b; --teal:#0e7c86; --cobalt:#2456c8; --mint:#cdeee0; --line:#d3e4e8; --amber:#b45309; --soft:#eef6f7; --radius:16px; }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.45; padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)); }
+  main{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+  h1{font-size:2.1rem;line-height:1.05;margin:0;letter-spacing:-.02em}
+  h2{font-size:1.15rem;margin:0 0 6px}
+  p{margin:0}
+  button{font:inherit;color:inherit;cursor:pointer}
+  button,select,input{min-height:44px}
+  :focus-visible{outline:3px solid var(--cobalt);outline-offset:2px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius); padding:18px;margin-top:16px;box-shadow:0 2px 10px rgba(13,47,58,.05)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .hero p{color:var(--muted);margin-top:8px;max-width:62ch}
+  /* ---------- Controls ---------- */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  .chip{border:1.5px solid var(--line);background:var(--soft);border-radius:999px; padding:10px 16px;font-weight:600;min-height:44px}
+  .chip[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+  .control-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  label.field{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.92rem}
+  select,input[type="text"]{width:100%;border:1.5px solid var(--line);border-radius:10px; padding:10px 12px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+  .segmented{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+  .segmented button{flex:1;border:0;background:#fff;padding:10px;font-weight:600;min-height:44px}
+  .segmented button[aria-pressed="true"]{background:var(--cobalt);color:#fff}
+  .cadence-row{grid-column:1/-1}
+  .cadence-head{display:flex;justify-content:space-between;align-items:baseline}
+  .cadence-head output{font-size:1.25rem;font-weight:700;color:var(--teal)}
+  input[type="range"]{width:100%;accent-color:var(--teal);height:44px;margin:0}
+  .scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.82rem;margin-top:-6px}
+  /* ---------- Stats strip ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .stat .k{color:var(--muted);font-size:.82rem;font-weight:600}
+  .stat .v{font-size:1.45rem;font-weight:750;line-height:1.15;margin-top:2px}
+  .stat .d{color:var(--muted);font-size:.88rem;margin-top:2px}
+  /* ---------- Matrix ---------- */
+  .summary-bar{position:sticky;top:8px;z-index:5;background:var(--ink);color:#fff; border-radius:12px;padding:12px 16px;font-weight:650;margin:10px 0 14px; box-shadow:0 4px 14px rgba(13,47,58,.22)}
+  .summary-bar .dim{color:#bcd6dc;font-weight:500}
+  .matrix{display:grid;gap:6px}
+  .mx-head,.mx-cog{display:flex;align-items:center;justify-content:center;text-align:center; font-weight:700;border-radius:10px;padding:6px 2px;font-size:.95rem}
+  .mx-head{background:var(--soft);color:var(--teal)}
+  .mx-corner{color:var(--muted);font-size:.78rem;font-weight:600}
+  .mx-cog{background:var(--soft);color:var(--muted)}
+  .cell{position:relative;border:2px solid transparent;border-radius:12px;min-height:56px; display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:6px 2px}
+  .cell .spd{font-size:1.22rem;font-weight:750;line-height:1.1}
+  .cell .rat{font-size:.84rem;opacity:.85;line-height:1.15}
+  .cell .dot{position:absolute;top:4px;right:7px;font-size:.62rem;line-height:1}
+  .cell.cross{border-style:dashed;border-color:var(--amber)}
+  .cell.selected{box-shadow:inset 0 0 0 3px var(--ink)}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 22px;color:var(--muted);font-size:.9rem;margin-top:14px}
+  .legend .sw{display:inline-block;width:22px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:6px}
+  .sw-cross{border:2px dashed var(--amber);background:#fdf3e3}
+  .sw-sel{box-shadow:inset 0 0 0 3px var(--ink);background:var(--mint)}
+  /* ---------- Detail ---------- */
+  .big-gear{font-size:2.6rem;font-weight:800;letter-spacing:-.02em;line-height:1}
+  .big-gear .x{color:var(--teal)}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .metric{background:var(--soft);border-radius:12px;padding:12px}
+  .metric .k{color:var(--muted);font-size:.82rem;font-weight:600}
+  .metric .v{font-size:1.3rem;font-weight:750}
+  .note{margin-top:14px;background:#f4faf8;border:1px solid #d8ece2;border-radius:12px;padding:12px 14px}
+  .note.warn{background:#fdf6e9;border-color:#f0dfba}
+  .note + .note{margin-top:10px}
+  /* ---------- Ladder ---------- */
+  .rung{display:grid;grid-template-columns:78px 1fr 92px;align-items:center;gap:12px;width:100%; text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:12px; padding:8px 14px;margin-top:8px;min-height:48px}
+  .rung .lab{font-weight:700}
+  .rung .track{background:var(--soft);border-radius:999px;height:14px;overflow:hidden}
+  .rung .fill{display:block;height:100%;border-radius:999px}
+  .rung .spd{text-align:right;font-weight:650}
+  .rung.selected{background:#e2f2ef;border-color:var(--teal);box-shadow:inset 0 0 0 1.5px var(--teal)}
+  /* ---------- Custom & actions ---------- */
+  .custom-grid{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;margin-top:10px}
+  .btn{border:1.5px solid var(--teal);background:var(--teal);color:#fff;border-radius:10px; padding:10px 18px;font-weight:650;min-height:44px}
+  .btn.ghost{background:#fff;color:var(--teal)}
+  .btn.danger{background:#fff;color:#b3261e;border-color:#e3b3b0}
+  .btn.armed{background:#b3261e;color:#fff;border-color:#b3261e}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  footer{color:var(--muted);font-size:.9rem;margin-top:22px;display:grid;gap:8px}
+  kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px; padding:1px 7px;font-family:inherit;font-size:.85em}
+  .toast{position:fixed;left:50%;transform:translate(-50%,16px);z-index:20;max-width:min(92vw,480px); bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))); background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;font-weight:600; opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (max-width:640px){
+    main{padding:16px 12px 36px}
+    .stats{grid-template-columns:1fr 1fr}
+    .metrics{grid-template-columns:1fr 1fr}
+    .custom-grid{grid-template-columns:1fr}
+    .custom-grid .btn{width:100%}
+    .cell .spd{font-size:1.08rem}
+    .rung{grid-template-columns:66px 1fr 80px;padding:8px 10px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;animation:none !important;scroll-behavior:auto !important}
+  }</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <h1>Gear Table</h1>
+    <p>Every chainring × cog combination on one tappable table. Tap a cell to see its
+       ratio, gear inches, development, gain ratio and speed at your cadence —
+       near-duplicate gears and cross-chained extremes are flagged.</p>
+  </header>
+  <!-- Controls -->
+  <section class="card" aria-label="Drivetrain controls">
+    <div class="chips" id="presetRow" role="group" aria-label="Drivetrain presets"></div>
+    <div class="control-grid">
+      <label class="field">Wheel
+        <select id="wheelSelect"></select>
+      </label>
+      <label class="field">Crank length
+        <select id="crankSelect"></select>
+      </label>
+      <div class="field" style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-weight:600;font-size:.92rem">Speed unit</span>
+        <div class="segmented" role="group" aria-label="Speed unit">
+          <button type="button" id="unitKmh" aria-pressed="true">km/h</button>
+          <button type="button" id="unitMph" aria-pressed="false">mph</button>
+        </div>
+      </div>
+      <div class="field" style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-weight:600;font-size:.92rem">Selected gear</span>
+        <div id="controlSel" style="display:flex;align-items:center;font-weight:700;font-size:1.1rem;min-height:44px">50 × 17</div>
+      </div>
+      <div class="cadence-row">
+        <div class="cadence-head">
+          <label for="cadence" style="font-weight:600">Cadence</label>
+          <output id="cadenceOut" for="cadence">90 rpm</output>
+        </div>
+        <input type="range" id="cadence" min="40" max="140" step="1" value="90"
+               aria-label="Cadence in revolutions per minute">
+        <div class="scale"><span>40 rpm</span><span>140 rpm</span></div>
+      </div>
+    </div>
+  </section>
+  <!-- Stats strip -->
+  <section class="stats" id="stats" aria-label="Drivetrain summary statistics"></section>
+  <!-- Matrix -->
+  <section class="card" aria-label="Gear matrix">
+    <h2>Gear matrix</h2>
+    <p class="sub" id="matrixNote"></p>
+    <div class="summary-bar" id="summaryBar" aria-live="polite"></div>
+    <div class="matrix" id="matrix"></div>
+    <div class="legend">
+      <span><span aria-hidden="true">●</span> near-duplicate of a gear on a different chainring (ratio within 1.5%)</span>
+      <span><span class="sw sw-cross" aria-hidden="true"></span>cross-chained extreme — avoid</span>
+      <span><span class="sw sw-sel" aria-hidden="true"></span>selected gear</span>
+      <span>Colour runs mint (easy) → cobalt (hard).</span>
+    </div>
+  </section>
+  <!-- Selected-gear detail -->
+  <section class="card" id="detail" aria-label="Selected gear detail"></section>
+  <!-- Gear ladder -->
+  <section class="card" aria-label="Gear ladder">
+    <h2>Gear ladder</h2>
+    <p class="sub">All combinations from easiest to hardest. Tap a rung to select it.</p>
+    <div id="ladder"></div>
+  </section>
+  <!-- Custom drivetrain -->
+  <section class="card" aria-label="Custom drivetrain">
+    <h2>Custom drivetrain</h2>
+    <p class="sub">Chainrings: 1–3, 20–60 teeth. Cogs: 1–13, 9–60 teeth.
+       Separate with commas or spaces; duplicates are merged and order is tidied for you.</p>
+    <form class="custom-grid" id="customForm">
+      <label class="field">Chainrings (teeth)
+        <input type="text" id="ringsInput" inputmode="numeric" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="field">Cogs (teeth)
+        <input type="text" id="cogsInput" inputmode="numeric" autocomplete="off" spellcheck="false">
+      </label>
+      <button type="submit" class="btn">Apply</button>
+    </form>
+  </section>
+  <!-- Save / open / copy / reset -->
+  <section class="card" aria-label="Save and restore">
+    <h2>Your setup</h2>
+    <p class="sub">Save downloads a JSON file you can reopen here later. Your current
+       setup is also remembered in this browser.</p>
+    <div class="actions">
+      <button type="button" class="btn" id="saveBtn">Save</button>
+      <button type="button" class="btn ghost" id="openBtn">Open</button>
+      <button type="button" class="btn ghost" id="copyBtn">Copy summary</button>
+      <button type="button" class="btn danger" id="resetBtn">Reset</button>
+    </div>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+  </section>
+  <footer>
+    <p><strong>Keyboard:</strong> <kbd>←</kbd><kbd>→</kbd> chainring ·
+       <kbd>↑</kbd><kbd>↓</kbd> cog (up = larger cog, easier) ·
+       <kbd>U</kbd> units · <kbd>S</kbd> save · <kbd>O</kbd> open · <kbd>R</kbd> reset (twice)</p>
+    <p>Wheel diameter is approximated as bead-seat diameter + 2 × tyre width — an
+       estimate, not a measured rollout, so speeds and development are approximate too.</p>
+    <p>Before riding a custom combination, check it stays within your derailleur's
+       capacity and largest-cog limits.</p>
+  </footer>
+  <noscript><p style="margin-top:16px">Gear Table needs JavaScript to calculate gears.</p></noscript>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+/* ================= Data ================= */
+var PRESETS = [
+  {id:"road",   label:"Road 2×11",   rings:[50,34],    cogs:[11,13,15,17,19,21,23,25,27,30,34]},
+  {id:"gravel", label:"Gravel 2×10", rings:[46,30],    cogs:[11,13,15,17,19,21,24,28,32,36]},
+  {id:"mtb",    label:"MTB 1×12",    rings:[32],       cogs:[10,12,14,16,18,21,24,28,32,36,42,52]},
+  {id:"tour",   label:"Tour 3×9",    rings:[48,36,26], cogs:[11,13,15,18,21,24,28,32,36]},
+  {id:"city",   label:"City single", rings:[44],       cogs:[18]}
+];
+var WHEELS = [
+  {id:"700x25",  label:"700×25",            diameterMm:672},
+  {id:"700x28",  label:"700×28",            diameterMm:678},
+  {id:"700x32",  label:"700×32",            diameterMm:686},
+  {id:"700x45",  label:"700×45",            diameterMm:712},
+  {id:"650bx47", label:"650b×47",           diameterMm:678},
+  {id:"29x22",   label:"29×2.2″",           diameterMm:734},
+  {id:"26x20",   label:"26×2.0″",           diameterMm:661},
+  {id:"20x175",  label:"20×1.75″ folding",  diameterMm:495}
+];
+var CRANKS = [160,165,170,172.5,175,177.5];
+var STORAGE_KEY = "gear-table-2026-12-12";
+var MPH_PER_KMH = 0.621371;
+function defaultState(){
+  return {version:1, presetId:"road", rings:[50,34],
+          cogs:[11,13,15,17,19,21,23,25,27,30,34],
+          wheelId:"700x28", crankMm:172.5, cadence:90, unit:"kmh",
+          sel:{ring:50,cog:17}};
+}
+function presetById(id){ for(var i=0;i<PRESETS.length;i++) if(PRESETS[i].id===id) return PRESETS[i]; return null; }
+function wheelById(id){ for(var i=0;i<WHEELS.length;i++) if(WHEELS[i].id===id) return WHEELS[i]; return null; }
+/* ================= Maths =================
+   Primary forms: ratio(ring,cog); developmentM(ratio,diameterMm);
+   speedKmh(developmentM,cadence); gearInches(ratio,diameterMm);
+   gainRatio(ratio,diameterMm,crankMm); cadenceForKmh(kmh,developmentM).
+   Ring/cog forms are also accepted, e.g. developmentM(50,17,678),
+   speedKmh(50,17,90), cadenceForKmh(30,50,17). */
+var state = null;
+function currentDiameter(){ var w = state && wheelById(state.wheelId); return w ? w.diameterMm : 678; }
+function currentCrank(){ return state ? state.crankMm : 172.5; }
+function ratio(ring,cog){ return ring/cog; }
+function developmentM(a,b,c){
+  if(c!==undefined) return ratio(a,b)*Math.PI*c/1000;
+  if(b>100) return a*Math.PI*b/1000;                 /* ratio, diameterMm */
+  return ratio(a,b)*Math.PI*currentDiameter()/1000;  /* ring, cog */
+}
+function speedKmh(a,b,c,d){
+  if(d!==undefined) return (c>200 ? developmentM(a,b,c)*d : developmentM(a,b,d)*c)*60/1000;
+  if(c!==undefined) return developmentM(a,b)*c*60/1000; /* ring, cog, cadence */
+  return a*b*60/1000;                                    /* developmentM, cadence */
+}
+function gearInches(a,b,c){
+  if(c!==undefined) return ratio(a,b)*c/25.4;
+  if(b>100) return a*b/25.4;
+  return ratio(a,b)*currentDiameter()/25.4;
+}
+function gainRatio(a,b,c,d){
+  if(d!==undefined) return ratio(a,b)*(c/2)/d;
+  if(c!==undefined) return b>100 ? a*(b/2)/c : ratio(a,b)*(currentDiameter()/2)/c;
+  return ratio(a,b)*(currentDiameter()/2)/currentCrank();
+}
+function cadenceForKmh(kmh,a,b,c){
+  var dev;
+  if(c!==undefined) dev = developmentM(a,b,c);
+  else if(b!==undefined) dev = developmentM(a,b);
+  else dev = a;
+  return kmh*1000/(dev*60);
+}
+/* Cross-chained extreme: biggest ring + 2 biggest cogs, smallest ring + 2 smallest. */
+function isCross(ring,cog,rings,cogs){
+  if(ring && typeof ring==="object"){ cogs=rings; rings=cog; cog=ring.cog; ring=ring.ring; }
+  rings = rings || state.rings; cogs = cogs || state.cogs;
+  if(rings.length<2 || cogs.length<3) return false;
+  var bigRing=Math.max.apply(null,rings), smallRing=Math.min.apply(null,rings);
+  var sorted=cogs.slice().sort(function(x,y){return x-y;});
+  var twoSmallest=sorted.slice(0,2), twoLargest=sorted.slice(-2);
+  return (ring===bigRing && twoLargest.indexOf(cog)>=0) ||
+         (ring===smallRing && twoSmallest.indexOf(cog)>=0);
+}
+/* Near-duplicates of a gear on a different chainring (ratio within 1.5%). */
+function duplicatesOf(ring,cog,rings,cogs){
+  if(ring && typeof ring==="object"){ cogs=rings; rings=cog; cog=ring.cog; ring=ring.ring; }
+  rings = rings || state.rings; cogs = cogs || state.cogs;
+  var r = ratio(ring,cog), out=[];
+  rings.forEach(function(rg){
+    if(rg===ring) return;
+    cogs.forEach(function(cg){
+      var other=ratio(rg,cg);
+      if(Math.abs(r-other)/r <= 0.015) out.push({ring:rg,cog:cg,ratio:other});
+    });
+  });
+  return out.sort(function(x,y){ return y.ring-x.ring || x.cog-y.cog; });
+}
+/* ================= Strict validation =================
+   Returns a normalised state (rings descending, cogs ascending) or null. */
+function isIntIn(v,lo,hi){ return typeof v==="number" && Number.isInteger(v) && v>=lo && v<=hi; }
+function validateTeeth(arr,minCount,maxCount,lo,hi){
+  if(!Array.isArray(arr) || arr.length<minCount || arr.length>maxCount) return null;
+  var seen={};
+  for(var i=0;i<arr.length;i++){
+    if(!isIntIn(arr[i],lo,hi) || seen[arr[i]]) return null; /* non-integer, range, duplicates */
+    seen[arr[i]]=true;
+  }
+  return arr.slice();
+}
+function validateData(data){
+  if(!data || typeof data!=="object" || Array.isArray(data)) return null;
+  var keys=["version","presetId","rings","cogs","wheelId","crankMm","cadence","unit","sel"];
+  var actual=Object.keys(data);
+  if(actual.length!==keys.length) return null;
+  for(var i=0;i<keys.length;i++) if(actual.indexOf(keys[i])<0) return null;
+  if(data.version!==1) return null;
+  var preset = data.presetId==="custom" ? null : presetById(data.presetId);
+  if(data.presetId!=="custom" && !preset) return null;
+  var rings=validateTeeth(data.rings,1,3,20,60);
+  var cogs=validateTeeth(data.cogs,1,13,9,60);
+  if(!rings || !cogs) return null;
+  rings.sort(function(a,b){return b-a;});
+  cogs.sort(function(a,b){return a-b;});
+  if(preset){ /* presetId must match that preset's exact rings/cogs */
+    if(JSON.stringify(rings)!==JSON.stringify(preset.rings) ||
+       JSON.stringify(cogs)!==JSON.stringify(preset.cogs)) return null;
+  }
+  if(!wheelById(data.wheelId)) return null;
+  if(CRANKS.indexOf(data.crankMm)<0) return null;
+  if(!isIntIn(data.cadence,40,140)) return null;
+  if(data.unit!=="kmh" && data.unit!=="mph") return null;
+  var sel=data.sel;
+  if(!sel || typeof sel!=="object" || Array.isArray(sel)) return null;
+  var selKeys=Object.keys(sel);
+  if(selKeys.length!==2 || selKeys.indexOf("ring")<0 || selKeys.indexOf("cog")<0) return null;
+  if(!Number.isInteger(sel.ring) || !Number.isInteger(sel.cog)) return null;
+  if(rings.indexOf(sel.ring)<0 || cogs.indexOf(sel.cog)<0) return null;
+  return {version:1, presetId:data.presetId, rings:rings, cogs:cogs,
+          wheelId:data.wheelId, crankMm:data.crankMm, cadence:data.cadence,
+          unit:data.unit, sel:{ring:sel.ring,cog:sel.cog}};
+}
+/* ================= State & persistence ================= */
+function loadAutosaved(){
+  try{
+    var raw=localStorage.getItem(STORAGE_KEY);
+    if(!raw) return null;
+    return validateData(JSON.parse(raw)); /* corrupt / wrong version -> null -> sample */
+  }catch(e){ return null; }
+}
+function autosave(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){ /* storage blocked */ }
+}
+state = loadAutosaved() || defaultState();
+/* ================= Helpers ================= */
+function $(id){ return document.getElementById(id); }
+function calc(ring,cog){
+  var r=ratio(ring,cog), d=currentDiameter(), dev=developmentM(r,d);
+  return {ring:ring,cog:cog,ratio:r,dev:dev,kmh:speedKmh(dev,state.cadence),
+          inches:gearInches(r,d),gain:gainRatio(r,d,state.crankMm)};
+}
+function combos(){
+  var out=[];
+  state.rings.forEach(function(rg){ state.cogs.forEach(function(cg){ out.push(calc(rg,cg)); }); });
+  return out;
+}
+function unitLabel(){ return state.unit==="mph" ? "mph" : "km/h"; }
+function speedText(kmh){ return (state.unit==="mph" ? kmh*MPH_PER_KMH : kmh).toFixed(1); }
+function reconcileSelection(){
+  if(state.rings.indexOf(state.sel.ring)<0 || state.cogs.indexOf(state.sel.cog)<0){
+    state.sel={ring:state.rings[0], cog:state.cogs[Math.floor(state.cogs.length/2)]};
+  }
+}
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.classList.remove("show"); },3200);
+}
+/* Mint -> teal -> cobalt colour scale, t in [0,1]. */
+function mix(c1,c2,t){ return c1.map(function(v,i){ return Math.round(v+(c2[i]-v)*t); }); }
+function colourFor(t){
+  var mint=[196,238,219], teal=[45,165,160], cobalt=[36,86,200];
+  var rgb = t<0.5 ? mix(mint,teal,t*2) : mix(teal,cobalt,(t-0.5)*2);
+  return {bg:"rgb("+rgb.join(",")+")", fg:(t>0.52 ? "#ffffff" : "#0d2f3a")};
+}
+function logT(r,minR,maxR){
+  if(maxR<=minR) return 0.5;
+  return (Math.log(r)-Math.log(minR))/(Math.log(maxR)-Math.log(minR));
+}
+/* ================= Rendering ================= */
+function renderControls(){
+  var chips=$("presetRow").children;
+  for(var i=0;i<chips.length;i++)
+    chips[i].setAttribute("aria-pressed", String(chips[i].dataset.preset===state.presetId));
+  $("wheelSelect").value=state.wheelId;
+  $("crankSelect").value=String(state.crankMm);
+  $("unitKmh").setAttribute("aria-pressed", String(state.unit==="kmh"));
+  $("unitMph").setAttribute("aria-pressed", String(state.unit==="mph"));
+  $("cadence").value=state.cadence;
+  $("cadenceOut").textContent=state.cadence+" rpm";
+  $("controlSel").textContent=state.sel.ring+" × "+state.sel.cog;
+}
+function renderStats(){
+  var all=combos().sort(function(a,b){ return a.ratio-b.ratio; });
+  var easy=all[0], hard=all[all.length-1], multiple=hard.ratio/easy.ratio;
+  var stepHtml;
+  if(state.cogs.length<2){
+    stepHtml='<div class="v">—</div><div class="d">single cog, no steps to average</div>';
+  }else{
+    var steps=[], big={pct:-1};
+    for(var i=1;i<state.cogs.length;i++){
+      var pct=(state.cogs[i]/state.cogs[i-1]-1)*100;
+      steps.push(pct);
+      if(pct>big.pct) big={pct:pct,from:state.cogs[i-1],to:state.cogs[i]};
+    }
+    var avg=steps.reduce(function(s,x){return s+x;},0)/steps.length;
+    stepHtml='<div class="v">'+avg.toFixed(1)+'%</div><div class="d">biggest jump '+
+             big.from+'→'+big.to+'T (+'+big.pct.toFixed(1)+'%)</div>';
+  }
+  function gearStat(title,g){
+    return '<div class="stat"><div class="k">'+title+'</div><div class="v">'+g.ring+' × '+g.cog+
+      '</div><div class="d">ratio '+g.ratio.toFixed(2)+' · '+speedText(g.kmh)+' '+unitLabel()+
+      ' at '+state.cadence+' rpm</div></div>';
+  }
+  $("stats").innerHTML =
+    '<div class="stat"><div class="k">Gear range</div><div class="v">'+Math.round(multiple*100)+
+    '%</div><div class="d">'+multiple.toFixed(2)+'× from easiest to hardest</div></div>'+
+    gearStat("Easiest gear",easy)+gearStat("Hardest gear",hard)+
+    '<div class="stat"><div class="k">Average cog step</div>'+stepHtml+'</div>';
+}
+function renderMatrix(){
+  var sel=calc(state.sel.ring,state.sel.cog);
+  $("matrixNote").textContent="Rows are cogs (largest at top), columns are chainrings. "+
+    "Cells show speed in "+unitLabel()+" at "+state.cadence+" rpm, with the gear ratio below.";
+  $("summaryBar").innerHTML=sel.ring+" × "+sel.cog+" &nbsp;·&nbsp; "+speedText(sel.kmh)+" "+unitLabel()+
+    ' <span class="dim">at '+state.cadence+' rpm · ratio '+sel.ratio.toFixed(2)+
+    ' · '+sel.inches.toFixed(1)+' gear inches</span>';
+  var all=combos(), ratios=all.map(function(g){return g.ratio;});
+  var minR=Math.min.apply(null,ratios), maxR=Math.max.apply(null,ratios);
+  var mx=$("matrix");
+  mx.style.gridTemplateColumns="52px repeat("+state.rings.length+",1fr)";
+  var html='<div class="mx-head mx-corner">cog ↓<br>ring →</div>';
+  state.rings.forEach(function(rg){ html+='<div class="mx-head">'+rg+'T</div>'; });
+  state.cogs.slice().reverse().forEach(function(cg){ /* largest cog at top */
+    html+='<div class="mx-cog">'+cg+'T</div>';
+    state.rings.forEach(function(rg){
+      var g=calc(rg,cg), col=colourFor(logT(g.ratio,minR,maxR));
+      var dup=duplicatesOf(rg,cg).length>0, cross=isCross(rg,cg);
+      var selected=(rg===state.sel.ring && cg===state.sel.cog);
+      var label=rg+" tooth chainring, "+cg+" tooth cog, ratio "+g.ratio.toFixed(2)+", "+
+        speedText(g.kmh)+" "+(state.unit==="mph"?"miles":"kilometres")+" per hour at "+
+        state.cadence+" rpm"+(dup?", near-duplicate of another gear":"")+
+        (cross?", cross-chained extreme, avoid":"")+(selected?", selected":"");
+      html+='<button type="button" class="cell'+(cross?" cross":"")+(selected?" selected":"")+
+        '" data-ring="'+rg+'" data-cog="'+cg+'" aria-label="'+label+'"'+
+        (selected?' aria-current="true"':"")+
+        ' style="background:'+col.bg+';color:'+col.fg+'">'+
+        (dup?'<span class="dot" aria-hidden="true">●</span>':"")+
+        '<span class="spd">'+speedText(g.kmh)+'</span>'+
+        '<span class="rat">'+g.ratio.toFixed(2)+'×</span></button>';
+    });
+  });
+  mx.innerHTML=html;
+}
+function renderDetail(){
+  var g=calc(state.sel.ring,state.sel.cog), wheel=wheelById(state.wheelId);
+  var targets=[20,30,40].map(function(kmh){
+    var label=state.unit==="mph" ? (kmh*MPH_PER_KMH).toFixed(1)+" mph" : kmh+" km/h";
+    return label+" → "+Math.round(cadenceForKmh(kmh,g.dev))+" rpm";
+  }).join(" &nbsp;·&nbsp; ");
+  var dups=duplicatesOf(g.ring,g.cog);
+  var dupNote=dups.length
+    ? '<div class="note">Near-duplicate of '+
+      dups.map(function(d){ return "<strong>"+d.ring+" × "+d.cog+"</strong> (ratio "+d.ratio.toFixed(2)+")"; }).join(", ")+
+      ' — almost the same gear on a different chainring, so shifting between them gains little.</div>' : "";
+  var crossNote=isCross(g.ring,g.cog)
+    ? '<div class="note warn"><strong>Cross-chained extreme.</strong> The chain runs at a sharp '+
+      'angle in this combination — noisy and hard on the drivetrain. Prefer a straighter chainline.</div>' : "";
+  function metric(k,v){ return '<div class="metric"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>'; }
+  $("detail").innerHTML=
+    '<h2>Selected gear</h2>'+
+    '<div class="big-gear">'+g.ring+' <span class="x">×</span> '+g.cog+'</div>'+
+    '<p class="sub">'+g.ring+'T chainring · '+g.cog+'T cog · '+wheel.label+' wheel ('+
+      wheel.diameterMm+' mm) · '+state.crankMm+' mm cranks</p>'+
+    '<div class="metrics">'+
+      metric("Speed at "+state.cadence+" rpm", speedText(g.kmh)+" "+unitLabel())+
+      metric("Ratio", g.ratio.toFixed(2)+"×")+
+      metric("Gear inches", g.inches.toFixed(1))+
+      metric("Development", g.dev.toFixed(2)+" m")+
+      metric("Gain ratio", g.gain.toFixed(2))+
+      metric("Wheel", wheel.label)+
+    '</div>'+
+    '<div class="note">Cadence needed in this gear: '+targets+'.</div>'+dupNote+crossNote;
+}
+function renderLadder(){
+  var all=combos().sort(function(a,b){ return a.ratio-b.ratio || b.ring-a.ring; });
+  var minR=all[0].ratio, maxR=all[all.length-1].ratio;
+  $("ladder").innerHTML=all.map(function(g){
+    var t=logT(g.ratio,minR,maxR), col=colourFor(t);
+    var width=(maxR<=minR ? 100 : 10+90*t).toFixed(1);
+    var selected=(g.ring===state.sel.ring && g.cog===state.sel.cog);
+    return '<button type="button" class="rung'+(selected?" selected":"")+'" data-ring="'+g.ring+
+      '" data-cog="'+g.cog+'" aria-label="'+g.ring+' by '+g.cog+', ratio '+g.ratio.toFixed(2)+
+      ', '+speedText(g.kmh)+' '+unitLabel()+(selected?', selected':'')+'">'+
+      '<span class="lab">'+g.ring+' × '+g.cog+'</span>'+
+      '<span class="track"><span class="fill" style="width:'+width+'%;background:'+col.bg+'"></span></span>'+
+      '<span class="spd">'+speedText(g.kmh)+' '+unitLabel()+'</span></button>';
+  }).join("");
+}
+function renderAll(){ renderControls(); renderStats(); renderMatrix(); renderDetail(); renderLadder(); }
+function commit(){ autosave(); renderAll(); }
+function syncCustomInputs(){
+  $("ringsInput").value=state.rings.join(", ");
+  $("cogsInput").value=state.cogs.join(", ");
+}
+function selectGear(ring,cog,focusKind){
+  state.sel={ring:ring,cog:cog};
+  commit();
+  if(focusKind){
+    var el=document.querySelector((focusKind==="ladder"?"#ladder":"#matrix")+
+      ' [data-ring="'+ring+'"][data-cog="'+cog+'"]');
+    if(el) el.focus({preventScroll:true});
+  }
+}
+/* ================= Actions ================= */
+function applyPreset(id){
+  var p=presetById(id); if(!p) return;
+  state.presetId=id; state.rings=p.rings.slice(); state.cogs=p.cogs.slice();
+  reconcileSelection(); syncCustomInputs(); commit();
+}
+function parseTeeth(text,min,max,label){
+  var tokens=text.split(/[\s,]+/).filter(function(t){ return t.length>0; });
+  if(!tokens.length) throw new Error("Enter at least one "+label+".");
+  var nums=tokens.map(function(t){
+    if(!/^\d+$/.test(t)) throw new Error(label+" must be whole numbers of teeth — “"+t+"” is not.");
+    var n=parseInt(t,10);
+    if(n<min || n>max) throw new Error(label+" must be between "+min+" and "+max+" teeth — "+n+" is outside that.");
+    return n;
+  });
+  return nums.filter(function(n,i){ return nums.indexOf(n)===i; }); /* merge duplicates */
+}
+function applyCustom(ev){
+  ev.preventDefault();
+  try{
+    var rings=parseTeeth($("ringsInput").value,20,60,"Chainrings");
+    var cogs=parseTeeth($("cogsInput").value,9,60,"Cogs");
+    if(rings.length>3) throw new Error("At most 3 chainrings, please.");
+    if(cogs.length>13) throw new Error("At most 13 cogs, please.");
+    rings.sort(function(a,b){return b-a;});
+    cogs.sort(function(a,b){return a-b;});
+    state.presetId="custom"; state.rings=rings; state.cogs=cogs;
+    reconcileSelection(); syncCustomInputs(); commit();
+    toast("Custom drivetrain applied: "+rings.join("/")+" × "+cogs.length+" cogs.");
+  }catch(err){ toast(err.message); } /* drivetrain and typed text stay untouched */
+}
+function saveFile(){
+  var blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  var url=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=url; a.download="gear-table-2026-12-12.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); },500);
+  toast("Saved gear-table-2026-12-12.json");
+}
+function openFile(file){
+  if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    var parsed=null;
+    try{ parsed=JSON.parse(String(reader.result)); }catch(e){ parsed=null; }
+    var valid=parsed && validateData(parsed);
+    if(!valid){ toast("That file isn't a valid Gear Table save — nothing was changed."); return; }
+    state=valid; syncCustomInputs(); commit();
+    toast("Setup loaded.");
+  };
+  reader.onerror=function(){ toast("Couldn't read that file — nothing was changed."); };
+  reader.readAsText(file);
+}
+function summaryText(){
+  var g=calc(state.sel.ring,state.sel.cog);
+  var preset=state.presetId==="custom" ? "Custom" : presetById(state.presetId).label;
+  var all=combos().sort(function(a,b){return a.ratio-b.ratio;});
+  return ["Gear Table — "+preset,
+    "Chainrings: "+state.rings.join(", ")+"T · Cogs: "+state.cogs.join(", ")+"T",
+    "Wheel: "+wheelById(state.wheelId).label+" · Cranks: "+state.crankMm+" mm",
+    "Gear range: "+Math.round(all[all.length-1].ratio/all[0].ratio*100)+"% ("+
+      (all[all.length-1].ratio/all[0].ratio).toFixed(2)+"×)",
+    "Selected: "+g.ring+" × "+g.cog+" — ratio "+g.ratio.toFixed(2)+", "+
+      g.inches.toFixed(1)+" gear inches, "+g.dev.toFixed(2)+" m development, gain ratio "+
+      g.gain.toFixed(2)+", "+speedText(g.kmh)+" "+unitLabel()+" at "+state.cadence+" rpm"
+  ].join("\n");
+}
+function copySummary(){
+  var text=summaryText();
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    var ok=false;
+    try{ ok=document.execCommand("copy"); }catch(e){ ok=false; }
+    ta.remove();
+    toast(ok ? "Summary copied." : "Copy was blocked by the browser — your setup is unchanged.");
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(
+      function(){ toast("Summary copied."); }, fallback);
+  }else fallback();
+}
+var resetArmed=false, resetTimer=null;
+function disarmReset(){
+  resetArmed=false; clearTimeout(resetTimer);
+  var b=$("resetBtn"); b.textContent="Reset"; b.classList.remove("armed");
+}
+function requestReset(){
+  if(!resetArmed){
+    resetArmed=true;
+    var b=$("resetBtn"); b.textContent="Sure?"; b.classList.add("armed");
+    toast("Tap Reset again to return to the Road 2×11 defaults.");
+    resetTimer=setTimeout(disarmReset,3000);
+    return;
+  }
+  disarmReset();
+  state=defaultState(); syncCustomInputs(); commit();
+  toast("Back to defaults: Road 2×11, 50 × 17 selected.");
+}
+/* ================= Keyboard (one function per key) ================= */
+document.addEventListener("keydown",function(e){
+  if(e.metaKey || e.ctrlKey || e.altKey) return;
+  var t=e.target;
+  if(t && t.closest && t.closest("input,select,textarea,[contenteditable]")) return;
+  var ringIdx=state.rings.indexOf(state.sel.ring);
+  var cogIdx=state.cogs.indexOf(state.sel.cog); /* cogs ascending */
+  var inGrid=t && t.closest && t.closest("#matrix,#ladder");
+  var focusKind=inGrid ? (t.closest("#ladder") ? "ladder" : "matrix") : null;
+  switch(e.key){
+    case "ArrowRight": e.preventDefault();
+      selectGear(state.rings[Math.min(ringIdx+1,state.rings.length-1)],state.sel.cog,focusKind); break;
+    case "ArrowLeft": e.preventDefault();
+      selectGear(state.rings[Math.max(ringIdx-1,0)],state.sel.cog,focusKind); break;
+    case "ArrowUp": e.preventDefault(); /* larger cog = easier */
+      selectGear(state.sel.ring,state.cogs[Math.min(cogIdx+1,state.cogs.length-1)],focusKind); break;
+    case "ArrowDown": e.preventDefault();
+      selectGear(state.sel.ring,state.cogs[Math.max(cogIdx-1,0)],focusKind); break;
+    case "u": case "U":
+      state.unit=state.unit==="kmh" ? "mph" : "kmh"; commit(); break;
+    case "s": case "S": saveFile(); break;
+    case "o": case "O": $("fileInput").click(); break;
+    case "r": case "R": requestReset(); break;
+  }
+});
+/* ================= Init & wiring ================= */
+(function init(){
+  var row=$("presetRow");
+  PRESETS.concat([{id:"custom",label:"Custom"}]).forEach(function(p){
+    var b=document.createElement("button");
+    b.type="button"; b.className="chip"; b.textContent=p.label;
+    b.dataset.preset=p.id; b.setAttribute("aria-pressed","false");
+    b.addEventListener("click",function(){
+      if(p.id==="custom"){
+        if(state.presetId!=="custom") toast("Type your chainrings and cogs below, then Apply.");
+        $("ringsInput").focus();
+        $("ringsInput").scrollIntoView({block:"center"});
+      }else applyPreset(p.id);
+    });
+    row.appendChild(b);
+  });
+  $("wheelSelect").innerHTML=WHEELS.map(function(w){
+    return '<option value="'+w.id+'">'+w.label+" ("+w.diameterMm+' mm)</option>';
+  }).join("");
+  $("crankSelect").innerHTML=CRANKS.map(function(c){
+    return '<option value="'+c+'">'+c+' mm</option>';
+  }).join("");
+  $("wheelSelect").addEventListener("change",function(){ state.wheelId=this.value; commit(); });
+  $("crankSelect").addEventListener("change",function(){ state.crankMm=parseFloat(this.value); commit(); });
+  $("unitKmh").addEventListener("click",function(){ state.unit="kmh"; commit(); });
+  $("unitMph").addEventListener("click",function(){ state.unit="mph"; commit(); });
+  $("cadence").addEventListener("input",function(){ state.cadence=parseInt(this.value,10); commit(); });
+  $("matrix").addEventListener("click",function(e){
+    var cell=e.target.closest(".cell"); if(!cell) return;
+    selectGear(parseInt(cell.dataset.ring,10),parseInt(cell.dataset.cog,10),"matrix");
+  });
+  $("ladder").addEventListener("click",function(e){
+    var rung=e.target.closest(".rung"); if(!rung) return;
+    selectGear(parseInt(rung.dataset.ring,10),parseInt(rung.dataset.cog,10),"ladder");
+  });
+  $("customForm").addEventListener("submit",applyCustom);
+  $("saveBtn").addEventListener("click",saveFile);
+  $("openBtn").addEventListener("click",function(){ $("fileInput").click(); });
+  $("fileInput").addEventListener("change",function(){
+    openFile(this.files && this.files[0]); this.value="";
+  });
+  $("copyBtn").addEventListener("click",copySummary);
+  $("resetBtn").addEventListener("click",requestReset);
+  syncCustomInputs();
+  commit(); /* renders instantly and refreshes the autosave */
+})();
+/* Exposed for testing. */
+window.GearTable={ratio:ratio,developmentM:developmentM,speedKmh:speedKmh,
+  gearInches:gearInches,gainRatio:gainRatio,cadenceForKmh:cadenceForKmh,
+  validateData:validateData,isCross:isCross,duplicatesOf:duplicatesOf,
+  PRESETS:PRESETS,WHEELS:WHEELS,
+  getState:function(){ return JSON.parse(JSON.stringify(state)); }};
+</script>
+</body>
+</html>

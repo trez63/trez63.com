@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<!-- Split Signal | Created 2026-12-07 (America/Los_Angeles)
+Purpose: Detect and explain a reversal between subgroup success rates and pooled results.
+Main interaction: Enter counts for two options across two groups, inspect actual mixtures, then give both options the same weights.
+Visual approach: A cobalt-led editorial spread with terracotta and lime sample bands and a prominent rate comparison.
+Distinct from Tradeoff, Drawbag and Queue Weather: compare observed rates using exact arithmetic and reweight the same records to inspect an aggregation reversal.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3efe4">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Daily Build 2026-12-07 — Split Signal</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;background:#f3efe4;color:#1e2541;--navy:#1e2541;--blue:#213d94;--paper:#fffdf4;--muted:#565d71;--lime:#e0ea85;--rose:#f5a283;--line:#ada99f}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button,input:not([type=range]){min-height:46px;border:1px solid #898b99;border-radius:5px;background:var(--paper);padding:8px 11px}
+button{cursor:pointer;touch-action:manipulation;font-weight:680}
+button.primary{background:var(--blue);color:white;border-color:var(--blue)}
+button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid #a14138;outline-offset:3px}
+[hidden]{display:none!important}
+.frame{max-width:1250px;margin:auto;padding-inline:max(28px,env(safe-area-inset-left)) max(28px,env(safe-area-inset-right))}
+header{padding-top:max(16px,env(safe-area-inset-top))}
+.mast,.actions,.heading{display:flex;gap:7px 11px;align-items:center;flex-wrap:wrap}
+.mast,.heading{justify-content:space-between}
+.mast{border-bottom:1px solid var(--line);padding-bottom:10px}
+.brand{font-weight:820;display:flex;align-items:center;gap:8px}
+.mark{width:28px;height:23px;background:var(--rose);border:1px solid var(--navy);display:grid;grid-template-columns:1fr 1fr;transform:skewY(-7deg)}
+.mark:after{content:"";background:var(--lime);grid-column:2;border-left:1px solid var(--navy)}
+.intro{padding-block:19px 17px;display:flex;align-items:end;justify-content:space-between;gap:20px}
+h1{font:normal clamp(3.2rem,7.4vw,7rem)/.88 Georgia,serif;letter-spacing:-.075em}
+.intro p{max-width:44ch;color:var(--muted)}
+.verdict{background:var(--blue);color:#fff;border-radius:8px;padding:15px 18px;margin-bottom:12px}
+.verdict h2{font-size:clamp(1.35rem,3vw,2.2rem);letter-spacing:-.038em}
+.verdict p{color:#f5f4ff;margin-top:4px;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:15px;min-width:0}
+.panel h2,.editor h2{font:normal 1.65rem/1.12 Georgia,serif;letter-spacing:-.04em}
+.help{color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
+.scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:10px}
+.score{border:1px solid #cbc8bc;border-radius:5px;padding:8px;background:#f3f3e9;overflow-wrap:anywhere}
+.score[data-leader=true]{background:#dfe6ff;border-color:#6276b4}
+.score span,.score strong,.score small{display:block}
+.score span{font-weight:700;font-size:.85rem}
+.score strong{font:normal clamp(1.55rem,4vw,3.35rem)/1.1 Georgia,serif;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.score small{font-size:.75rem;color:#474b5a}
+.bands{display:grid;gap:6px;margin-top:8px}
+.bandrow{display:grid;grid-template-columns:minmax(0,1fr) 3fr;align-items:center;gap:7px;font-size:.8rem;overflow-wrap:anywhere}
+.bar{height:12px;background:var(--rose);border-radius:3px;overflow:hidden;border:1px solid #9a886a}
+.bar i{height:100%;display:block;background:var(--lime)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.76rem;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}
+.legend span:before{content:"";display:inline-block;vertical-align:-1px;width:10px;height:10px;border:1px solid #968a69;margin-right:5px;background:var(--lime)}
+.legend span+span:before{background:var(--rose)}
+.slider{display:grid;gap:2px;margin-top:9px}
+.slider label{font-size:.88rem;font-weight:740;overflow-wrap:anywhere}
+.slider input{width:100%;margin:0;height:44px;accent-color:var(--blue)}
+.slider output{font-size:.83rem;color:var(--muted);overflow-wrap:anywhere}
+.editor{margin-top:12px;margin-bottom:max(24px,env(safe-area-inset-bottom))}
+.top-fields{display:grid;grid-template-columns:1.1fr .95fr .95fr;gap:8px;margin-top:11px}
+.top-fields label,.couple label,.name-label{font-size:.81rem;font-weight:700;min-width:0}
+label input:not([type=range]){display:block;width:100%;min-width:0;margin-top:3px;font-size:16px}
+.strata{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:11px 0}
+fieldset{min-width:0;margin:0;border:1px solid #c6bb9f;border-radius:6px;padding:9px;background:#fbf5df}
+fieldset+fieldset{background:#fcecdf;border-color:#cdb59f}
+legend{padding:0 4px;font-weight:730}
+.couple{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.counts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.counts h3{margin:0 0 3px;font-size:.84rem;overflow-wrap:anywhere}
+.group-summary{font-size:.84rem;color:var(--muted);margin-top:8px;overflow-wrap:anywhere}
+.status{font-size:.86rem;overflow-wrap:anywhere}
+.status:not(:empty){margin-top:8px}
+.status[data-bad=true]{color:#922e34}
+[aria-invalid=true]{border-color:#922e34!important}
+dialog{width:min(505px,calc(100% - 26px));max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--navy);padding:17px}
+dialog::backdrop{background:#151934b8}
+dialog p,dialog li+li,dialog .actions{margin-top:8px}
+summary{min-height:44px;padding-block:8px;cursor:pointer}
+textarea{display:block;width:100%;min-height:116px;font:16px/1.4 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:5px;padding:8px;background:#fff}
+@media(hover:hover){button:hover{filter:brightness(.91)}}
+@media(max-width:780px){.frame{padding-inline:max(13px,env(safe-area-inset-left)) max(13px,env(safe-area-inset-right))}.intro{display:block;padding-block:15px}.intro p{margin-top:8px}.grid,.strata{grid-template-columns:1fr}.panel{padding:12px}}
+@media(max-width:450px){.top-fields{grid-template-columns:1fr 1fr}.top-fields label:first-child{grid-column:1/-1}.bandrow{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
+@media(max-width:340px){.mast .actions{width:100%}.counts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="frame">
+<div class="mast"><span class="brand"><span class="mark" aria-hidden="true"></span>Split Signal</span><nav class="actions" aria-label="Project files"><button type="button" id="open">Open</button><button type="button" id="save" class="primary">Save</button><button type="button" id="guide">Guide</button></nav></div>
+<input type="file" id="file" accept=".json,application/json" hidden><p class="status" id="status" role="status"></p>
+<div class="intro"><h1>Split Signal</h1><p>Compare two success rates. Change the group mix and see when the overall numbers tell a different story.</p></div>
+</header>
+<main class="frame">
+<section class="verdict" aria-labelledby="resultTitle"><h2 id="resultTitle"></h2><p id="resultDetail"></p></section>
+<div class="grid">
+<section class="panel" aria-labelledby="observedTitle"><h2 id="observedTitle">Actual mix</h2><p class="help">Total successes divided by total trials for each option.</p><div class="scores" id="actualRates"></div><div class="bands" id="actualMix"></div><p class="legend" id="legend"></p></section>
+<section class="panel" aria-labelledby="sharedTitle"><h2 id="sharedTitle">Same mix</h2><p class="help">Weight both options by the same split between groups.</p><div class="scores" id="sharedRates"></div><div class="slider"><label for="weight" id="weightLabel"></label><input id="weight" type="range" min="0" max="100" step="1" value="50"><output id="weightValue" for="weight"></output></div></section>
+</div>
+<form class="panel editor" id="settings" novalidate aria-labelledby="editTitle">
+<h2 id="editTitle">Enter your counts</h2><p class="help">Edit the labels and enter whole numbers. Each group needs at least one trial per option.</p>
+<div class="top-fields"><label>Success means<input id="event" type="text" maxlength="40"></label><label>Option A<input id="a" type="text" maxlength="32"></label><label>Option B<input id="b" type="text" maxlength="32"></label></div>
+<div class="strata" id="strata"></div>
+<div class="actions"><button type="submit" class="primary" id="apply">Apply counts</button><button type="button" id="revert">Revert edits</button></div><p id="formStatus" class="status" role="status"></p>
+</form>
+</main>
+<dialog id="guideDialog" aria-labelledby="guideTitle"><h2 id="guideTitle" tabindex="-1" autofocus>Read both results</h2><ol><li>Enter successes and trials for each option in each group. The example compares two fictional delivery services.</li><li>Check the group rates. A Simpson’s paradox reversal occurs when the same option has a higher rate in both groups, but a lower overall rate.</li><li>Move the Same mix slider. It applies your chosen weighting to both options. This comparison describes the counts under that mix. Other differences between groups may still matter.</li></ol><p>Rates show up to two decimals. Leaders and ties are based on the exact counts. Save stores your labels, counts, and slider. Open restores those settings. Use Tab and standard browser keys for all controls.</p><div class="actions"><button data-close type="button" class="primary">Done</button></div></dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Replace this comparison?</h2><p>Opening the file replaces the current counts and any unapplied edits.</p><div class="actions"><button id="keep" type="button" autofocus>Keep current comparison</button><button id="replace" type="button" class="primary">Replace</button></div></dialog>
+<dialog id="saveDialog" aria-labelledby="saveTitle"><h2 id="saveTitle" tabindex="-1" autofocus>Save this comparison</h2><p id="saveInfo" role="status"></p><div class="actions"><button id="share" type="button">Share or save to Files</button><button id="again" type="button">Download again</button></div><details><summary>Complete file text</summary><label for="saveText">Copy the complete file text</label><textarea id="saveText" readonly spellcheck="false"></textarea><button id="selectText" type="button">Select text</button></details><div class="actions"><button data-close type="button" class="primary">Done</button></div></dialog>
+<script>
+(() => {
+'use strict';
+
+const maxTrials=100000;
+const maxProjectBytes=16384;
+const whole=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+const exactKeys=(obj,keys)=>obj!==null&&typeof obj==='object'&&!Array.isArray(obj)&&
+Object.keys(obj).length===keys.length&&keys.every(key=>Object.hasOwn(obj,key));
+const validLabel=(label,max)=>typeof label==='string'&&label.trim()===label&&label.length>0&&
+label.length<=max&&!/[\u0000-\u001f\u007f]/.test(label);
+
+function initial() {
+return {event:'On-time deliveries',a:'Swift Parcel',b:'Town Post',weight:50,groups:[
+{name:'Local shipments',aWins:90,aTotal:100,bWins:800,bTotal:1000},
+{name:'Regional shipments',aWins:300,aTotal:1000,bWins:20,bTotal:100}
+]};
+}
+function validate(state) {
+if(!exactKeys(state,['event','a','b','weight','groups'])||!validLabel(state.event,40)||
+!validLabel(state.a,32)||!validLabel(state.b,32)||state.a.toLowerCase()===state.b.toLowerCase()||
+!whole(state.weight,0,100)||!Array.isArray(state.groups)||state.groups.length!==2) {
+throw Error('Expected an outcome, two distinct options, and a mix from 0 to 100.');
+}
+for(const group of state.groups) {
+if(!exactKeys(group,['name','aWins','aTotal','bWins','bTotal'])||!validLabel(group.name,32)||
+!whole(group.aTotal,1,maxTrials)||!whole(group.bTotal,1,maxTrials)||
+!whole(group.aWins,0,group.aTotal)||!whole(group.bWins,0,group.bTotal)) {
+throw Error('Each group needs a name and valid successes and trials.');
+}
+}
+if(state.groups[0].name.toLowerCase()===state.groups[1].name.toLowerCase()) throw Error('Give the two groups different names.');
+const {event,a,b,weight,groups}=state;
+return {event,a,b,weight,groups:groups.map(({name,aWins,aTotal,bWins,bTotal})=>({name,aWins,aTotal,bWins,bTotal}))};
+}
+function serialize(state) {
+return JSON.stringify({app:'split-signal',version:1,comparison:validate(state)},null,2);
+}
+function parseProject(text) {
+let file;
+try {file=JSON.parse(text.replace(/^\uFEFF/,''));}
+catch {throw Error('The file is not valid JSON.');}
+if(!exactKeys(file,['app','version','comparison'])||file.app!=='split-signal') throw Error('Choose a Split Signal project.');
+if(file.version!==1) throw Error('This project version is not supported.');
+return validate(file.comparison);
+}
+const ratio=(n,d)=>({n:BigInt(n),d:BigInt(d)});
+function compare(a,b) {
+const diff=a.n*b.d-b.n*a.d;
+return diff>0n?1:diff<0n?-1:0;
+}
+function percent({n,d}) {
+const hundredths=(n*20000n+d)/(2n*d);
+return String(Number(hundredths)/100)+'%';
+}
+function subgroup(group) {
+return [ratio(group.aWins,group.aTotal),ratio(group.bWins,group.bTotal)];
+}
+function compute(state) {
+const [local,regional]=state.groups;
+const groups=state.groups.map(subgroup);
+const actual=['a','b'].map(key=>ratio(local[key+'Wins']+regional[key+'Wins'],local[key+'Total']+regional[key+'Total']));
+const order=groups.map(rates=>compare(...rates));
+const actualOrder=compare(...actual);
+return {groups,actual,order,actualOrder,reversal:order[0]!==0&&order[0]===order[1]&&actualOrder===-order[0]};
+}
+function sharedRates(groups,weight) {
+const share=BigInt(weight);
+return groups[0].map((left,i)=>{
+const right=groups[1][i];
+return {n:left.n*right.d*share+right.n*left.d*(100n-share),d:left.d*right.d*100n};
+});
+}
+
+
+const get=id=>document.getElementById(id);
+const labelFields=['event','a','b'];
+const countFields=['aWins','aTotal','bWins','bTotal'];
+const options=['a','b'];
+const groupId=(i,name)=>'g'+i+'-'+name;
+const msg=(id,text,bad=false)=>{get(id).textContent=text;get(id).dataset.bad=String(bad);};
+let state=initial();
+let result=compute(state);
+
+function buildGroups() {
+get('strata').innerHTML=[0,1].map(i=>{
+const pair=options.map((side,j)=>{
+const prefix=side.toUpperCase();
+const field=(name,title)=>'<label>'+title+'<input id="'+groupId(i,side+name)+'" type="text" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="Group '+(i+1)+' option '+prefix+' '+title.toLowerCase()+'"></label>';
+return '<div><h3 id="'+groupId(i,'option'+j)+'"></h3><div class="couple">'+field('Wins','Successes')+field('Total','Trials')+'</div></div>';
+}).join('');
+return '<fieldset><legend>Group '+(i+1)+'</legend><label class="name-label">Group name<input type="text" id="'+groupId(i,'name')+'" maxlength="32"></label><div class="counts">'+pair+'</div><p class="group-summary" id="'+groupId(i,'summary')+'"></p></fieldset>';
+}).join('');
+}
+function settingFields() {
+for(const id of labelFields)get(id).value=state[id];
+state.groups.forEach((group,i)=>{
+for(const key of ['name',...countFields])get(groupId(i,key)).value=group[key];
+});
+get('weight').value=state.weight;
+clearErrors();
+}
+function clearErrors() {
+for(const field of get('settings').querySelectorAll('[aria-invalid]'))field.removeAttribute('aria-invalid');
+}
+function settingsChanged() {
+return labelFields.some(id=>get(id).value!==state[id])||state.groups.some((group,i)=>
+['name',...countFields].some(key=>get(groupId(i,key)).value!==String(group[key])));
+}
+function parseCount(id,min,max,message) {
+const raw=get(id).value.trim();
+const value=Number(raw);
+if(!/^\d+$/.test(raw)||!whole(value,min,max)) {
+const error=Error(message);
+error.field=id;
+throw error;
+}
+return value;
+}
+function applySettings(announce=false) {
+if(!settingsChanged())return true;
+clearErrors();
+try {
+const next={...state};
+for(const id of labelFields)next[id]=get(id).value.trim();
+next.groups=state.groups.map((_,i)=>{
+const name=get(groupId(i,'name')).value.trim();
+const group={name};
+for(const key of options) {
+const where='Group '+(i+1)+', option '+key.toUpperCase()+'. ';
+const total=parseCount(groupId(i,key+'Total'),1,maxTrials,where+'Enter 1 to 100,000 trials.');
+group[key+'Total']=total;
+group[key+'Wins']=parseCount(groupId(i,key+'Wins'),0,total,where+'Successes must be a whole number between 0 and the number of trials.');
+}
+return group;
+});
+state=validate(next);
+settingFields();
+render();
+msg('formStatus',announce?'Counts applied.':'');
+return true;
+} catch(error) {
+if(error.field)get(error.field).setAttribute('aria-invalid','true');
+msg('formStatus',error.message+' Showing the last applied counts.',true);
+return false;
+}
+}
+function node(tag,text,className) {
+const element=document.createElement(tag);
+if(text)element.textContent=text;
+if(className)element.className=className;
+return element;
+}
+const winner=order=>order===1?state.a:state.b;
+const sideLabel=(order,index)=>order===0?'Exact tie':order===(index===0?1:-1)?'Higher rate':'Lower rate';
+
+function paintScores(id,rates,exact) {
+const order=compare(...rates);
+get(id).replaceChildren(...options.map((key,i)=>{
+const card=node('div',null,'score');
+card.dataset.leader=String(order===(i===0?1:-1));
+const context=exact?String(rates[i].n)+' of '+String(rates[i].d)+' · ':'';
+card.append(node('span',state[key]),node('strong',percent(rates[i])),node('small',context+sideLabel(order,i)));
+return card;
+}));
+}
+function paintActual() {
+paintScores('actualRates',result.actual,true);
+const [first,second]=state.groups;
+get('actualMix').replaceChildren(...options.map(key=>{
+const row=node('div',null,'bandrow');
+const total=first[key+'Total']+second[key+'Total'];
+const share=ratio(first[key+'Total'],total);
+const rest=ratio(second[key+'Total'],total);
+const bar=node('div',null,'bar');
+bar.setAttribute('role','img');
+bar.setAttribute('aria-label',state[key]+'. '+percent(share)+' '+first.name+', '+percent(rest)+' '+second.name);
+const stripe=node('i');
+stripe.style.width=(Number(share.n)*100/Number(share.d))+'%';
+bar.append(stripe);
+row.append(node('span',state[key]+' · '+percent(share)+' '+first.name),bar);
+return row;
+}));
+get('legend').replaceChildren(...state.groups.map(group=>node('span',group.name)));
+}
+function paintShared() {
+const [first,second]=state.groups;
+paintScores('sharedRates',sharedRates(result.groups,state.weight),false);
+const weights=state.weight+'% '+first.name+' / '+(100-state.weight)+'% '+second.name;
+get('weightValue').textContent=weights;
+get('weight').setAttribute('aria-valuetext',weights);
+}
+function render() {
+result=compute(state);
+const eventText='Outcome: '+state.event+'. ';
+let title,detail;
+if(result.reversal) {
+title='The overall result flips.';
+detail=winner(result.order[0])+' leads in both groups. '+winner(result.actualOrder)+' leads overall because the options have different group mixes.';
+} else if(result.actualOrder===0) {
+title='The overall rates tie.';
+detail='The pooled rates are exactly equal. Check the group results below for differences.';
+} else if(result.order[0]!==0&&result.order[0]===result.order[1]) {
+title='The lead holds in both groups.';
+detail=winner(result.actualOrder)+' has the higher rate in each group and overall.';
+} else {
+title='No option leads in both groups.';
+detail=winner(result.actualOrder)+' has the higher pooled rate. The group rates do not share a strict leader.';
+}
+get('resultTitle').textContent=title;
+get('resultDetail').textContent=eventText+detail;
+state.groups.forEach((group,i)=>{
+for(const [j,key] of options.entries())get(groupId(i,'option'+j)).textContent=state[key];
+const rates=result.groups[i];
+const order=result.order[i];
+get(groupId(i,'summary')).textContent=state.a+' '+percent(rates[0])+' · '+state.b+' '+percent(rates[1])+
+' · '+(order===0?'Exact tie':winner(order)+' leads');
+});
+get('weightLabel').textContent='Share of '+state.groups[0].name;
+paintActual();
+paintShared();
+}
+get('weight').addEventListener('input',event=>{state.weight=Number(event.currentTarget.value);paintShared();});
+get('settings').addEventListener('input',()=>{
+clearErrors();
+msg('formStatus',settingsChanged()?'Apply counts to update the comparison.':'');
+});
+get('settings').addEventListener('submit',event=>{event.preventDefault();applySettings(true);});
+get('revert').addEventListener('click',()=>{settingFields();msg('formStatus','Unapplied edits cleared.');});
+buildGroups();
+settingFields();
+render();
+
+
+const origins=new Map();
+let baseline=serialize(state);
+let pending=null;
+let prepared=null;
+let reading=false;
+const status=(text,bad)=>msg('status',text,bad);
+const dialogOpen=()=>document.querySelector('dialog[open]');
+
+function show(id,origin) {
+origins.set(id,origin);
+get(id).showModal();
+}
+for (const dialog of document.querySelectorAll('dialog')) {
+dialog.addEventListener('close',() => {
+if (dialog.open) return;
+if (dialog.id==='saveDialog') {
+prepared=null;
+get('saveText').value='';
+}
+if (dialog.id==='confirmDialog') pending=null;
+const origin=origins.get(dialog.id);
+const active=document.activeElement;
+if (origin?.isConnected && !origin.disabled && !dialogOpen() &&
+(active===document.body || dialog.contains(active))) origin.focus();
+});
+}
+for (const button of document.querySelectorAll('[data-close]')) {
+button.addEventListener('click',() => button.closest('dialog').close());
+}
+get('guide').addEventListener('click',event => show('guideDialog',event.currentTarget));
+
+function restore(next) {
+state=next;
+baseline=serialize(state);
+settingFields();
+
+render();
+msg('formStatus','');
+status('Comparison opened. Counts and weights restored.');
+}
+function keep() {
+pending=null;
+status('Current comparison kept.');
+}
+get('confirmDialog').addEventListener('cancel',keep);
+get('keep').addEventListener('click',() => { keep();get('confirmDialog').close(); });
+get('replace').addEventListener('click',() => {
+const next=pending;
+pending=null;
+get('confirmDialog').close();
+if (next) restore(next);
+});
+get('open').addEventListener('click',() => {
+if (reading) return;
+get('file').value='';
+try { get('file').click(); }
+catch {status('The file picker could not open.',true);}
+});
+get('file').addEventListener('cancel',() => status('Open canceled. Current comparison kept.'));
+get('file').addEventListener('change',async event => {
+const file=event.currentTarget.files?.[0];
+if (!file || reading) return;
+reading=true;
+get('open').disabled=true;
+try {
+if (file.size>maxProjectBytes) throw Error('Choose a Split Signal project of 16 KB or less.');
+let text;
+try {text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());}
+catch {throw Error('The file could not be read as UTF-8.');}
+const next=parseProject(text);
+if (dialogOpen()) throw Error('Close the current dialog and try again.');
+if (settingsChanged() || serialize(state)!==baseline) {
+pending=next;
+show('confirmDialog',get('open'));
+} else restore(next);
+} catch (error) {
+status(error.message+' Current comparison kept.',true);
+} finally {
+get('file').value='';
+reading=false;
+get('open').disabled=false;
+if (document.activeElement===document.body && !dialogOpen()) get('open').focus();
+}
+});
+
+function download() {
+if (!prepared) return;
+const link=document.createElement('a');
+let url;
+try {
+try {if (prepared.blob) url=URL.createObjectURL(prepared.blob);} catch {}
+link.href=url || 'data:'+prepared.mime+';charset=utf-8,'+encodeURIComponent(prepared.text);
+link.download=prepared.name;
+document.body.append(link);
+link.click();
+get('saveInfo').textContent='Check Downloads for '+prepared.name+'.';
+} catch {
+get('saveInfo').textContent='Downloading is unavailable. Copy the complete file text below.';
+} finally {
+link.remove();
+if (url) setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+}
+function saveFile(origin) {
+if (reading) return;
+if (!applySettings()) {get('formStatus').scrollIntoView({block:'nearest'});return;}
+status('');
+const text=serialize(state);
+const mime='application/json';
+const name='split-signal-comparison.json';
+prepared={text,mime,name,blob:null,file:null};
+try {
+prepared.blob=new Blob([text],{type:mime});
+const file=new File([prepared.blob],name,{type:mime});
+if (navigator.share && navigator.canShare?.({files:[file]})) prepared.file=file;
+} catch {}
+
+get('saveText').value=text;
+get('saveDialog').querySelector('details').open=false;
+get('share').hidden=!prepared.file;
+download();
+show('saveDialog',origin);
+}
+get('save').addEventListener('click',event => saveFile(event.currentTarget));
+get('again').addEventListener('click',download);
+get('selectText').addEventListener('click',()=>{get('saveText').focus();get('saveText').select();});
+get('share').addEventListener('click',async () => {
+const item=prepared;
+if (!item?.file) return;
+try {
+await navigator.share({files:[item.file]});
+if (item===prepared) get('saveInfo').textContent='Share sheet completed.';
+} catch (error) {
+if (item===prepared) get('saveInfo').textContent=error.name==='AbortError'?'Sharing canceled.':'Use Download again or copy the complete file text.';
+}
+});
+
+})();
+</script>
+</body>
+</html>

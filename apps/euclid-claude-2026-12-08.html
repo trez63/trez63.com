@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Build 2026-12-08 — Euclid</title>
+<meta name="claude:search" content="Euclid is a straightedge-and-compass construction puzzle game, in the spirit of Euclidea. Each level gives a few points or a circle and asks for a classic construction: midpoint, equilateral triangle, angle bisector, perpendiculars, parallel, square, hexagon, tangent, lost centre. You draw lines through two points and circles about a centre; every intersection becomes a new point, and the move count is scored against par. Blueprint-style canvas, dark and light themes, sandbox mode, save and open as JSON.">
+<style>
+:root{--bg:#0e1a2b;--panel:#142539;--ink:#e7eef7;--mute:#8ea3bb;--given:#f4b556;--ghost:rgba(231,238,247,.3);--pend:#5fd3ff;--ok:#6fe3a0;--grid:rgba(231,238,247,.07);--btn:#1c3453;--btnon:#5fd3ff;--btnonink:#0e1a2b;--line:#e7eef7;--err:#ff7b7b}
+[data-theme=light]{--bg:#f4eee2;--panel:#fffaf1;--ink:#263039;--mute:#6a7684;--given:#c4611c;--ghost:rgba(38,48,57,.32);--pend:#1a6fd6;--ok:#1f9a58;--grid:rgba(38,48,57,.08);--btn:#e8dcc4;--btnon:#1a6fd6;--btnonink:#fff;--line:#263039;--err:#c62828}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:grid;grid-template-rows:auto 1fr auto;height:100dvh;overflow:hidden;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--panel);flex-wrap:wrap}
+h1{font:600 22px Georgia,'Iowan Old Style','Times New Roman',serif;letter-spacing:.04em}
+h1 span{color:var(--given)}
+#lvl{flex:1;min-width:160px}
+#lvl b{display:block;font-size:14px}
+#lvl small{color:var(--mute);font-size:12px}
+#score{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute)}
+#score b{color:var(--ink);font-size:18px}
+main{position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+footer{display:flex;gap:6px;padding:8px 10px;background:var(--panel);flex-wrap:wrap;justify-content:center}
+button{min-width:44px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:var(--btn);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button[aria-pressed=true]{background:var(--btnon);color:var(--btnonink)}
+button:disabled{opacity:.4;cursor:default}
+button.icon{font-size:18px}
+.sep{width:1px;background:var(--grid);margin:4px 2px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.ov.show{display:flex}
+.card{background:var(--panel);color:var(--ink);border-radius:14px;max-width:560px;width:100%;max-height:90dvh;overflow:auto;padding:20px 22px}
+.card h2{font:600 20px Georgia,serif;margin-bottom:8px}
+.card p,.card li{margin:6px 0;color:var(--ink)}
+.card ul{padding-left:18px}
+kbd{background:var(--btn);padding:1px 6px;border-radius:5px;font:12px ui-monospace,monospace}
+.lv{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:4px 0;padding:8px 12px;min-height:52px}
+.lv .n{flex:1}.lv .n small{display:block;color:var(--mute);font-weight:400}
+.lv .st{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.lv .st b{color:var(--ok)}
+#toast{position:fixed;left:50%;bottom:calc(124px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--panel);color:var(--ink);border:2px solid var(--ok);border-radius:14px;padding:12px 16px;display:none;align-items:center;gap:12px;z-index:8;max-width:94vw;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#toast.show{display:flex}#toast button{white-space:nowrap}#toastmsg{white-space:nowrap}#toast.err{border-color:var(--err)}
+#file{display:none}
+nav{display:flex;gap:6px}
+@media (max-width:560px){h1{font-size:19px}nav{flex-basis:100%;justify-content:center}button{padding:0 10px}#lvl{min-width:120px}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Euclid<span>.</span></h1>
+ <div id="lvl"><b></b><small></small></div>
+ <div id="score"><b>0</b> moves · par <span id="par">–</span></div>
+ <nav>
+  <button class="icon" id="prev" title="Previous level (B)">‹</button>
+  <button id="levels" title="Levels">Levels</button>
+  <button class="icon" id="next" title="Next level (N)">›</button>
+  <button class="icon" id="theme" title="Theme (T)">◐</button>
+  <button class="icon" id="help" title="Help (Ctrl+/)">?</button>
+ </nav>
+</header>
+<main><canvas id="cv"></canvas></main>
+<footer>
+ <button data-tool="p" title="Point (P)">● Point</button>
+ <button data-tool="l" title="Line (L)">╱ Line</button>
+ <button data-tool="c" title="Circle (C)">○ Circle</button>
+ <span class="sep"></span>
+ <button id="undo" title="Undo (Z)">↶ Undo</button>
+ <button id="reset" title="Restart level (R)">↺ Reset</button>
+ <button id="ghost" title="Show goal (G)" aria-pressed="true">◌ Goal</button>
+ <span class="sep"></span>
+ <button id="save" title="Save (Ctrl+S)">Save</button>
+ <button id="open" title="Open (Ctrl+O)">Open</button>
+ <input type="file" id="file" accept=".json,application/json">
+</footer>
+<div id="toast"><span id="toastmsg"></span><button id="toastbtn">Next ›</button><button id="toastx" class="icon">×</button></div>
+
+<div class="ov" id="helpov"><div class="card">
+ <h2>Euclid — straightedge &amp; compass</h2>
+ <p>Each level gives you a few points and asks for a construction. You have only a straightedge (a line through two points) and a compass (a circle through a point around a centre). Every intersection appears as a new point you can build on. Fewer moves than par earns a star.</p>
+ <ul>
+  <li><b>Line:</b> tap two points. <b>Circle:</b> tap the centre, then a point on it.</li>
+  <li>Tapping empty space makes a new point; it snaps onto a nearby line or circle.</li>
+  <li>Only lines and circles count as moves. The dashed shape is the goal.</li>
+ </ul>
+ <p><b>Keys</b> (bonus, every action is also a button):
+  <kbd>P</kbd> point · <kbd>L</kbd> line · <kbd>C</kbd> circle · <kbd>Z</kbd>/<kbd>Ctrl+Z</kbd> undo · <kbd>R</kbd> reset ·
+  <kbd>G</kbd> goal ghost · <kbd>N</kbd>/<kbd>B</kbd> next/previous level · <kbd>T</kbd> theme ·
+  <kbd>Ctrl+S</kbd> save · <kbd>Ctrl+O</kbd> open · <kbd>Esc</kbd> cancel · <kbd>Ctrl+/</kbd> this help</p>
+ <p><small>Save writes a JSON file of the level, every move and your best scores; Open restores it exactly. Downloads work when this file is opened directly (the artifact viewer blocks them).</small></p>
+ <button id="helpx">Close</button>
+</div></div>
+<div class="ov" id="lvov"><div class="card"><h2>Levels</h2><div id="lvlist"></div><button id="lvx">Close</button></div></div>
+
+<script>
+'use strict';
+/* ---------- levels: world is a 100×100 square, y down ---------- */
+const LEVELS=(()=>{
+ const P=(x,y,label)=>({x,y,label}), L=(p,q)=>({t:'l',p,q}), Pt=(x,y)=>({t:'p',x,y});
+ const h=30*Math.sqrt(3)/2;                       // equilateral height on side 30
+ const bx=60-25, by=25-70, bn=Math.hypot(bx,by);  // angle bisector direction at O
+ const bis={x:25+1+bx/bn, y:70+by/bn};
+ const hex=k=>({x:50+25*Math.cos(k*Math.PI/3), y:50+25*Math.sin(k*Math.PI/3)});
+ const O={x:40,y:56},R=18,PP={x:82,y:28};          // tangent level
+ const th=Math.atan2(PP.y-O.y,PP.x-O.x), al=Math.acos(R/Math.hypot(PP.x-O.x,PP.y-O.y));
+ const T=s=>({x:O.x+R*Math.cos(th+s*al), y:O.y+R*Math.sin(th+s*al)});
+ const ring=k=>[L(hex(k),hex(k+1))];
+ return [
+ {name:'Sandbox',desc:'No goal. Draw freely.',par:0,
+  given:()=>({points:[P(30,55,'A'),P(70,55,'B')],lines:[],circles:[]})},
+ {name:'Midpoint',desc:'Construct the midpoint of AB.',par:3,
+  given:()=>({points:[P(30,55,'A'),P(70,55,'B')],lines:[[0,1]],circles:[]}),goals:[[Pt(50,55)]]},
+ {name:'Equilateral triangle',desc:'Build an equilateral triangle on AB.',par:4,
+  given:()=>({points:[P(32,60,'A'),P(68,60,'B')],lines:[[0,1]],circles:[]}),
+  goals:[[L({x:32,y:60},{x:50,y:60-h}),L({x:68,y:60},{x:50,y:60-h})],[L({x:32,y:60},{x:50,y:60+h}),L({x:68,y:60},{x:50,y:60+h})]]},
+ {name:'Angle bisector',desc:'Bisect the angle AOB.',par:4,
+  given:()=>({points:[P(25,70,'O'),P(85,70,'A'),P(60,25,'B')],lines:[[0,1],[0,2]],circles:[]}),goals:[[L({x:25,y:70},bis)]]},
+ {name:'Perpendicular at P',desc:'Raise a perpendicular to AB at the point P.',par:3,
+  given:()=>({points:[P(20,62,'A'),P(80,62,'B'),P(44,62,'P')],lines:[[0,1]],circles:[]}),goals:[[L({x:44,y:62},{x:44,y:30})]]},
+ {name:'Perpendicular from P',desc:'Drop a perpendicular from P onto AB.',par:3,
+  given:()=>({points:[P(20,68,'A'),P(80,68,'B'),P(42,30,'P')],lines:[[0,1]],circles:[]}),goals:[[L({x:42,y:30},{x:42,y:68})]]},
+ {name:'Parallel through P',desc:'Draw the line through P parallel to AB.',par:4,
+  given:()=>({points:[P(20,66,'A'),P(80,66,'B'),P(46,34,'P')],lines:[[0,1]],circles:[]}),goals:[[L({x:46,y:34},{x:90,y:34})]]},
+ {name:'Square',desc:'Complete a square with side AB.',par:8,
+  given:()=>({points:[P(35,60,'A'),P(65,60,'B')],lines:[[0,1]],circles:[]}),
+  goals:[[L({x:35,y:60},{x:35,y:30}),L({x:65,y:60},{x:65,y:30}),L({x:35,y:30},{x:65,y:30})],
+         [L({x:35,y:60},{x:35,y:90}),L({x:65,y:60},{x:65,y:90}),L({x:35,y:90},{x:65,y:90})]]},
+ {name:'Hexagon',desc:'Inscribe a regular hexagon with vertex A in the circle.',par:10,
+  given:()=>({points:[P(50,50,'O'),P(75,50,'A')],lines:[],circles:[[0,1]]}),goals:[[0,1,2,3,4,5].map(k=>ring(k)[0])]},
+ {name:'Tangent',desc:'Draw a tangent from P to the circle.',par:6,
+  given:()=>({points:[P(O.x,O.y,'O'),P(PP.x,PP.y,'P')],lines:[],circles:[{cx:O.x,cy:O.y,r:R}]}),goals:[[L(PP,T(1))],[L(PP,T(-1))]]},
+ {name:'Lost centre',desc:'Find the centre of the circle. Tap the circle to put points on it.',par:6,
+  given:()=>({points:[],lines:[],circles:[{cx:50,cy:50,r:26}]}),goals:[[Pt(50,50)]]},
+ ];
+})();
+
+/* ---------- geometry kernel ---------- */
+const EPS=1e-6, TOL=1e-4;
+const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
+const distPL=(p,l)=>Math.abs((p.x-l.x)*l.dy-(p.y-l.y)*l.dx);
+function xLL(l,m){const den=l.dx*m.dy-l.dy*m.dx; if(Math.abs(den)<1e-12)return[];
+ const t=((m.x-l.x)*m.dy-(m.y-l.y)*m.dx)/den; return[{x:l.x+l.dx*t,y:l.y+l.dy*t}];}
+function xLC(l,c){const fx=l.x-c.cx,fy=l.y-c.cy,b=fx*l.dx+fy*l.dy,disc=b*b-(fx*fx+fy*fy-c.r*c.r);
+ if(disc<-1e-9)return[]; const s=Math.sqrt(Math.max(0,disc)); return(s<1e-9?[-b]:[-b-s,-b+s]).map(t=>({x:l.x+l.dx*t,y:l.y+l.dy*t}));}
+function xCC(a,b){const dx=b.cx-a.cx,dy=b.cy-a.cy,d=Math.hypot(dx,dy);
+ if(d<1e-12||d>a.r+b.r+1e-9||d<Math.abs(a.r-b.r)-1e-9)return[];
+ const l=(a.r*a.r-b.r*b.r+d*d)/(2*d), h=Math.sqrt(Math.max(0,a.r*a.r-l*l)), mx=a.cx+dx*l/d, my=a.cy+dy*l/d;
+ return h<1e-9?[{x:mx,y:my}]:[{x:mx-h*dy/d,y:my+h*dx/d},{x:mx+h*dy/d,y:my-h*dx/d}];}
+
+/* ---------- state ---------- */
+let lvl=1, steps=[], points=[], lines=[], circles=[], tool='l', pend=null, hover=null, moves=0, solved=false, announced=false, showGhost=true;
+let progress={}; try{progress=JSON.parse(localStorage.getItem('euclid-best')||'{}')}catch(e){}
+const now=()=>performance.now();
+function addPoint(x,y,extra){ if(points.some(p=>Math.hypot(p.x-x,p.y-y)<EPS))return; points.push(Object.assign({x,y,born:now()},extra)); }
+function addLine(a,b,given){ const p=points[a],q=points[b]; if(!p||!q||dist(p,q)<EPS)return false;
+ const n=dist(p,q), l={x:p.x,y:p.y,dx:(q.x-p.x)/n,dy:(q.y-p.y)/n,a,b,given,born:now()};
+ for(const m of lines) xLL(l,m).forEach(r=>addPoint(r.x,r.y));
+ for(const c of circles) xLC(l,c).forEach(r=>addPoint(r.x,r.y));
+ lines.push(l); return true; }
+function addCircle(c,p,given){ const o=points[c],q=points[p]; if(!o||!q||dist(o,q)<EPS)return false;
+ const k={cx:o.x,cy:o.y,r:dist(o,q),c,p,given,born:now()}; pushCircle(k); return true; }
+function pushCircle(k){ for(const l of lines) xLC(l,k).forEach(r=>addPoint(r.x,r.y));
+ for(const o of circles) xCC(k,o).forEach(r=>addPoint(r.x,r.y)); circles.push(k); }
+function rebuild(){ const g=LEVELS[lvl].given(); points=g.points.map(p=>({...p,given:true})); lines=[]; circles=[];
+ g.lines.forEach(([a,b])=>addLine(a,b,true));
+ g.circles.forEach(c=>Array.isArray(c)?addCircle(c[0],c[1],true):pushCircle({...c,given:true}));
+ for(const s of steps){ if(s.t==='p')addPoint(s.x,s.y,{free:true}); else if(s.t==='l')addLine(s.a,s.b); else addCircle(s.c,s.p); }
+ for(const o of [...points,...lines,...circles]) o.born=0;
+ pend=null; afterChange(); }
+function reqOK(r){ if(r.t==='p')return points.some(p=>Math.hypot(p.x-r.x,p.y-r.y)<TOL);
+ return lines.some(l=>distPL(r.p,l)<TOL&&distPL(r.q,l)<TOL); }
+function checkGoal(){ const g=LEVELS[lvl].goals; return !!g&&g.some(alt=>alt.every(reqOK)); }
+function afterChange(){ moves=steps.filter(s=>s.t!=='p').length; solved=checkGoal();
+ const L=LEVELS[lvl]; document.querySelector('#lvl b').textContent=`${lvl}. ${L.name}`; document.querySelector('#lvl small').textContent=L.desc;
+ document.querySelector('#score b').textContent=moves; document.getElementById('par').textContent=L.par||'–';
+ document.getElementById('undo').disabled=!steps.length;
+ if(solved&&!announced){ announced=true; const best=progress[lvl]; if(best===undefined||moves<best){progress[lvl]=moves; try{localStorage.setItem('euclid-best',JSON.stringify(progress))}catch(e){}}
+  toast(`Solved in ${moves} move${moves===1?'':'s'} · par ${L.par} ${moves<=L.par?'★':'✓'}`, lvl<LEVELS.length-1); }
+ draw(); }
+function loadLevel(i,keep){ lvl=(i+LEVELS.length)%LEVELS.length; if(!keep)steps=[]; announced=false; hideToast(); rebuild(); }
+
+/* ---------- canvas ---------- */
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+let W=0,H=0,S=1,OX=0,OY=0,DPR=1;
+const toS=p=>[OX+p.x*S,OY+p.y*S], toW=(sx,sy)=>({x:(sx-OX)/S,y:(sy-OY)/S});
+function resize(){ const r=cv.parentElement.getBoundingClientRect(); DPR=Math.min(3,devicePixelRatio||1); W=r.width;H=r.height;
+ cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); ctx.setTransform(DPR,0,0,DPR,0,0);
+ S=Math.min(W,H)/100; OX=(W-100*S)/2; OY=(H-100*S)/2; draw(); }
+new ResizeObserver(resize).observe(cv.parentElement);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let animUntil=0;
+function draw(){ const t=now(), C={ink:css('--line'),given:css('--given'),ghost:css('--ghost'),pend:css('--pend'),ok:css('--ok'),grid:css('--grid'),mute:css('--mute')};
+ ctx.clearRect(0,0,W,H);
+ ctx.strokeStyle=C.grid; ctx.lineWidth=1; ctx.beginPath();
+ for(let g=-100;g<=200;g+=10){ const [x]=toS({x:g,y:0}),[,y]=toS({x:0,y:g}); ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.moveTo(0,y);ctx.lineTo(W,y);} ctx.stroke();
+ const L=LEVELS[lvl];
+ if(L.goals&&(showGhost||solved)){ ctx.save(); ctx.setLineDash(solved?[]:[6,6]); ctx.strokeStyle=solved?C.ok:C.ghost; ctx.lineWidth=solved?2.5:1.5;
+  const alt=solved?L.goals.find(a=>a.every(reqOK)):L.goals[0];
+  for(const r of alt){ if(r.t==='p'){const [x,y]=toS(r);ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.stroke();}
+   else{ const dx=r.q.x-r.p.x,dy=r.q.y-r.p.y,n=Math.hypot(dx,dy); strokeLine({x:r.p.x,y:r.p.y,dx:dx/n,dy:dy/n}); } }
+  ctx.restore(); }
+ for(const l of lines){ const a=Math.min(1,(t-l.born)/350); ctx.strokeStyle=l.given?C.given:C.ink; ctx.lineWidth=l.given?2:1.4; ctx.globalAlpha=.35+.65*a; strokeLine(l,a); }
+ for(const c of circles){ const a=Math.min(1,(t-c.born)/450); const [x,y]=toS({x:c.cx,y:c.cy}); ctx.strokeStyle=c.given?C.given:C.ink; ctx.lineWidth=c.given?2:1.4; ctx.globalAlpha=.4+.6*a;
+  ctx.beginPath(); ctx.arc(x,y,c.r*S,-Math.PI/2,-Math.PI/2+a*2*Math.PI); ctx.stroke(); if(t-c.born<450)animUntil=Math.max(animUntil,c.born+450); }
+ ctx.globalAlpha=1;
+ if(pend!==null&&hover&&hover.pos){ ctx.save(); ctx.setLineDash([4,5]); ctx.strokeStyle=C.pend; ctx.lineWidth=1.2; const p=points[pend],q=hover.pos; const n=dist(p,q);
+  if(n>EPS){ if(tool==='l')strokeLine({x:p.x,y:p.y,dx:(q.x-p.x)/n,dy:(q.y-p.y)/n}); else{const [x,y]=toS(p);ctx.beginPath();ctx.arc(x,y,n*S,0,7);ctx.stroke();} } ctx.restore(); }
+ points.forEach((p,i)=>{ const [x,y]=toS(p); const hot=i===pend||(hover&&hover.idx===i); const r=p.given?4.5:p.free?4:3;
+  ctx.beginPath(); ctx.arc(x,y,hot?r+3:r,0,7); ctx.fillStyle=p.given?C.given:hot?C.pend:C.ink; ctx.fill();
+  if(!p.given){ctx.beginPath();ctx.arc(x,y,Math.max(1,r-2),0,7);ctx.fillStyle=css('--bg');ctx.fill();}
+  if(p.label){ ctx.fillStyle=C.given; ctx.font='600 15px Georgia,serif'; ctx.fillText(p.label,x+8,y-8); } });
+ if(hover&&hover.idx===null&&hover.pos&&tool){ const [x,y]=toS(hover.pos); ctx.strokeStyle=C.pend; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x-7,y);ctx.lineTo(x+7,y);ctx.moveTo(x,y-7);ctx.lineTo(x,y+7); ctx.stroke(); }
+ if(t<animUntil)requestAnimationFrame(draw); }
+function strokeLine(l,a=1){ const [x1,y1]=toS({x:l.x-l.dx*1e4*a,y:l.y-l.dy*1e4*a}),[x2,y2]=toS({x:l.x+l.dx*1e4*a,y:l.y+l.dy*1e4*a}); ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke(); }
+
+/* ---------- picking ---------- */
+function pick(sx,sy){ const w=toW(sx,sy), R=20/S; let idx=null,best=R;
+ points.forEach((p,i)=>{const d=dist(p,w); if(d<best){best=d;idx=i;}});
+ if(idx!==null)return{idx,pos:points[idx]};
+ let pos=w,bd=R;                                   // snap a new point onto the nearest line or circle
+ for(const l of lines){ const d=distPL(w,l); if(d<bd){bd=d; const t=(w.x-l.x)*l.dx+(w.y-l.y)*l.dy; pos={x:l.x+l.dx*t,y:l.y+l.dy*t};} }
+ for(const c of circles){ const d=Math.abs(dist(w,{x:c.cx,y:c.cy})-c.r); if(d<bd){bd=d; const a=Math.atan2(w.y-c.cy,w.x-c.cx); pos={x:c.cx+c.r*Math.cos(a),y:c.cy+c.r*Math.sin(a)};} }
+ return{idx:null,pos}; }
+function tap(sx,sy){ const h=pick(sx,sy); let idx=h.idx;
+ if(idx===null){ steps.push({t:'p',x:h.pos.x,y:h.pos.y}); addPoint(h.pos.x,h.pos.y,{free:true}); idx=points.length-1; }
+ if(tool==='p'){ pend=null; afterChange(); return; }
+ if(pend===null){ pend=idx; draw(); return; }
+ if(idx===pend){ pend=null; draw(); return; }
+ const ok=tool==='l'?addLine(pend,idx):addCircle(pend,idx);
+ if(ok){ steps.push(tool==='l'?{t:'l',a:pend,b:idx}:{t:'c',c:pend,p:idx}); animUntil=now()+450; }
+ pend=null; afterChange(); }
+let down=null;
+cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,id:e.pointerId}; cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointerup',e=>{ if(!down)return; const r=cv.getBoundingClientRect(); if(Math.hypot(e.clientX-down.x,e.clientY-down.y)<10)tap(e.clientX-r.left,e.clientY-r.top); down=null; if(e.pointerType!=='mouse'){hover=null;draw();} });
+cv.addEventListener('pointermove',e=>{ if(e.pointerType!=='mouse')return; const r=cv.getBoundingClientRect(); hover=pick(e.clientX-r.left,e.clientY-r.top); draw(); });
+cv.addEventListener('pointerleave',()=>{hover=null;draw();});
+
+/* ---------- UI ---------- */
+const $=s=>document.querySelector(s);
+function setTool(t){ tool=t; pend=null; document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t)); draw(); }
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+function undo(){ if(!steps.length)return; steps.pop(); hideToast(); rebuild(); if(!solved)announced=false; }
+$('#undo').onclick=undo;
+$('#reset').onclick=()=>loadLevel(lvl);
+$('#ghost').onclick=()=>{showGhost=!showGhost; $('#ghost').setAttribute('aria-pressed',showGhost); draw();};
+$('#prev').onclick=()=>loadLevel(lvl-1); $('#next').onclick=()=>loadLevel(lvl+1);
+$('#toastbtn').onclick=()=>loadLevel(lvl+1); $('#toastx').onclick=hideToast;
+function toast(msg,nextBtn,err){ $('#toastmsg').textContent=msg; $('#toastbtn').style.display=nextBtn?'':'none'; const t=$('#toast'); t.classList.toggle('err',!!err); t.classList.add('show'); if(err)setTimeout(hideToast,4000); }
+function hideToast(){ $('#toast').classList.remove('show'); }
+function openOv(id){ $('#'+id).classList.add('show'); } function closeOv(){ document.querySelectorAll('.ov').forEach(o=>o.classList.remove('show')); }
+$('#help').onclick=()=>openOv('helpov'); $('#helpx').onclick=closeOv; $('#lvx').onclick=closeOv;
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeOv();}));
+$('#levels').onclick=()=>{ const box=$('#lvlist'); box.innerHTML='';
+ LEVELS.forEach((L,i)=>{ const b=document.createElement('button'); b.className='lv'; const best=progress[i];
+  b.innerHTML=`<span class="n">${i}. ${L.name}<small>${L.desc}</small></span><span class="st">${L.par?`par ${L.par}`:''}${best!==undefined?` · best <b>${best}${best<=L.par?' ★':''}</b>`:''}</span>`;
+  b.onclick=()=>{closeOv();loadLevel(i);}; box.appendChild(b); }); openOv('lvov'); };
+function setTheme(t){ document.documentElement.dataset.theme=t; try{localStorage.setItem('euclid-theme',t)}catch(e){} draw(); }
+$('#theme').onclick=()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light');
+let th='dark'; try{th=localStorage.getItem('euclid-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){} setTheme(th);
+
+/* ---------- save / open ---------- */
+function save(){ const data={app:'euclid',version:1,saved:new Date().toISOString(),level:lvl,steps,showGhost,theme:document.documentElement.dataset.theme,progress};
+ const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+ a.download=`euclid-${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+function restore(data){ if(!data||data.app!=='euclid'||data.version!==1)throw new Error('Not a Euclid save file');
+ if(!Number.isInteger(data.level)||data.level<0||data.level>=LEVELS.length||!Array.isArray(data.steps))throw new Error('Save file is damaged');
+ for(const s of data.steps){ if(!(s.t==='p'&&isFinite(s.x)&&isFinite(s.y))&&!(s.t==='l'&&Number.isInteger(s.a)&&Number.isInteger(s.b))&&!(s.t==='c'&&Number.isInteger(s.c)&&Number.isInteger(s.p)))throw new Error('Save file is damaged'); }
+ if(data.progress&&typeof data.progress==='object')progress={...progress,...data.progress};
+ showGhost=data.showGhost!==false; $('#ghost').setAttribute('aria-pressed',showGhost); if(data.theme)setTheme(data.theme);
+ steps=data.steps.map(s=>({...s})); loadLevel(data.level,true); announced=solved; }
+$('#save').onclick=save; $('#open').onclick=()=>$('#file').click();
+$('#file').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(!f)return; const rd=new FileReader();
+ rd.onload=()=>{ try{restore(JSON.parse(rd.result)); toast(`Opened ${f.name}`,false);}catch(err){toast(`Could not open: ${err.message}`,false,true);} }; rd.readAsText(f); });
+
+/* ---------- keyboard (every action also has a button) ---------- */
+addEventListener('keydown',e=>{ const tg=e.target; if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'||tg.isContentEditable))return;
+ const k=e.key.toLowerCase(), mod=e.ctrlKey||e.metaKey;
+ if(mod&&k==='/'){e.preventDefault();$('#helpov').classList.contains('show')?closeOv():openOv('helpov');return;}
+ if(mod&&k==='s'){e.preventDefault();save();return;}
+ if(mod&&k==='o'){e.preventDefault();$('#file').click();return;}
+ if(mod&&k==='z'){e.preventDefault();undo();return;}
+ if(mod||e.altKey)return;
+ if(k==='escape'){ if(document.querySelector('.ov.show'))closeOv(); else{pend=null;hideToast();draw();} return; }
+ if(k==='?'){openOv('helpov');return;}
+ ({p:()=>setTool('p'),l:()=>setTool('l'),c:()=>setTool('c'),z:undo,r:()=>loadLevel(lvl),g:()=>$('#ghost').click(),n:()=>loadLevel(lvl+1),b:()=>loadLevel(lvl-1),t:()=>$('#theme').click()}[k]||(()=>{}))(); });
+
+setTool('l'); loadLevel(1);
+</script>
+</body>
+</html>

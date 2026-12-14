@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Daily Build 2026-12-09 — Keyer</title>
+<style>
+  /* ===== Palette & base ===== */
+ :root{--bg:#0f151c;--panel:#18222c;--panel2:#1e2a36;--line:#2a3948;--brass:#c9a227;--cream:#ece5d3;--muted:#9fb0bd;--amber:#ffb020;--green:#46d39a;--red:#ff6b5e;--teal:#5ec8c0;--radius:16px;}
+ *{box-sizing:border-box}
+ html{-webkit-text-size-adjust:100%}
+ body{margin:0;background:var(--bg);color:var(--cream);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.45;padding:16px 16px calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));}
+ .wrap{max-width:900px;margin:0 auto}
+ button{font:inherit;color:inherit;cursor:pointer;min-height:44px}
+ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+ h2{font-size:1.05rem;margin:0 0 10px;letter-spacing:.02em}
+ .muted{color:var(--muted)}
+ .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  /* ===== Stats strip & toolbar ===== */
+ .stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+ .stat{flex:1 1 140px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center;min-width:0;}
+ .stat b{display:block;font-size:1.25rem;color:var(--brass);line-height:1.15}
+ .stat span{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+ .toolbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-bottom:12px}
+ .btn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:600;}
+ .btn:hover{border-color:var(--brass)}
+ .btn.primary{background:var(--brass);border-color:var(--brass);color:#1a1405}
+ .btn.teal{background:transparent;border-color:var(--teal);color:var(--teal)}
+ .btn.armed{background:var(--red);border-color:var(--red);color:#2a0a07}
+ .btn:disabled{opacity:.45;cursor:not-allowed}
+  /* ===== Tabs & panels ===== */
+ .tabs{display:flex;gap:6px;margin-bottom:12px}
+ .tab{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 8px;font-weight:700;font-size:1rem;color:var(--muted);}
+ .tab[aria-selected="true"]{background:var(--panel2);color:var(--brass);border-color:var(--brass)}
+ .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px}
+ [hidden]{display:none !important}
+  /* ===== Chips, progress, lamp ===== */
+ .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+ .chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:10px 16px;font-weight:600;color:var(--muted);}
+ .chip[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#1a1405}
+ .track{height:10px;background:#0b1016;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+ .fill{height:100%;width:0;background:var(--teal);border-radius:999px;transition:width .3s ease}
+ .lamp{width:20px;height:20px;border-radius:50%;flex:none;background:#33424f;border:2px solid var(--line);}
+ .lamp.on{background:var(--amber);border-color:var(--amber);box-shadow:0 0 18px 4px rgba(255,176,32,.55)}
+  /* ===== Send mode ===== */
+ .send-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+ .key-zone{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+ .lamp-row{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.9rem}
+ #keyBtn{width:min(210px,62vw);height:min(210px,62vw);border-radius:50%;border:6px solid #8a6d14;color:#241a04;font-weight:800;font-size:1.5rem;letter-spacing:.14em;background:radial-gradient(circle at 35% 30%,#f3d97b,var(--brass) 55%,#96771a);box-shadow:0 10px 0 #5e4a0e,0 18px 28px rgba(0,0,0,.5);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+ #keyBtn small{display:block;font-size:.72rem;font-weight:700;letter-spacing:.08em;margin-top:4px}
+ #keyBtn.pressed{transform:translateY(8px);box-shadow:0 2px 0 #5e4a0e,0 8px 16px rgba(0,0,0,.5)}
+ .preview{min-height:52px;font-size:1.6rem}
+ .preview .prov{color:var(--amber)}
+ .preview .decoded{color:var(--teal);font-weight:800}
+ .preview-hint{color:var(--muted);font-size:.92rem;min-height:22px}
+ .controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:16px}
+ .controls label{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}
+ .controls input[type="checkbox"]{width:24px;height:24px;accent-color:var(--brass);flex:none}
+ .wpm-wrap{display:flex;align-items:center;gap:10px;flex:1 1 220px;min-height:44px}
+ .wpm-wrap input[type="range"]{flex:1;min-height:44px;accent-color:var(--brass)}
+ .wpm-val{color:var(--brass);font-weight:800;white-space:nowrap}
+ .strip-label{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+ .strip{background:#0b1016;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:48px;font-size:1.15rem;letter-spacing:.12em;word-break:break-all;color:var(--amber);}
+ .transcript{background:#0b1016;border:1px solid var(--line);border-radius:10px;padding:12px;min-height:120px;max-height:220px;overflow-y:auto;font-size:1.25rem;letter-spacing:.06em;white-space:pre-wrap;word-break:break-word;margin-bottom:12px;}
+ .transcript .hint{color:var(--muted);font-size:1rem;letter-spacing:0}
+ .btn-row{display:flex;flex-wrap:wrap;gap:8px}
+  /* ===== Listen mode ===== */
+ .quiz-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}
+ .quiz-top .track{flex:1 1 160px}
+ .counter{font-weight:700;color:var(--brass);white-space:nowrap}
+ .banner{border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-height:58px;font-size:1.1rem;margin-bottom:14px;background:var(--panel2);}
+ .banner.good{border-color:var(--green);color:var(--green)}
+ .banner.bad{border-color:var(--red);color:var(--red)}
+ .word-input{font-size:1.7rem;letter-spacing:.35em;text-align:center;min-height:44px;color:var(--teal);font-weight:800}
+ .answers{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;margin-bottom:16px}
+ .answers button{background:var(--panel2);border:1px solid var(--line);border-radius:10px;font-weight:800;font-size:1.1rem;padding:10px 0;}
+ .answers button:hover{border-color:var(--teal)}
+ .practice-chips{display:flex;flex-wrap:wrap;gap:8px}
+ .practice-chips button{background:transparent;border:1px solid var(--amber);color:var(--amber);border-radius:999px;padding:8px 14px;font-weight:700;}
+  /* ===== Learn mode ===== */
+ .learn-display{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:16px}
+ .big-char{font-size:4.2rem;font-weight:800;color:var(--brass);line-height:1;min-width:76px;text-align:center}
+ .big-pattern{display:flex;gap:10px;align-items:center;min-height:34px}
+ .big-pattern .dot{width:26px;height:26px;border-radius:50%;background:var(--amber)}
+ .big-pattern .dash{width:64px;height:26px;border-radius:13px;background:var(--amber)}
+ .spoken{color:var(--muted);font-size:1.05rem;margin-top:6px}
+ .chart{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:14px}
+ .cell{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 4px;text-align:center;position:relative;}
+ .cell b{display:block;font-size:1.3rem;line-height:1.2}
+ .cell span{color:var(--muted);font-size:.85rem;letter-spacing:.08em}
+ .cell.selected{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
+ .cell .learned-dot{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--green);}
+ .learn-note{margin-top:10px;color:var(--muted)}
+  /* ===== Session log, footer, toast ===== */
+ .log-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+ .log-list{list-style:none;margin:10px 0 0;padding:0}
+ .log-list li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;padding:10px 2px;border-top:1px solid var(--line);}
+ .log-kind{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--teal)}
+ .log-kind.round{color:var(--amber)}
+ .log-text{flex:1 1 180px;word-break:break-word}
+ .log-when{color:var(--muted);font-size:.85rem;white-space:nowrap}
+ footer{color:var(--muted);font-size:.88rem;text-align:center;padding:6px 4px 0}
+ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;font-family:inherit;font-weight:700;color:var(--cream);}
+ #toast{position:fixed;left:50%;transform:translateX(-50%) translateY(16px);opacity:0;pointer-events:none;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--cream);color:#141a20;font-weight:700;border-radius:999px;padding:12px 20px;max-width:calc(100vw - 32px);text-align:center;z-index:20;transition:opacity .25s ease,transform .25s ease;}
+ #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  /* ===== Small screens & reduced motion ===== */
+  @media (max-width:720px){
+    .send-grid{grid-template-columns:minmax(0,1fr)}
+    .panel{padding:14px}
+    .big-char{font-size:3.4rem}
+    .stat{flex-basis:30%}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{transition:none !important;animation:none !important}
+    #keyBtn.pressed{transform:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Stats strip: always visible -->
+  <section class="stats" aria-label="Your progress">
+    <div class="stat"><b id="statLearned">2/36</b><span>Learned</span></div>
+    <div class="stat"><b id="statStreak">0</b><span>Streak</span></div>
+    <div class="stat"><b id="statBest">0</b><span>Best streak</span></div>
+    <div class="stat"><b id="statAccuracy">—</b><span>Accuracy</span></div>
+    <div class="stat"><b id="statSent">0</b><span>Letters sent</span></div>
+  </section>
+
+  <!-- Save / Open / Reset -->
+  <div class="toolbar">
+    <button type="button" class="btn" id="saveBtn">Save</button>
+    <button type="button" class="btn" id="openBtn">Open</button>
+    <button type="button" class="btn" id="resetBtn">Reset to sample</button>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+  </div>
+
+  <!-- Mode tabs -->
+  <div class="tabs" role="tablist" aria-label="Mode">
+    <button type="button" class="tab" role="tab" id="tab-send" aria-selected="true" data-mode="send">Send</button>
+    <button type="button" class="tab" role="tab" id="tab-listen" aria-selected="false" data-mode="listen">Listen</button>
+    <button type="button" class="tab" role="tab" id="tab-learn" aria-selected="false" data-mode="learn">Learn</button>
+  </div>
+
+  <!-- ===== SEND ===== -->
+  <section class="panel" id="panel-send" role="tabpanel" aria-labelledby="tab-send">
+    <div class="send-grid">
+      <div class="key-zone">
+        <div class="lamp-row"><span class="lamp" aria-hidden="true"></span><span>Signal lamp</span></div>
+        <button type="button" id="keyBtn" aria-label="Telegraph key. Press and hold: short for dot, long for dash.">
+          KEY<small>PRESS &amp; HOLD</small>
+        </button>
+        <div class="preview mono" aria-live="polite">
+          <span id="patternText">—</span><span class="prov" id="patternProv"></span>
+          <span class="decoded" id="patternChar"></span>
+        </div>
+        <div class="preview-hint" id="previewHint">Short press = dot · long press = dash. Letters decode after a short pause.</div>
+      </div>
+      <div>
+        <div class="strip-label">Signal</div>
+        <div class="strip mono" id="signalStrip">· · ·</div>
+        <div class="strip-label" style="margin-top:14px">Transcript</div>
+        <div class="transcript mono" id="transcript" aria-live="polite"></div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="copyBtn">Copy transcript</button>
+          <button type="button" class="btn" id="clearBtn">Clear transcript</button>
+          <button type="button" class="btn teal" id="sosBtn">Play SOS for me</button>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="wpm-wrap">
+        <label for="wpmSlider" style="min-height:0">Speed</label>
+        <input type="range" id="wpmSlider" min="5" max="30" step="1" value="15" aria-label="Words per minute">
+        <span class="wpm-val" id="wpmVal">15 WPM</span>
+      </div>
+      <label><input type="checkbox" id="longGapsChk"> Longer gaps</label>
+      <label><input type="checkbox" id="soundChk" checked> Sound</label>
+    </div>
+  </section>
+
+  <!-- ===== LISTEN ===== -->
+  <section class="panel" id="panel-listen" role="tabpanel" aria-labelledby="tab-listen" hidden>
+    <div class="chips" id="poolChips" aria-label="Quiz pool">
+      <button type="button" class="chip" data-pool="learned" aria-pressed="true">My learned letters</button>
+      <button type="button" class="chip" data-pool="letters" aria-pressed="false">All letters</button>
+      <button type="button" class="chip" data-pool="digits" aria-pressed="false">Digits</button>
+      <button type="button" class="chip" data-pool="words" aria-pressed="false">Words</button>
+    </div>
+    <div class="quiz-top">
+      <button type="button" class="btn primary" id="playBtn">▶ Play</button>
+      <span class="lamp" aria-hidden="true"></span>
+      <span class="counter" id="quizCounter">Ready — press Play</span>
+      <div class="track" aria-hidden="true"><div class="fill" id="quizFill"></div></div>
+    </div>
+    <div class="banner" id="quizBanner" aria-live="polite">Press Play, listen, then tap or type what you heard. Rounds are 10 questions.</div>
+    <div class="word-input mono" id="wordInput" hidden></div>
+    <div class="btn-row" id="wordClearRow" hidden style="justify-content:center;margin-bottom:10px">
+      <button type="button" class="btn" id="wordClearBtn">Clear answer</button>
+    </div>
+    <div class="answers" id="answerGrid" aria-label="Answer choices"></div>
+    <h2>Practice these</h2>
+    <div class="practice-chips" id="practiceChips"></div>
+  </section>
+
+  <!-- ===== LEARN ===== -->
+  <section class="panel" id="panel-learn" role="tabpanel" aria-labelledby="tab-learn" hidden>
+    <div class="learn-display">
+      <div class="big-char" id="learnChar">K</div>
+      <div style="flex:1 1 200px;min-width:0">
+        <div class="big-pattern" id="learnPattern" aria-hidden="true"></div>
+        <div class="spoken" id="learnSpoken">dash dot dash</div>
+      </div>
+      <span class="lamp" aria-hidden="true"></span>
+      <div class="btn-row">
+        <button type="button" class="btn" id="learnHearBtn">Hear it</button>
+        <button type="button" class="btn primary" id="learnMarkBtn">Mark learned</button>
+      </div>
+    </div>
+    <div class="track" aria-hidden="true"><div class="fill" id="learnFill"></div></div>
+    <div class="learn-note" id="learnNote"></div>
+    <div class="chips" id="filterChips" aria-label="Chart filter" style="margin-top:16px">
+      <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" class="chip" data-filter="letters" aria-pressed="false">Letters</button>
+      <button type="button" class="chip" data-filter="digits" aria-pressed="false">Digits</button>
+      <button type="button" class="chip" data-filter="punct" aria-pressed="false">Punctuation</button>
+    </div>
+    <div class="chart" id="chart"></div>
+  </section>
+
+  <!-- ===== Session log ===== -->
+  <section class="panel" aria-labelledby="logHeading">
+    <div class="log-head">
+      <h2 id="logHeading" style="margin:0">Session log</h2>
+      <button type="button" class="btn" id="clearLogBtn">Clear log</button>
+    </div>
+    <ul class="log-list" id="logList"></ul>
+    <p class="muted" id="logEmpty">Nothing logged yet — send a message or finish a listening round and it will appear here.</p>
+  </section>
+
+  <footer>
+    <kbd>Space</kbd> hold to key (Send) · <kbd>Enter</kbd> hear again (Listen) ·
+    <kbd>A</kbd>–<kbd>Z</kbd> <kbd>0</kbd>–<kbd>9</kbd> answer (Listen) ·
+    Save / Open / Copy transcript are buttons — reach them with <kbd>Tab</kbd>
+  </footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script> "use strict"; /* ===== 1. Morse table (ITU) & learning order ===== */ var MORSE = {
+  A:".-",B:"-...",C:"-.-.",D:"-..",E:".",F:"..-.",G:"--.",H:"....",I:"..",J:".---",
+  K:"-.-",L:".-..",M:"--",N:"-.",O:"---",P:".--.",Q:"--.-",R:".-.",S:"...",T:"-",
+  U:"..-",V:"...-",W:".--",X:"-..-",Y:"-.--",Z:"--..", "0":"-----","1":".----","2":"..---","3":"...--","4":"....-",
+  "5":".....","6":"-....","7":"--...","8":"---..","9":"----.",
+  ".":".-.-.-",",":"--..--","?":"..--..","'":".----.","!":"-.-.--","/":"-..-.",
+  "(":"-.--.",")":"-.--.-","&":".-...",":":"---...",";":"-.-.-.","=":"-...-",
+  "+":".-.-.","-":"-....-","_":"..--.-",'"':".-..-.","$":"...-..-","@":".--.-." };
+var BY_PATTERN = {};
+Object.keys(MORSE).forEach(function (ch) { BY_PATTERN[MORSE[ch]] = ch; });
+var LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""); var DIGITS = "0123456789".split("");
+var PUNCT = [".",",","?","'","!","/","(",")","&",":",";","=","+","-","_",'"',"$","@"];
+var KOCH = "KMRSUAPTL OW INJE FYVGQZH BCDX0593842716".replace(/ /g, "").split("");
+var WORDS = ["SOS","HELLO","RADIO","MORSE","SIGNAL","HARBOR","LIGHT","NIGHT","WIRE","CODE",
+             "KEYER","BRASS","WATCH","NORTH","SOUTH","RIVER","OCEAN","STORM","CLEAR","READY",
+             "COPY","OVER","ROGER","ALPHA","BRAVO"]; var STORAGE_KEY = "keyer-v1";
+ /* ===== 2. State, sample, validation, autosave ===== */
+
+function sampleState() {
+  return { version: 1, wpm: 15, sound: true, longGaps: false,
+    learned: ["K", "M"], stats: { streak: 0, best: 0, correct: 0, heard: 0, sent: 0 },
+    practice: [], log: [], transcript: "" }; }
+
+function isIntIn(v, lo, hi) { return Number.isInteger(v) && v >= lo && v <= hi; }
+
+function validateSave(d) {
+  if (!d || typeof d !== "object" || Array.isArray(d)) return false; if (d.version !== 1) return false;
+  if (!isIntIn(d.wpm, 5, 30)) return false;
+  if (typeof d.sound !== "boolean" || typeof d.longGaps !== "boolean") return false;
+  if (!Array.isArray(d.learned) || d.learned.length > 36) return false; var seen = {};
+  for (var i = 0; i < d.learned.length; i++) { var c = d.learned[i];
+    if (typeof c !== "string" || !/^[A-Z0-9]$/.test(c) || seen[c]) return false; seen[c] = true;
+  } if (!Array.isArray(d.practice) || d.practice.length > 20) return false;
+  for (var j = 0; j < d.practice.length; j++) {
+    if (typeof d.practice[j] !== "string" || !MORSE[d.practice[j]]) return false; }
+  var s = d.stats; if (!s || typeof s !== "object" || Array.isArray(s)) return false;
+  var fields = ["streak", "best", "correct", "heard", "sent"]; for (var k = 0; k < fields.length; k++) {
+    if (!isIntIn(s[fields[k]], 0, 1000000)) return false; }
+  if (s.correct > s.heard || s.streak > s.best) return false;
+  if (!Array.isArray(d.log) || d.log.length > 50) return false; for (var n = 0; n < d.log.length; n++) {
+    var e = d.log[n]; if (!e || typeof e !== "object" || Array.isArray(e)) return false;
+    if (e.kind !== "send" && e.kind !== "round") return false;
+    if (typeof e.text !== "string" || e.text.length === 0 || e.text.length > 200) return false;
+    if (typeof e.when !== "string" || isNaN(Date.parse(e.when))) return false;
+    if (e.kind === "round" && !isIntIn(e.score, 0, 10)) return false;
+    if (e.kind === "send" && e.score !== undefined && !isIntIn(e.score, 0, 10)) return false; }
+  if (typeof d.transcript !== "string" || d.transcript.length > 2000) return false; return true; }
+
+function cleanState(d) {
+  return { version: 1, wpm: d.wpm, sound: d.sound, longGaps: d.longGaps,
+    learned: d.learned.slice(), stats: { streak: d.stats.streak, best: d.stats.best, correct: d.stats.correct,
+             heard: d.stats.heard, sent: d.stats.sent }, practice: d.practice.slice(),
+    log: d.log.map(function (e) {
+      var o = { kind: e.kind, text: e.text, when: e.when }; if (e.kind === "round") o.score = e.score; return o; }),
+    transcript: d.transcript }; }
+
+function loadState() {
+  try { var raw = localStorage.getItem(STORAGE_KEY); if (!raw) return sampleState(); var parsed = JSON.parse(raw);
+    return validateSave(parsed) ? cleanState(parsed) : sampleState(); } catch (err) { return sampleState(); }
+} var state = loadState();
+
+function autosave() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) { /* private mode */ } }
+ /* ===== 3. Small helpers: DOM, toast, timing ===== */
+
+function $(id) { return document.getElementById(id); }
+var toastTimer = null;
+
+function toast(msg) {
+  var t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+}
+
+function unitMs() { return 1200 / state.wpm; }
+
+function setLamp(on) {
+  var lamps = document.querySelectorAll(".lamp");
+  for (var i = 0; i < lamps.length; i++) lamps[i].classList.toggle("on", !!on); }
+
+function spoken(pattern) {
+  return pattern.split("").map(function (s) { return s === "." ? "dot" : "dash"; }).join(" ");
+}
+
+function armButton(btn, action) {
+  /* Two-tap confirmation: first tap arms "Sure?" for 3 seconds. */ if (btn.dataset.armed === "1") {
+    btn.dataset.armed = ""; btn.textContent = btn.dataset.label;
+    btn.classList.remove("armed"); clearTimeout(btn._armTimer); action(); return;
+  } btn.dataset.label = btn.textContent; btn.dataset.armed = "1"; btn.textContent = "Sure?";
+  btn.classList.add("armed"); clearTimeout(btn._armTimer);
+  btn._armTimer = setTimeout(function () {
+    btn.dataset.armed = ""; btn.textContent = btn.dataset.label; btn.classList.remove("armed"); }, 3000);
+} /* ===== 4. Audio engine (600 Hz sidetone, playback, chime) ===== */ var audioCtx = null, masterGain = null;
+
+function ensureAudio() {
+  if (!audioCtx) { var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null; audioCtx = new AC(); masterGain = audioCtx.createGain(); masterGain.gain.value = 0.9;
+    masterGain.connect(audioCtx.destination); }
+  if (audioCtx.state === "suspended") audioCtx.resume(); return audioCtx; }
+
+function toneAt(freq, startAt, durMs, vol) {
+  var osc = audioCtx.createOscillator(), g = audioCtx.createGain(); var t0 = startAt, t1 = startAt + durMs / 1000;
+  osc.type = "sine"; osc.frequency.value = freq;
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.006);
+  g.gain.setValueAtTime(vol, Math.max(t0 + 0.006, t1 - 0.006)); g.gain.linearRampToValueAtTime(0, t1);
+  osc.connect(g); g.connect(masterGain); osc.start(t0); osc.stop(t1 + 0.02); return osc; }
+/* Held-key sidetone */ var keyOsc = null, keyGain = null;
+
+function keyToneStart() {
+  if (!state.sound || keyOsc) return; if (!ensureAudio()) return;
+  keyOsc = audioCtx.createOscillator(); keyGain = audioCtx.createGain();
+  keyOsc.type = "sine"; keyOsc.frequency.value = 600; keyGain.gain.setValueAtTime(0, audioCtx.currentTime);
+  keyGain.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime + 0.006);
+  keyOsc.connect(keyGain); keyGain.connect(masterGain); keyOsc.start(); }
+
+function keyToneStop() {
+  if (!keyOsc) return; var osc = keyOsc, g = keyGain, now = audioCtx.currentTime;
+  keyOsc = null; keyGain = null; g.gain.cancelScheduledValues(now);
+  g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0, now + 0.008); osc.stop(now + 0.03); }
+/* Scheduled playback of text (letters 3-unit gaps, words 7-unit gaps) */
+var playToken = 0, playTimers = [], playOscs = [];
+
+function stopPlayback() {
+  playToken++; playTimers.forEach(clearTimeout); playTimers = [];
+  playOscs.forEach(function (o) { try { o.stop(); } catch (e) { /* already stopped */ } });
+  playOscs = []; if (!send.keyDown) setLamp(false); }
+
+function playText(text) {
+  stopPlayback(); var token = playToken, unit = unitMs(), cursor = 0, tones = [];
+  var chars = String(text).toUpperCase().split("");
+  chars.forEach(function (ch, idx) {
+    if (ch === " ") { cursor += 7 * unit; return; } var pattern = MORSE[ch]; if (!pattern) return;
+    pattern.split("").forEach(function (sym) {
+      var dur = (sym === "." ? 1 : 3) * unit; tones.push({ at: cursor, dur: dur });
+      cursor += dur + unit; /* 1-unit gap between symbols */ });
+    cursor -= unit; /* last symbol has no trailing intra-gap */
+    if (idx < chars.length - 1 && chars[idx + 1] !== " ") cursor += 3 * unit; });
+  if (state.sound && ensureAudio()) { var start = audioCtx.currentTime + 0.03;
+    tones.forEach(function (t) { playOscs.push(toneAt(600, start + t.at / 1000, t.dur, 0.2)); });
+  }
+  tones.forEach(function (t) {
+    playTimers.push(setTimeout(function () { if (token === playToken) setLamp(true); }, t.at));
+    playTimers.push(setTimeout(function () {
+      if (token === playToken && !send.keyDown) setLamp(false); }, t.at + t.dur)); }); return cursor; }
+
+function chime(good) {
+  if (!state.sound || !ensureAudio()) return; var now = audioCtx.currentTime + 0.02;
+  if (good) { toneAt(880, now, 130, 0.12); toneAt(1174.66, now + 0.13, 190, 0.12); } else {
+    toneAt(220, now, 200, 0.1); } } /* ===== 5. Rendering: stats, controls, transcript, log ===== */
+
+function renderStats() {
+  $("statLearned").textContent = state.learned.length + "/36"; $("statStreak").textContent = state.stats.streak;
+  $("statBest").textContent = state.stats.best; $("statAccuracy").textContent = state.stats.heard === 0 ? "—" :
+    Math.round(100 * state.stats.correct / state.stats.heard) + "%"; $("statSent").textContent = state.stats.sent; }
+
+function renderControls() {
+  $("wpmSlider").value = state.wpm; $("wpmVal").textContent = state.wpm + " WPM";
+  $("soundChk").checked = state.sound; $("longGapsChk").checked = state.longGaps;
+  var learnedChip = document.querySelector('[data-pool="learned"]');
+  learnedChip.textContent = "My learned letters (" + state.learned.length + ")"; }
+
+function renderTranscript() {
+  var box = $("transcript"); box.textContent = ""; if (!state.transcript) { var hint = document.createElement("span");
+    hint.className = "hint";
+    hint.textContent = "Your decoded message will appear here. Try keying SOS: three short, three long, three short.";
+    box.appendChild(hint); } else { box.textContent = state.transcript; } box.scrollTop = box.scrollHeight; }
+
+function renderLog() {
+  var list = $("logList"); list.textContent = ""; $("logEmpty").hidden = state.log.length > 0;
+  state.log.forEach(function (entry) {
+    var li = document.createElement("li"); var kind = document.createElement("span");
+    kind.className = "log-kind" + (entry.kind === "round" ? " round" : "");
+    kind.textContent = entry.kind === "round" ? "Round" : "Sent"; var text = document.createElement("span");
+    text.className = "log-text mono"; text.textContent = entry.text;
+    var when = document.createElement("span"); when.className = "log-when"; var d = new Date(entry.when);
+    when.textContent = d.toLocaleDateString([], { month: "short", day: "numeric" }) + " " +
+      d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    li.appendChild(kind); li.appendChild(text); li.appendChild(when); list.appendChild(li); }); }
+
+function addLog(kind, text, score) {
+  var entry = { kind: kind, text: text.slice(0, 200), when: new Date().toISOString() };
+  if (kind === "round") entry.score = score; state.log.unshift(entry);
+  state.log = state.log.slice(0, 50); renderLog(); autosave(); } /* ===== 6. Tabs ===== */ var mode = "send";
+
+function setMode(next) {
+  if (next === mode) return; if (send.keyDown) keyUp();
+  stopPlayback(); if (quiz.timer) { clearTimeout(quiz.timer); quiz.timer = null; } mode = next;
+  ["send", "listen", "learn"].forEach(function (m) {
+    $("tab-" + m).setAttribute("aria-selected", m === mode ? "true" : "false"); $("panel-" + m).hidden = m !== mode;
+  }); }
+document.querySelectorAll(".tab").forEach(function (tab) {
+  tab.addEventListener("click", function () { setMode(tab.dataset.mode); });
+}); /* ===== 7. Send mode: the telegraph key ===== */ var send = {
+  pattern: "", keyDown: false, source: null, pressStart: 0,
+  letterTimer: null, wordTimer: null, provTimer: null, strip: "" };
+
+function renderPreview(provisional) {
+  $("patternText").textContent = send.pattern ? send.pattern.split("").join(" ") : "—";
+  $("patternProv").textContent = provisional ? " " + provisional : ""; var full = send.pattern + (provisional || "");
+  $("patternChar").textContent = full ? "→ " + (BY_PATTERN[full] || "?") : ""; $("previewHint").textContent = full
+    ? (BY_PATTERN[full] ? "That will decode as " + BY_PATTERN[full] + " when you pause."
+                         : "No character matches that pattern yet — it will decode as ? if you pause.")
+    : "Short press = dot · long press = dash. Letters decode after a short pause."; }
+
+function renderStrip() {
+  $("signalStrip").textContent = send.strip ? send.strip.slice(-110) : "· · ·"; }
+
+function appendTranscript(text) {
+  state.transcript = (state.transcript + text).slice(-2000); renderTranscript(); }
+
+function decodeLetter() {
+  if (!send.pattern) return; var ch = BY_PATTERN[send.pattern] || "?"; send.pattern = ""; send.strip += " ";
+  state.stats.sent++; appendTranscript(ch); renderStrip(); renderPreview(""); renderStats(); autosave(); }
+
+function addWordSpace() {
+  if (!state.transcript || / $/.test(state.transcript)) return; appendTranscript(" ");
+  send.strip += "/ "; renderStrip(); autosave(); }
+
+function keyDown(source) {
+  if (send.keyDown) return; clearTimeout(send.letterTimer); clearTimeout(send.wordTimer); stopPlayback();
+  send.keyDown = true; send.source = source;
+  send.pressStart = performance.now(); $("keyBtn").classList.add("pressed"); setLamp(true); keyToneStart();
+  renderPreview("."); /* Provisional symbol flips to a dash at the 2-unit decision point. */
+  send.provTimer = setTimeout(function () {
+    if (send.keyDown) renderPreview("-"); }, 2 * unitMs()); }
+
+function keyUp(source) {
+  if (!send.keyDown) return; if (source && send.source && source !== send.source) return;
+  var held = performance.now() - send.pressStart; send.keyDown = false;
+  send.source = null; clearTimeout(send.provTimer); $("keyBtn").classList.remove("pressed"); setLamp(false);
+  keyToneStop(); var symbol = held >= 2 * unitMs() ? "-" : ".";
+  if (send.pattern.length < 20) send.pattern += symbol; send.strip += symbol;
+  renderStrip(); renderPreview(""); var gapMul = state.longGaps ? 2 : 1;
+  send.letterTimer = setTimeout(decodeLetter, 3 * unitMs() * gapMul);
+  send.wordTimer = setTimeout(addWordSpace, 7 * unitMs() * gapMul); } var keyBtn = $("keyBtn");
+keyBtn.addEventListener("pointerdown", function (e) {
+  e.preventDefault(); try { keyBtn.setPointerCapture(e.pointerId); } catch (err) { /* older browser */ }
+  keyDown("pointer"); });
+keyBtn.addEventListener("pointerup", function () { keyUp("pointer"); });
+keyBtn.addEventListener("pointercancel", function () { keyUp("pointer"); });
+window.addEventListener("pointerup", function () { keyUp("pointer"); });
+keyBtn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+window.addEventListener("blur", function () { keyUp(); });
+
+$("wpmSlider").addEventListener("input", function () {
+  state.wpm = parseInt(this.value, 10); $("wpmVal").textContent = state.wpm + " WPM"; autosave(); });
+$("soundChk").addEventListener("change", function () {
+  state.sound = this.checked; if (!state.sound) { keyToneStop(); stopPlayback(); } autosave(); });
+$("longGapsChk").addEventListener("change", function () {
+  state.longGaps = this.checked; autosave(); });
+
+function copyTranscript() {
+  var text = state.transcript.trim(); if (!text) { toast("Transcript is empty — key something first."); return; }
+  function done() { toast("Transcript copied."); }
+  function fallback() {
+    var ta = document.createElement("textarea"); ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta);
+    ta.select(); try { document.execCommand("copy"); done(); }
+    catch (err) { toast("Copy didn't work in this browser."); } document.body.removeChild(ta);
+  } if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
+} $("copyBtn").addEventListener("click", copyTranscript);
+$("clearBtn").addEventListener("click", function () {
+  var text = state.transcript.trim(); if (!text) { toast("Transcript is already empty."); return; }
+  addLog("send", text); state.transcript = "";
+  send.pattern = ""; send.strip = ""; clearTimeout(send.letterTimer); clearTimeout(send.wordTimer);
+  renderTranscript(); renderStrip(); renderPreview(""); autosave(); toast("Message logged and transcript cleared.");
+});
+$("sosBtn").addEventListener("click", function () {
+  if (!state.sound) toast("Sound is off — watch the lamp, or turn Sound on below.");
+  send.strip += (send.strip && !/ $/.test(send.strip) ? " " : "") + "... --- ... "; renderStrip();
+  playText("SOS"); }); /* ===== 8. Listen mode: ear-training quiz ===== */
+var quiz = { pool: "learned", active: false, finished: false, q: 0, score: 0,
+  answeredCount: 0, target: null, prev: null, answered: false, input: "", timer: null };
+var POOL_LABELS = { learned: "learned letters", letters: "all letters", digits: "digits", words: "words" };
+
+function poolItems() {
+  if (quiz.pool === "learned") return state.learned.slice(); if (quiz.pool === "letters") return LETTERS.slice();
+  if (quiz.pool === "digits") return DIGITS.slice(); return WORDS.slice(); }
+
+function pickTarget() {
+  var items = poolItems(), next = items[0]; do { next = items[Math.floor(Math.random() * items.length)]; }
+  while (items.length > 1 && next === quiz.prev); quiz.prev = next; quiz.target = next; }
+
+function renderQuizMeta() {
+  $("quizCounter").textContent = quiz.finished ? "Round complete — " + quiz.score + "/10"
+    : quiz.active ? "Question " + quiz.q + " of 10 · Score " + quiz.score : "Ready — press Play";
+  $("quizFill").style.width = (quiz.answeredCount * 10) + "%";
+  var isWords = quiz.pool === "words" && quiz.active && !quiz.finished; $("wordInput").hidden = !isWords;
+  $("wordClearRow").hidden = !(isWords && quiz.input.length > 0 && !quiz.answered); if (isWords) {
+    var slots = ""; for (var i = 0; i < quiz.target.length; i++) slots += quiz.input[i] || "_";
+    $("wordInput").textContent = slots; } }
+
+function renderAnswerGrid() {
+  var grid = $("answerGrid"); grid.textContent = ""; var chars = quiz.pool === "digits" ? DIGITS
+    : quiz.pool === "learned" && state.learned.some(function (c) { return /[0-9]/.test(c); })
+      ? LETTERS.concat(DIGITS) : LETTERS;
+  chars.forEach(function (ch) {
+    var b = document.createElement("button"); b.type = "button";
+    b.textContent = ch; b.setAttribute("aria-label", "Answer " + ch);
+    b.addEventListener("click", function () { answer(ch); });
+    grid.appendChild(b); }); }
+
+function renderPractice() {
+  var box = $("practiceChips"); box.textContent = "";
+  if (!state.practice.length) { var p = document.createElement("span");
+    p.className = "muted"; p.textContent = "Missed characters will collect here — tap one to hear it again.";
+    box.appendChild(p); return; }
+  state.practice.forEach(function (ch) {
+    var b = document.createElement("button"); b.type = "button";
+    b.textContent = ch + "  " + MORSE[ch]; b.setAttribute("aria-label", "Hear " + ch + " again");
+    b.addEventListener("click", function () {
+      if (!state.sound) toast("Sound is off — turn Sound on in Send to hear it."); playText(ch);
+    }); box.appendChild(b); }); }
+
+function setBanner(text, kind) {
+  var banner = $("quizBanner"); banner.textContent = text; banner.className = "banner" + (kind ? " " + kind : ""); }
+
+function patternOf(text) {
+  return text.split("").map(function (ch) { return MORSE[ch]; }).join("  ");
+}
+
+function playTarget() {
+  if (!quiz.target) return; if (!state.sound) toast("Sound is off — turn Sound on in Send to hear the question.");
+  playText(quiz.target); }
+
+function resetQuiz() {
+  clearTimeout(quiz.timer); quiz.timer = null; quiz.active = false; quiz.finished = false; quiz.q = 0; quiz.score = 0;
+  quiz.answeredCount = 0; quiz.target = null; quiz.prev = null; quiz.answered = false; quiz.input = "";
+  setBanner("Press Play, listen, then tap or type what you heard. Rounds are 10 questions."); renderQuizMeta(); }
+
+function startRound() {
+  if (poolItems().length === 0) {
+    setBanner("No learned letters yet — mark some as learned in the Learn tab, then come back.", "bad");
+    toast("Mark some letters learned first (Learn tab)."); return;
+  } quiz.active = true; quiz.finished = false; quiz.q = 1; quiz.score = 0;
+  quiz.answeredCount = 0; quiz.answered = false; quiz.input = ""; pickTarget();
+  setBanner("Listen… then answer."); renderQuizMeta(); playTarget(); }
+
+function advanceQuestion() {
+  quiz.q++; quiz.answered = false; quiz.input = ""; pickTarget();
+  setBanner("Listen… then answer."); renderQuizMeta(); if (mode === "listen") playTarget(); }
+
+function playPressed() {
+  if (!quiz.active || quiz.finished) { startRound(); return; } if (quiz.answered) {
+    clearTimeout(quiz.timer); quiz.timer = null; advanceQuestion(); return;
+  } playTarget(); } $("playBtn").addEventListener("click", playPressed);
+$("wordClearBtn").addEventListener("click", function () {
+  quiz.input = ""; renderQuizMeta(); });
+document.querySelectorAll("#poolChips .chip").forEach(function (chip) {
+  chip.addEventListener("click", function () {
+    if (chip.dataset.pool === quiz.pool) return; quiz.pool = chip.dataset.pool;
+    document.querySelectorAll("#poolChips .chip").forEach(function (c) {
+      c.setAttribute("aria-pressed", c === chip ? "true" : "false"); }); stopPlayback(); resetQuiz();
+    renderAnswerGrid(); }); });
+
+function addPractice(ch) {
+  state.practice = state.practice.filter(function (c) { return c !== ch; });
+  state.practice.unshift(ch); state.practice = state.practice.slice(0, 20); }
+
+function answer(ch) {
+  if (!quiz.active || quiz.finished) { toast("Press Play to start a round first."); return; }
+  if (quiz.answered) return; /* one answer per question */
+  if (quiz.pool === "digits" && !/^[0-9]$/.test(ch)) return;
+  if (quiz.pool === "letters" && !/^[A-Z]$/.test(ch)) return;
+  if (quiz.pool === "words") {
+    if (!/^[A-Z]$/.test(ch)) return; quiz.input += ch;
+    renderQuizMeta(); if (quiz.input.length < quiz.target.length) return;
+  } var given = quiz.pool === "words" ? quiz.input : ch; var correct = given === quiz.target; quiz.answered = true;
+  quiz.answeredCount++; state.stats.heard++; if (correct) { state.stats.correct++;
+    state.stats.streak++; state.stats.best = Math.max(state.stats.best, state.stats.streak);
+    quiz.score++; setBanner("Correct — " + quiz.target + "  " + patternOf(quiz.target), "good"); chime(true); } else {
+    state.stats.streak = 0; if (quiz.pool === "words") {
+      for (var i = 0; i < quiz.target.length; i++) { if (given[i] !== quiz.target[i]) addPractice(quiz.target[i]);
+      } } else { addPractice(quiz.target); }
+    setBanner("Not quite — that was " + quiz.target + "  " + patternOf(quiz.target) +
+      (quiz.pool === "words" ? "  (you typed " + given + ")" : ""), "bad"); chime(false);
+  } renderStats(); renderPractice(); renderQuizMeta(); autosave(); if (quiz.q >= 10) { quiz.finished = true;
+    addLog("round", "Listen round (" + POOL_LABELS[quiz.pool] + ") — " + quiz.score + "/10", quiz.score);
+    setBanner($("quizBanner").textContent + "  Round complete: " + quiz.score +
+      "/10. Press Play for a new round.", correct ? "good" : "bad"); renderQuizMeta(); } else {
+    quiz.timer = setTimeout(function () {
+      quiz.timer = null; advanceQuestion(); }, 900); }
+} /* ===== 9. Learn mode: code chart ===== */ var learn = { filter: "all", selected: "K" };
+
+function renderLearnDisplay() {
+  var ch = learn.selected, pattern = MORSE[ch]; $("learnChar").textContent = ch;
+  var box = $("learnPattern"); box.textContent = "";
+  pattern.split("").forEach(function (sym) {
+    var s = document.createElement("span"); s.className = sym === "." ? "dot" : "dash"; box.appendChild(s); });
+  $("learnSpoken").textContent = pattern + " — " + spoken(pattern); var isPunct = PUNCT.indexOf(ch) !== -1;
+  var markBtn = $("learnMarkBtn"); markBtn.disabled = isPunct; markBtn.textContent = isPunct ? "Chart only"
+    : state.learned.indexOf(ch) !== -1 ? "Learned — tap to remove" : "Mark learned";
+  $("learnFill").style.width = (state.learned.length / 36 * 100) + "%"; var next = null;
+  for (var i = 0; i < KOCH.length; i++) { if (state.learned.indexOf(KOCH[i]) === -1) { next = KOCH[i]; break; }
+  } $("learnNote").textContent = "Learned " + state.learned.length + " of 36" +
+    (next ? " · Next in Koch order: " + next + " (" + MORSE[next] + ")"
+          : " · Every letter and digit learned. Fine work, operator."); }
+
+function renderChart() {
+  var chart = $("chart"); chart.textContent = "";
+  var chars = learn.filter === "letters" ? LETTERS : learn.filter === "digits" ? DIGITS
+    : learn.filter === "punct" ? PUNCT : LETTERS.concat(DIGITS, PUNCT);
+  chars.forEach(function (ch) {
+    var b = document.createElement("button"); b.type = "button";
+    b.className = "cell" + (ch === learn.selected ? " selected" : "");
+    b.setAttribute("aria-label", ch + ", " + spoken(MORSE[ch]) +
+      (state.learned.indexOf(ch) !== -1 ? ", learned" : "")); var big = document.createElement("b");
+    big.textContent = ch; var pat = document.createElement("span");
+    pat.className = "mono"; pat.textContent = MORSE[ch];
+    b.appendChild(big); b.appendChild(pat); if (state.learned.indexOf(ch) !== -1) {
+      var dot = document.createElement("span"); dot.className = "learned-dot"; b.appendChild(dot); }
+    b.addEventListener("click", function () {
+      learn.selected = ch; renderChart(); renderLearnDisplay();
+      if (!state.sound) toast("Sound is off — turn Sound on in Send to hear it."); playText(ch);
+    }); chart.appendChild(b); }); }
+document.querySelectorAll("#filterChips .chip").forEach(function (chip) {
+  chip.addEventListener("click", function () {
+    learn.filter = chip.dataset.filter;
+    document.querySelectorAll("#filterChips .chip").forEach(function (c) {
+      c.setAttribute("aria-pressed", c === chip ? "true" : "false"); }); renderChart(); }); });
+$("learnHearBtn").addEventListener("click", function () {
+  if (!state.sound) toast("Sound is off — turn Sound on in Send to hear it."); playText(learn.selected); });
+$("learnMarkBtn").addEventListener("click", function () {
+  var ch = learn.selected; if (PUNCT.indexOf(ch) !== -1) return;
+  var idx = state.learned.indexOf(ch); if (idx === -1) { state.learned.push(ch);
+    state.learned.sort(function (a, b) { return KOCH.indexOf(a) - KOCH.indexOf(b); });
+    toast(ch + " marked learned."); } else { state.learned.splice(idx, 1); toast(ch + " removed from learned.");
+  } if (quiz.pool === "learned") resetQuiz();
+  renderStats(); renderControls(); renderChart(); renderLearnDisplay(); renderAnswerGrid(); autosave(); });
+ /* ===== 10. Save / Open / Reset / Clear log ===== */
+
+function saveFile() {
+  var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  var url = URL.createObjectURL(blob); var a = document.createElement("a");
+  a.href = url; a.download = "keyer-muse-2026-12-09.json"; document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+  toast("Saved keyer-muse-2026-12-09.json"); }
+
+function openFile() { $("fileInput").click(); }
+$("saveBtn").addEventListener("click", saveFile); $("openBtn").addEventListener("click", openFile);
+$("fileInput").addEventListener("change", function () {
+  var file = this.files && this.files[0]; this.value = ""; if (!file) return; var reader = new FileReader();
+  reader.onload = function () {
+    var parsed = null; try { parsed = JSON.parse(String(reader.result)); } catch (err) { parsed = null; }
+    if (!validateSave(parsed)) { toast("That file isn't a valid Keyer save — current data kept."); return; }
+    state = cleanState(parsed); resetTransient(); renderAll(); autosave(); toast("Save loaded."); };
+  reader.onerror = function () {
+    toast("That file isn't a valid Keyer save — current data kept."); }; reader.readAsText(file); });
+
+function resetTransient() {
+  if (send.keyDown) keyUp(); stopPlayback();
+  send.pattern = ""; send.strip = ""; clearTimeout(send.letterTimer); clearTimeout(send.wordTimer);
+  renderStrip(); renderPreview(""); resetQuiz(); }
+$("resetBtn").addEventListener("click", function () {
+  armButton(this, function () {
+    state = sampleState(); resetTransient(); renderAll(); autosave();
+    toast("Reset to sample — K and M learned, ready to key."); }); });
+$("clearLogBtn").addEventListener("click", function () {
+  if (!state.log.length) { toast("The log is already empty."); return; }
+  armButton(this, function () {
+    state.log = []; renderLog(); autosave(); toast("Log cleared."); });
+}); /* ===== 11. Keyboard (each key one job; letters answer in Listen) ===== */
+document.addEventListener("keydown", function (e) {
+  var t = e.target; var tag = t && t.tagName; if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
+  if (tag === "INPUT" && /^(text|search|email|password|number|tel|url)$/.test(t.type)) return;
+  if (tag === "INPUT" && (t.type === "checkbox" || t.type === "radio")) return;
+  if (e.code === "Space" || e.key === " ") { if (mode !== "send") return;
+    e.preventDefault(); if (!e.repeat) keyDown("space"); return; }
+  if (e.key === "Enter") { if (mode !== "listen" || tag === "BUTTON" || tag === "INPUT") return;
+    e.preventDefault(); playPressed(); return; }
+  if (mode === "listen" && /^[a-zA-Z0-9]$/.test(e.key)) answer(e.key.toUpperCase()); });
+document.addEventListener("keyup", function (e) {
+  if (e.code === "Space" || e.key === " ") { if (send.keyDown && send.source === "space") e.preventDefault();
+    keyUp("space"); } }); /* Every button blurs after a click, so a focused button never
+   hijacks Space (hold to key, Send) or Enter (hear again, Listen). Delegated, so
+   dynamically created buttons (answers, practice chips, chart cells) are covered,
+   and closest() catches clicks on a button's inner elements. */
+document.addEventListener("click", function (e) {
+  var btn = e.target && e.target.closest ? e.target.closest("button") : null;
+  if (btn) btn.blur(); }); /* ===== 12. Init ===== */
+
+function renderAll() {
+  renderStats(); renderControls(); renderTranscript(); renderLog();
+  renderPractice(); renderAnswerGrid(); renderQuizMeta(); renderChart(); renderLearnDisplay(); } renderAll();
+renderStrip(); renderPreview(""); </script>
+</body>
+</html>

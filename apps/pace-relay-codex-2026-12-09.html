@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<!-- Pace Relay | Created 2026-12-09 (America/Los_Angeles)
+Purpose: Build exact checkpoint times for a running or walking goal.
+Main interaction: Fix selected leg times and redistribute the finish-time budget across the other distances.
+Visual approach: A warm race-card layout with a charcoal scoreboard, proportioned course strip, and orange fixed legs.
+Distinct from Trailnote, Backplan and Batchnote: a distance-weighted pacing plan with fixed efforts, an even-pace reference and a portable checkpoint card.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2eee5">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Daily Build 2026-12-09 — Pace Relay</title>
+<style>
+:root{font:16px/1.48 system-ui,sans-serif;background:#f2eee5;color:#202d2d;--ink:#202d2d;--muted:#566363;--paper:#fdfaf1;--line:#a8ada4;--green:#b8e5bd;--orange:#ffc383}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button,input:not([type=file]),select{min-height:46px;border:1px solid #7e938a;border-radius:5px;background:#fffdf6;padding:8px 10px}
+button{cursor:pointer;touch-action:manipulation;font-weight:700}
+button:disabled{opacity:.52;cursor:default}
+button.primary{background:#203b35;color:white}
+button[aria-pressed=true]{background:#fbe2bf;border-color:#a46d38;color:#3d2c24}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #a5442b;outline-offset:3px}
+[hidden]{display:none!important}
+.frame{max-width:1240px;margin:auto;padding-inline:max(24px,env(safe-area-inset-left)) max(24px,env(safe-area-inset-right))}
+header{padding-top:max(15px,env(safe-area-inset-top))}
+.mast,.actions,.heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mast,.heading{justify-content:space-between}
+.mast{border-bottom:1px solid var(--line);padding-bottom:10px}
+.brand{font-weight:800;display:flex;align-items:center;gap:7px}
+.brand i{width:26px;height:16px;background:repeating-linear-gradient(125deg,#71402a 0 3px,#ffd09c 3px 7px);border:1px solid #71402a;border-radius:2px;transform:rotate(-9deg)}
+.intro{display:flex;align-items:end;justify-content:space-between;gap:14px;padding-block:16px}
+h1{font-size:clamp(2.9rem,7vw,5.6rem);font-style:italic;line-height:.9;letter-spacing:-.084em}
+.intro p{max-width:36ch;color:var(--muted)}
+.scoreboard{background:#202e2b;color:#f8faf2;border-radius:8px;padding:13px 16px;margin-bottom:12px}
+.scoreboard h2{font-size:1.07rem;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-block:8px}
+.stat{border-top:1px solid #7b9286;min-width:0;overflow-wrap:anywhere}
+.stat strong,.stat span{display:block}
+.stat strong{font-size:clamp(1.1rem,3.5vw,2.7rem);font-weight:780;font-variant-numeric:tabular-nums;letter-spacing:-.05em;color:var(--green)}
+.stat span,.scoreboard p{font-size:.83rem;color:#e0ebe2}
+#verdict[data-bad=true]{color:#ffd5ad}
+.track{display:flex;gap:2px;isolation:isolate;height:17px;margin-top:10px}
+.track i{display:block;min-width:2px;background:var(--green)}
+.track i.fixed{background:var(--orange)}
+.layout{display:grid;grid-template-columns:minmax(0,1.43fr) minmax(300px,1fr);align-items:start;gap:12px;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:13px;min-width:0}
+.panel h2{font-size:1.32rem;letter-spacing:-.04em}
+.help{font-size:.84rem;color:var(--muted);overflow-wrap:anywhere}
+.leg-list{display:grid;gap:5px;margin-top:8px}
+.leg{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,1fr));gap:6px;padding:8px 0;border-top:1px solid #bec7bc;align-items:start}
+.leg .small,.leg .mode{display:block;color:var(--muted);font-size:.74rem}
+.leg strong{display:block;font-variant-numeric:tabular-nums;font-size:.94rem;overflow-wrap:anywhere}
+.leg .name{font-weight:750;overflow-wrap:anywhere}
+.columns{font-size:.75rem;color:var(--muted);margin-top:6px;padding-bottom:0}
+.columns+.leg-list{margin-top:2px}
+.leg .fixed-label{color:#84401c}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:5px}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;background:var(--green);border:1px solid #698d6f;margin-right:4px}
+.legend span:first-child:before{background:var(--orange);border-color:#9b6934}
+label{display:block;font-weight:700;font-size:.81rem;min-width:0}
+label input:not([type=file]),label select{width:100%;min-width:0;display:block;margin-top:3px;font-size:16px}
+fieldset{min-width:0;border:1px solid #b0bbaf;padding:8px;border-radius:5px;margin:11px 0 0}
+legend{padding-inline:4px;font-weight:750}
+.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.wide{grid-column:1/-1}
+.space{margin-top:8px}
+.status{font-size:.85rem;overflow-wrap:anywhere}
+.status:not(:empty){margin-top:7px}
+.status[data-bad=true]{color:#9b3129}
+dialog{width:min(505px,calc(100% - 26px));max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:16px}
+dialog::backdrop{background:#11231ed0}
+dialog p,dialog li+li,dialog .actions{margin-top:7px}
+summary{min-height:44px;padding-block:8px;cursor:pointer}
+textarea{display:block;width:100%;min-height:110px;font:16px/1.4 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:5px;padding:8px;background:#fff}
+@media(hover:hover){button:enabled:hover{filter:brightness(.92)}}
+@media(max-width:770px){.frame{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}.intro{display:block;padding-block:15px}.intro p{margin-top:8px}.layout{grid-template-columns:1fr}.panel{padding:11px}}
+@media(max-width:360px){.mast .actions{width:100%}.leg{grid-template-columns:repeat(3,minmax(0,1fr))}.leg>div:first-child{grid-column:1/-1}.columns span:first-child{display:none}.scoreboard{padding-inline:11px}}
+@media print{body{background:white;color:black}.mast,.intro p,.edit,#print,#status,dialog,.legend{display:none!important}.frame{padding:0}.intro h1{font-size:30pt}.layout{display:block}.scoreboard{background:white;color:black;border:1px solid #bbb}.scoreboard p,.stat span,.stat strong,#verdict[data-bad=true]{color:black}.track{display:none}.leg{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="frame">
+<div class="mast"><span class="brand"><i aria-hidden="true"></i>Pace Relay</span><nav class="actions" aria-label="Project files"><button type="button" id="open">Open</button><button type="button" id="save" class="primary">Save</button><button type="button" id="guide">Guide</button></nav></div>
+<input type="file" id="file" accept=".json,application/json" hidden><p class="status" id="status" role="status"></p>
+<div class="intro"><h1>Pace Relay</h1><p>Set a finish time. Fix the legs you know, then see what pace the rest of the course needs.</p></div>
+</header>
+<main class="frame">
+<section class="scoreboard" aria-labelledby="courseName">
+<h2 id="courseName"></h2><div id="stats" class="stats"></div><p id="verdict" role="status"></p>
+<div class="track" id="track" aria-hidden="true"></div>
+<p class="legend" aria-hidden="true"><span>Fixed time</span><span>Shared time</span></p>
+</section>
+<div class="layout">
+<section class="panel" aria-labelledby="cardTitle">
+<div class="heading"><h2 id="cardTitle">Checkpoint card</h2><button type="button" id="print">Print card</button></div>
+<p class="help">Compare elapsed time at each checkpoint with even pace for your finish goal.</p><div class="leg columns"><span>Leg</span><span>Distance</span><span>Leg time</span><span>Elapsed</span></div><div id="card" class="leg-list" role="list"></div>
+</section>
+<section class="panel edit" aria-labelledby="editTitle">
+<h2 id="editTitle">Course and legs</h2><p class="help">Use m:ss or h:mm:ss for times and up to three decimal places for distance.</p>
+<form id="settings" novalidate>
+<fieldset><legend>Course</legend><div class="inputs">
+<label class="wide">Course name<input type="text" id="course" maxlength="48"></label>
+<label>Finish goal<input type="text" id="goal" maxlength="11" autocomplete="off"></label>
+<label>Distance unit<select id="unit"><option value="km">Kilometers</option><option value="mi">Miles</option></select></label>
+</div></fieldset>
+<fieldset><legend>Legs in order</legend>
+<label>Selected leg<select id="leg"></select></label>
+<div class="actions space"><button type="button" id="add">Add</button><button type="button" id="remove">Remove</button><button type="button" id="earlier">Move earlier</button><button type="button" id="later">Move later</button></div>
+<div class="inputs space">
+<label class="wide">Leg name<input type="text" id="name" maxlength="32"></label>
+<label><span id="distanceLabel">Distance</span><input type="text" id="distance" inputmode="decimal" maxlength="8"></label>
+<label id="timeField">Fixed leg time<input type="text" id="time" maxlength="11" autocomplete="off"></label>
+</div><button type="button" id="lock" class="space" aria-pressed="false">Fix this leg time</button>
+</fieldset>
+<div class="actions space"><button type="submit" id="apply" class="primary">Apply edits</button><button type="button" id="revert">Revert edits</button></div><p id="formStatus" class="status" role="status"></p>
+</form>
+</section>
+</div>
+</main>
+<dialog id="guideDialog" aria-labelledby="guideTitle"><h2 id="guideTitle" tabindex="-1" autofocus>Build a checkpoint card</h2><ol><li>Set a finish goal and enter the distance for each leg in order. Changing units converts the distances.</li><li>Choose Fix this leg time to set an exact duration for a climb, a stop, or your final push. Shared legs divide the time left in proportion to their distances. Rounding keeps the finish exact to the second when the goal is feasible.</li><li>On the checkpoint card, Ahead and Behind compare accumulated time with steady pacing for the same finish goal.</li></ol><p>Save stores the course, legs, units, and selection as a local JSON file. Open restores it. Use Tab and standard browser controls with a keyboard.</p><div class="actions"><button type="button" data-close class="primary">Done</button></div></dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Replace this pacing plan?</h2><p>Opening the file replaces the current course, including unapplied edits.</p><div class="actions"><button type="button" id="keep" autofocus>Keep current plan</button><button type="button" id="replace" class="primary">Replace</button></div></dialog>
+<dialog id="saveDialog" aria-labelledby="saveTitle"><h2 id="saveTitle" tabindex="-1" autofocus>Save this pacing plan</h2><p id="saveInfo" role="status"></p><div class="actions"><button type="button" id="share">Share or save to Files</button><button type="button" id="again">Download again</button></div><details><summary>Complete file text</summary><label for="saveText">Copy the complete file text</label><textarea id="saveText" readonly spellcheck="false"></textarea><button type="button" id="selectText">Select text</button></details><div class="actions"><button type="button" data-close class="primary">Done</button></div></dialog>
+<script>
+(() => {
+'use strict';
+
+const units={km:1000000,mi:1609344};
+const maxLegs=12;
+const maxGoal=86399;
+const maxDistance=2000000000;
+const maxProjectBytes=16384;
+const whole=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+const keys=(obj,list)=>obj!==null&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).length===list.length&&list.every(key=>Object.hasOwn(obj,key));
+const label=(value,max)=>typeof value==='string'&&value.length>=1&&value.length<=max&&value===value.trim()&&!/[\u0000-\u001f\u007f]/.test(value);
+
+function initial(){
+return {course:'Riverside 10K',goal:3075,unit:'km',selected:1,legs:[
+{name:'Opening climb',distance:2000000,time:660},
+{name:'Riverside',distance:3000000,time:null},
+{name:'Park loop',distance:4000000,time:null},
+{name:'Final kilometer',distance:1000000,time:285}
+]};
+}
+function validate(state){
+if(!keys(state,['course','goal','unit','selected','legs'])||!label(state.course,48)||
+!whole(state.goal,1,maxGoal)||typeof state.unit!=='string'||!Object.hasOwn(units,state.unit)||!Array.isArray(state.legs)||
+!whole(state.legs.length,1,maxLegs)||!whole(state.selected,0,state.legs.length-1)){
+throw Error('Check the course name, finish goal, and legs.');
+}
+for(const leg of state.legs){
+if(!keys(leg,['name','distance','time'])||!label(leg.name,32)||!whole(leg.distance,1000,maxDistance)||
+!(leg.time===null||whole(leg.time,1,maxGoal))){
+throw Error('Each leg needs a name and a positive distance. Fixed times must be under 24 hours.');
+}
+}
+return {course:state.course,goal:state.goal,unit:state.unit,selected:state.selected,
+legs:state.legs.map(({name,distance,time})=>({name,distance,time}))};
+}
+function serialize(state){
+return JSON.stringify({app:'pace-relay',version:1,plan:validate(state)},null,2);
+}
+function parseProject(source){
+let file;
+try{file=JSON.parse(source.replace(/^\uFEFF/,''));}
+catch{throw Error('The file is not valid JSON.');}
+if(!keys(file,['app','version','plan'])||file.app!=='pace-relay')throw Error('Choose a Pace Relay project.');
+if(file.version!==1)throw Error('This project version is not supported.');
+return validate(file.plan);
+}
+function parseTime(raw){
+const match=raw.trim().match(/^(?:(\d{1,2}):)?(\d{1,4}):([0-5]\d)$/);
+if(!match||(match[1]&&(!/^[0-5]\d$/.test(match[2]))))return null;
+const seconds=Number(match[1]||0)*3600+Number(match[2])*60+Number(match[3]);
+return whole(seconds,1,maxGoal)?seconds:null;
+}
+function timeText(seconds){
+const h=Math.floor(seconds/3600);
+const m=Math.floor(seconds/60)%60;
+const s=String(seconds%60).padStart(2,'0');
+return h?h+':'+String(m).padStart(2,'0')+':'+s:m+':'+s;
+}
+function distanceText(distance,unit){
+return String(Number((distance/units[unit]).toFixed(3)));
+}
+function paceText(seconds,distance,unit){
+const rounded=Math.round(seconds*units[unit]/distance);
+return (rounded?timeText(rounded):'<0:01')+' /'+unit;
+}
+
+function calculate(state){
+const total=state.legs.reduce((sum,leg)=>sum+leg.distance,0);
+const durations=state.legs.map(leg=>leg.time);
+const locked=durations.reduce((sum,time)=>sum+(time||0),0);
+let remaining=state.goal-locked;
+const available=remaining;
+let open=state.legs.map((leg,index)=>({distance:leg.distance,index})).filter(item=>durations[item.index]===null);
+const count=open.length;
+const openDistance=open.reduce((sum,item)=>sum+item.distance,0);
+if(count&&remaining<count)return {total,durations,locked,available,count,openDistance,finish:null,shortfall:count-remaining};
+while(open.length){
+const sum=open.reduce((value,item)=>value+item.distance,0);
+const floor=open.filter(item=>remaining*item.distance<sum);
+if(floor.length){
+for(const item of floor)durations[item.index]=1;
+remaining-=floor.length;
+open=open.filter(item=>durations[item.index]===null);
+continue;
+}
+const quotas=open.map(item=>{
+const scaled=remaining*item.distance;
+return {...item,time:Math.floor(scaled/sum),remainder:scaled%sum};
+}).sort((a,b)=>b.remainder-a.remainder||a.index-b.index);
+const spare=remaining-quotas.reduce((value,item)=>value+item.time,0);
+quotas.forEach((item,index)=>{durations[item.index]=item.time+(index<spare?1:0);});
+break;
+}
+const finish=durations.reduce((sum,time)=>sum+time,0);
+return {total,durations,locked,available,count,openDistance,finish,shortfall:0};
+}
+
+
+const get=id=>document.getElementById(id);
+const msg=(id,text,bad=false)=>{get(id).textContent=text;get(id).dataset.bad=String(bad);};
+let state=initial();
+let plan=calculate(state);
+const current=()=>state.legs[state.selected];
+const selectedText=()=>distanceText(current().distance,state.unit);
+
+function settingFields(){
+const leg=current();
+get('course').value=state.course;
+get('goal').value=timeText(state.goal);
+get('unit').value=state.unit;
+get('leg').replaceChildren(...state.legs.map(({name},index)=>new Option((index+1)+'. '+name,String(index))));
+get('leg').value=state.selected;
+get('name').value=leg.name;
+get('distance').value=selectedText();
+get('distanceLabel').textContent='Distance ('+state.unit+')';
+get('time').value=leg.time===null?'':timeText(leg.time);
+get('timeField').hidden=leg.time===null;
+get('lock').setAttribute('aria-pressed',String(leg.time!==null));
+get('lock').textContent=leg.time===null?'Fix this leg time':'Share time on this leg';
+get('add').disabled=state.legs.length===maxLegs;
+get('remove').disabled=state.legs.length===1;
+get('earlier').disabled=state.selected===0;
+get('later').disabled=state.selected===state.legs.length-1;
+}
+function settingsChanged(){
+const leg=current();
+return get('course').value!==state.course||get('goal').value!==timeText(state.goal)||
+get('name').value!==leg.name||get('distance').value!==selectedText()||
+(leg.time!==null&&get('time').value!==timeText(leg.time));
+}
+function applySettings(announce=false){
+if(!settingsChanged())return true;
+try{
+const goal=parseTime(get('goal').value);
+if(goal===null)throw Error('Enter a finish goal from 0:01 to 23:59:59.');
+const saved=current();
+const raw=get('distance').value.trim();
+if(!/^\d{1,4}(?:[.,]\d{1,3})?$/.test(raw))throw Error('Enter distance as a positive decimal number.');
+const distance=raw===selectedText()?saved.distance:Math.round(Number(raw.replace(',','.'))*units[state.unit]);
+const time=saved.time===null?null:parseTime(get('time').value);
+if(saved.time!==null&&time===null)throw Error('Enter a fixed leg time from 0:01 to 23:59:59.');
+const legs=[...state.legs];
+legs[state.selected]={name:get('name').value.trim(),distance,time};
+state=validate({...state,course:get('course').value.trim(),goal,legs});
+settingFields();render();
+msg('formStatus',announce?'Edits applied.':'');
+return true;
+}catch(error){
+msg('formStatus',error.message+' Showing the last applied pacing plan.',true);
+return false;
+}
+}
+function el(tag,text,className){
+const node=document.createElement(tag);
+if(text)node.textContent=text;
+if(className)node.className=className;
+return node;
+}
+function column(value,caption){
+const div=el('div');
+div.append(el('strong',value),el('span',caption,'small'));
+return div;
+}
+function render(){
+plan=calculate(state);
+const {total,durations,count,available,openDistance,finish,shortfall}=plan;
+const {goal,unit,legs}=state;
+const flexPace=count&&finish!==null?paceText(available,openDistance,unit):'–';
+get('courseName').textContent=state.course;
+get('stats').replaceChildren(...[
+[timeText(goal),'Finish goal'],[distanceText(total,unit)+' '+unit,'Total distance'],[flexPace,'Average shared pace']
+].map(([value,caption])=>{const node=column(value,caption);node.className='stat';return node;}));
+const gap=finish===null?0:finish-goal;
+msg('verdict',shortfall?'The goal needs at least '+timeText(shortfall)+' more for the shared legs.':
+count?'Shared legs have '+timeText(available)+' to spend. This plan hits the goal.':
+gap===0?'All legs are fixed and their times match the goal.':
+'All legs are fixed. Finish '+timeText(Math.abs(gap))+(gap>0?' after':' before')+' the goal.',Boolean(shortfall||gap>0));
+get('track').replaceChildren(...legs.map(leg=>{
+const tile=el('i');
+tile.style.flexGrow=String(leg.distance);
+if(leg.time!==null)tile.className='fixed';
+return tile;
+}));
+let elapsed=0;
+let traveled=0;
+const rows=legs.map((leg,index)=>{
+const seconds=durations[index];
+const row=el('div',null,'leg');
+row.setAttribute('role','listitem');
+traveled+=leg.distance;
+if(finish!==null)elapsed+=seconds;
+const even=Math.round(goal*traveled/total);
+const diff=elapsed-even;
+const relation=finish===null?'Checkpoint unavailable':diff===0?'On even pace':
+(diff<0?'Ahead ':'Behind ')+timeText(Math.abs(diff));
+const label=el('div');
+label.append(el('span',leg.name,'name'),el('span',leg.time===null?'Shared':'Fixed','mode'+(leg.time!==null?' fixed-label':'')));
+row.append(label,column(distanceText(traveled,unit)+' '+unit,'At distance'),
+column(seconds===null?'–':timeText(seconds),seconds===null?'Leg time':paceText(seconds,leg.distance,unit)),
+column(finish===null?'–':timeText(elapsed),relation));
+return row;
+});
+get('card').replaceChildren(...rows);
+}
+function refresh(){
+settingFields();
+render();
+msg('formStatus','');
+}
+get('settings').addEventListener('input',event=>{
+if(event.target.id==='leg'||event.target.id==='unit')return;
+msg('formStatus',settingsChanged()?'Apply edits to update the card.':'');
+});
+get('settings').addEventListener('submit',event=>{event.preventDefault();applySettings(true);});
+get('revert').addEventListener('click',()=>{settingFields();msg('formStatus','Unapplied edits cleared.');});
+get('unit').addEventListener('change',event=>{
+const next=event.currentTarget.value;
+if(!applySettings()){get('unit').value=state.unit;return;}
+state.unit=next;
+refresh();
+});
+get('leg').addEventListener('change',event=>{
+const next=Number(event.currentTarget.value);
+if(!applySettings()){get('leg').value=state.selected;return;}
+state.selected=next;
+refresh();
+});
+get('lock').addEventListener('click',()=>{
+if(!applySettings())return;
+const leg=current();
+const fix=leg.time===null;
+const estimate=Math.round(300*leg.distance/units[state.unit]);
+leg.time=fix?(plan.durations[state.selected]??Math.min(maxGoal,Math.max(1,estimate))):null;
+refresh();
+if(fix)get('time').focus();
+});
+get('add').addEventListener('click',()=>{
+if(!applySettings())return;
+state.selected++;
+state.legs.splice(state.selected,0,{name:'New leg',distance:units[state.unit],time:null});
+refresh();get('name').focus();
+});
+get('remove').addEventListener('click',()=>{
+if(!applySettings())return;
+state.legs.splice(state.selected,1);
+state.selected=Math.min(state.selected,state.legs.length-1);
+refresh();get('leg').focus();
+});
+for(const [id,step] of [['earlier',-1],['later',1]]){
+get(id).addEventListener('click',()=>{
+if(!applySettings())return;
+const [leg]=state.legs.splice(state.selected,1);
+state.selected+=step;
+state.legs.splice(state.selected,0,leg);
+refresh();
+if(get(id).disabled)get('leg').focus();
+});
+}
+get('print').addEventListener('click',()=>{
+if(!applySettings()){get('formStatus').scrollIntoView({block:'nearest'});return;}
+if(typeof window.print==='function')window.print();
+else msg('status','Printing is unavailable in this browser.',true);
+});
+refresh();
+
+
+const origins=new Map();
+let baseline=serialize(state);
+let pending=null;
+let prepared=null;
+let reading=false;
+const status=(text,bad)=>msg('status',text,bad);
+const dialogOpen=()=>document.querySelector('dialog[open]');
+
+function show(id,origin) {
+origins.set(id,origin);
+get(id).showModal();
+}
+for (const dialog of document.querySelectorAll('dialog')) {
+dialog.addEventListener('close',() => {
+if (dialog.open) return;
+if (dialog.id==='saveDialog') {
+prepared=null;
+get('saveText').value='';
+}
+if (dialog.id==='confirmDialog') pending=null;
+const origin=origins.get(dialog.id);
+const active=document.activeElement;
+if (origin?.isConnected && !origin.disabled && !dialogOpen() &&
+(active===document.body || dialog.contains(active))) origin.focus();
+});
+}
+for (const button of document.querySelectorAll('[data-close]')) {
+button.addEventListener('click',() => button.closest('dialog').close());
+}
+get('guide').addEventListener('click',event => show('guideDialog',event.currentTarget));
+
+function restore(next) {
+state=next;
+baseline=serialize(state);
+settingFields();
+
+render();
+msg('formStatus','');
+status('Plan opened. Course, times, distances, and settings restored.');
+}
+function keep() {
+pending=null;
+status('Current plan kept.');
+}
+get('confirmDialog').addEventListener('cancel',keep);
+get('keep').addEventListener('click',() => { keep();get('confirmDialog').close(); });
+get('replace').addEventListener('click',() => {
+const next=pending;
+pending=null;
+get('confirmDialog').close();
+if (next) restore(next);
+});
+get('open').addEventListener('click',() => {
+if (reading) return;
+get('file').value='';
+try { get('file').click(); }
+catch {status('The file picker could not open.',true);}
+});
+get('file').addEventListener('cancel',() => status('Open canceled. Current plan kept.'));
+get('file').addEventListener('change',async event => {
+const file=event.currentTarget.files?.[0];
+if (!file || reading) return;
+reading=true;
+get('open').disabled=true;
+try {
+if (file.size>maxProjectBytes) throw Error('Choose a Pace Relay project of 16 KB or less.');
+let text;
+try {text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());}
+catch {throw Error('The file could not be read as UTF-8.');}
+const next=parseProject(text);
+if (dialogOpen()) throw Error('Close the current dialog and try again.');
+if (settingsChanged() || serialize(state)!==baseline) {
+pending=next;
+show('confirmDialog',get('open'));
+} else restore(next);
+} catch (error) {
+status(error.message+' Current plan kept.',true);
+} finally {
+get('file').value='';
+reading=false;
+get('open').disabled=false;
+if (document.activeElement===document.body && !dialogOpen()) get('open').focus();
+}
+});
+
+function download() {
+if (!prepared) return;
+const link=document.createElement('a');
+let url;
+try {
+try {if (prepared.blob) url=URL.createObjectURL(prepared.blob);} catch {}
+link.href=url || 'data:'+prepared.mime+';charset=utf-8,'+encodeURIComponent(prepared.text);
+link.download=prepared.name;
+document.body.append(link);
+link.click();
+get('saveInfo').textContent='Check Downloads for '+prepared.name+'.';
+} catch {
+get('saveInfo').textContent='Downloading is unavailable. Copy the complete file text below.';
+} finally {
+link.remove();
+if (url) setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+}
+function saveFile(origin) {
+if (reading) return;
+if (!applySettings()) {get('formStatus').scrollIntoView({block:'nearest'});return;}
+status('');
+const text=serialize(state);
+const mime='application/json';
+const name='pace-relay-plan.json';
+prepared={text,mime,name,blob:null,file:null};
+try {
+prepared.blob=new Blob([text],{type:mime});
+const file=new File([prepared.blob],name,{type:mime});
+if (navigator.share && navigator.canShare?.({files:[file]})) prepared.file=file;
+} catch {}
+
+get('saveText').value=text;
+get('saveDialog').querySelector('details').open=false;
+get('share').hidden=!prepared.file;
+download();
+show('saveDialog',origin);
+}
+get('save').addEventListener('click',event => saveFile(event.currentTarget));
+get('again').addEventListener('click',download);
+get('selectText').addEventListener('click',()=>{get('saveText').focus();get('saveText').select();});
+get('share').addEventListener('click',async () => {
+const item=prepared;
+if (!item?.file) return;
+try {
+await navigator.share({files:[item.file]});
+if (item===prepared) get('saveInfo').textContent='Share sheet completed.';
+} catch (error) {
+if (item===prepared) get('saveInfo').textContent=error.name==='AbortError'?'Sharing canceled.':'Use Download again or copy the complete file text.';
+}
+});
+
+})();
+</script>
+</body>
+</html>

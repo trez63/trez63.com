@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Build 2026-12-10 — Memento</title>
+<style>
+:root {
+  --bg: #0f1419; --fg: #e6edf3; --muted: #8b949e; --accent: #58a6ff; --past: #238636; --now: #f78166; --future: #21262d;
+  --card: #161b22; --border: #30363d; --note: #d29922;
+}
+[data-theme="light"] {
+  --bg: #f6f8fa; --fg: #1f2328; --muted: #656d76; --accent: #0969da; --past: #1a7f37; --now: #cf222e; --future: #eaeef2;
+  --card: #ffffff; --border: #d0d7de; --note: #9a6700;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--fg); font: 15px/1.4 system-ui, -apple-system, sans-serif; }
+body { display: flex; flex-direction: column; min-height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow: hidden; }
+header { padding: 0.75rem 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; background: var(--card); border-bottom: 1px solid var(--border); }
+h1 { font-size: 1.25rem; font-weight: 600; margin-right: auto; }
+button, input, select { background: var(--card); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.7rem; font: inherit; cursor: pointer; }
+button:hover, button:focus { border-color: var(--accent); outline: none; }
+input[type="date"], input[type="number"] { width: auto; }
+.stats { display: flex; gap: 1rem; font-size: 0.85rem; color: var(--muted); flex-wrap: wrap; }
+.grid-wrap { flex: 1; overflow: auto; padding: 0.5rem; -webkit-overflow-scrolling: touch; }
+.grid { display: grid; grid-template-columns: repeat(52, minmax(12px, 1fr)); gap: 2px; width: max(100%, 52 * 14px); }
+.week { aspect-ratio: 1; border-radius: 2px; background: var(--future); position: relative; cursor: pointer; touch-action: manipulation; }
+.week.past { background: var(--past); }
+.week.now { background: var(--now); outline: 2px solid var(--accent); z-index: 1; }
+.week.marked { background: var(--note) !important; }
+.week.selected { outline: 2px solid #fff; z-index: 2; }
+.year-label { grid-column: 1 / -1; font-size: 0.7rem; color: var(--muted); padding: 4px 0 2px; }
+#help { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; z-index: 10; padding: 1rem; }
+#help.show { display: flex; }
+.help-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; max-width: 420px; max-height: 80dvh; overflow: auto; }
+.help-box h2 { margin-bottom: 0.5rem; }
+.help-box ul { margin: 0.5rem 0 1rem 1.2rem; }
+.help-box kbd { background: var(--future); padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.8em; }
+#note-modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 11; }
+#note-modal.show { display: flex; }
+.note-box { background: var(--card); padding: 1rem; border-radius: 10px; width: min(90vw, 320px); }
+footer { padding: 0.4rem 1rem; font-size: 0.75rem; color: var(--muted); text-align: center; background: var(--card); border-top: 1px solid var(--border); }
+@media (max-width: 600px) {
+  .grid { grid-template-columns: repeat(52, 10px); }
+  header { font-size: 0.9rem; }
+  .stats { font-size: 0.75rem; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Memento</h1>
+  <div class="stats" id="stats"></div>
+  <label>Born <input type="date" id="birth"></label>
+  <label>Expect <input type="number" id="lifespan" min="50" max="120" value="80" style="width:4.5rem"> yrs</label>
+  <button id="btnTheme" title="Theme (T)">Theme</button>
+  <button id="btnSave" title="Save (S)">Save</button>
+  <button id="btnOpen" title="Open (O)">Open</button>
+  <button id="btnHelp" title="Help (H or ?)">?</button>
+  <input type="file" id="file" accept=".json" hidden>
+</header>
+<div class="grid-wrap"><div class="grid" id="grid"></div></div>
+<footer>Each square is one week. Past green · Current red · Future empty · Gold = marked. Tap or arrow+Enter to note.</footer>
+<div id="help">
+  <div class="help-box">
+    <h2>Memento — Life in Weeks</h2>
+    <p>Visualize your entire life as a grid of weeks. Inspired by the idea that a finite number of weeks makes time tangible.</p>
+    <ul>
+      <li><kbd>H</kbd> or <kbd>?</kbd> — Toggle this help</li>
+      <li><kbd>T</kbd> — Toggle dark/light theme</li>
+      <li><kbd>S</kbd> — Save current state as JSON</li>
+      <li><kbd>O</kbd> — Open a saved JSON</li>
+      <li><kbd>R</kbd> — Reset to demo</li>
+      <li><kbd>← → ↑ ↓</kbd> — Move selection</li>
+      <li><kbd>Enter</kbd> — Add/edit note on selected week</li>
+      <li><kbd>Esc</kbd> — Close overlays</li>
+    </ul>
+    <p>Click any week to mark it or add a short note (e.g. “Graduated”, “Moved”, “Started coding”). Notes persist with Save/Open. Preferences and theme stored locally when possible.</p>
+    <button id="closeHelp">Close</button>
+  </div>
+</div>
+<div id="note-modal">
+  <div class="note-box">
+    <p>Note for week <span id="noteWeek"></span></p>
+    <input type="text" id="noteInput" maxlength="60" placeholder="Short label…" style="width:100%; margin:0.5rem 0;">
+    <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+      <button id="noteClear">Clear</button>
+      <button id="noteSave">Save</button>
+      <button id="noteCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const grid = $('#grid'), stats = $('#stats'), birthEl = $('#birth'), lifeEl = $('#lifespan');
+let birth = new Date(1996, 5, 15), lifespan = 80, marks = {}, selected = -1;
+const demoMarks = {
+  200: { note: 'Started school' },
+  850: { note: 'First job' },
+  1100: { note: 'Graduated uni' },
+  1450: { note: 'Moved cities' }
+};
+
+function weeksBetween(a, b) {
+  return Math.floor((b - a) / (7 * 24 * 60 * 60 * 1000));
+}
+function loadTheme() {
+  const t = localStorage.getItem('memento-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  document.documentElement.dataset.theme = t;
+}
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('memento-theme', next); } catch(e) {}
+}
+function render() {
+  const now = new Date();
+  const totalWeeks = lifespan * 52;
+  const lived = Math.max(0, weeksBetween(birth, now));
+  const remaining = Math.max(0, totalWeeks - lived);
+  stats.innerHTML = `<span>${lived.toLocaleString()} lived</span><span>${remaining.toLocaleString()} left</span><span>${(lived / totalWeeks * 100).toFixed(1)}% done</span>`;
+  grid.innerHTML = '';
+  for (let y = 0; y < lifespan; y++) {
+    const label = document.createElement('div');
+    label.className = 'year-label';
+    label.textContent = birth.getFullYear() + y;
+    grid.appendChild(label);
+    for (let w = 0; w < 52; w++) {
+      const idx = y * 52 + w;
+      const el = document.createElement('div');
+      el.className = 'week';
+      if (idx < lived) el.classList.add('past');
+      if (idx === lived) el.classList.add('now');
+      if (marks[idx]) el.classList.add('marked');
+      if (idx === selected) el.classList.add('selected');
+      el.title = marks[idx]?.note || `Week ${idx + 1}`;
+      el.dataset.idx = idx;
+      el.onclick = () => select(idx, true);
+      grid.appendChild(el);
+    }
+  }
+  if (selected >= 0) {
+    const sel = grid.querySelector(`[data-idx="${selected}"]`);
+    if (sel) sel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+}
+function select(idx, openNote = false) {
+  selected = idx;
+  render();
+  if (openNote) openNoteModal();
+}
+function openNoteModal() {
+  if (selected < 0) return;
+  $('#noteWeek').textContent = selected + 1;
+  $('#noteInput').value = marks[selected]?.note || '';
+  $('#note-modal').classList.add('show');
+  setTimeout(() => $('#noteInput').focus(), 50);
+}
+function closeNote() { $('#note-modal').classList.remove('show'); }
+function saveNote() {
+  const v = $('#noteInput').value.trim();
+  if (v) marks[selected] = { note: v };
+  else delete marks[selected];
+  closeNote();
+  render();
+}
+function clearNote() {
+  delete marks[selected];
+  closeNote();
+  render();
+}
+function getState() {
+  return { birth: birth.toISOString().slice(0, 10), lifespan, marks };
+}
+function setState(s) {
+  if (s.birth) birth = new Date(s.birth);
+  if (s.lifespan) lifespan = s.lifespan;
+  marks = s.marks || {};
+  birthEl.value = birth.toISOString().slice(0, 10);
+  lifeEl.value = lifespan;
+  selected = -1;
+  render();
+}
+function saveFile() {
+  const blob = new Blob([JSON.stringify(getState(), null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'memento.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function openFile() { $('#file').click(); }
+function resetDemo() {
+  birth = new Date(1996, 5, 15);
+  lifespan = 80;
+  marks = { ...demoMarks };
+  setState({ birth: birth.toISOString().slice(0, 10), lifespan, marks });
+}
+birthEl.onchange = () => { birth = new Date(birthEl.value); render(); };
+lifeEl.onchange = () => { lifespan = +lifeEl.value || 80; render(); };
+$('#btnTheme').onclick = toggleTheme;
+$('#btnSave').onclick = saveFile;
+$('#btnOpen').onclick = openFile;
+$('#btnHelp').onclick = () => $('#help').classList.toggle('show');
+$('#closeHelp').onclick = () => $('#help').classList.remove('show');
+$('#noteSave').onclick = saveNote;
+$('#noteClear').onclick = clearNote;
+$('#noteCancel').onclick = closeNote;
+$('#file').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { try { setState(JSON.parse(r.result)); } catch(err) { alert('Invalid file'); } };
+  r.readAsText(f);
+  e.target.value = '';
+};
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'h' || k === '?') { e.preventDefault(); $('#help').classList.toggle('show'); }
+  else if (k === 't') toggleTheme();
+  else if (k === 's') saveFile();
+  else if (k === 'o') openFile();
+  else if (k === 'r') resetDemo();
+  else if (k === 'escape') { $('#help').classList.remove('show'); closeNote(); }
+  else if (k === 'enter' && selected >= 0) openNoteModal();
+  else if (['arrowleft','arrowright','arrowup','arrowdown'].includes(e.key.toLowerCase())) {
+    e.preventDefault();
+    const total = lifespan * 52;
+    if (selected < 0) selected = 0;
+    if (e.key === 'ArrowLeft') selected = Math.max(0, selected - 1);
+    if (e.key === 'ArrowRight') selected = Math.min(total - 1, selected + 1);
+    if (e.key === 'ArrowUp') selected = Math.max(0, selected - 52);
+    if (e.key === 'ArrowDown') selected = Math.min(total - 1, selected + 52);
+    render();
+  }
+});
+loadTheme();
+resetDemo();
+</script>
+</body>
+</html>

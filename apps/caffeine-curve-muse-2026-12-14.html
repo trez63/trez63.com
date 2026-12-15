@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Daily Build 2026-12-14 — Caffeine Curve</title>
+<style>
+  /* ============ Palette & base ============ */
+  :root{ --bg:#1d120b; --card:#2b1b10; --card2:#352214; --line:#4a3018;
+    --cream:#f7ead6; --muted:#cdb091; --faint:#a5835f;
+    --caramel:#e8a04c; --caramel-dk:#8a5a24; --mint:#7fd1ae; --red:#f08a6b; --amber:#eec27a; --radius:16px; }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{ margin:0; background:var(--bg); color:var(--cream);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.45; padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)); }
+  main{max-width:880px;margin:0 auto;padding:20px 16px 40px}
+  h1{font-size:clamp(28px,6vw,40px);margin:0;letter-spacing:-.02em}
+  h1 .cup{color:var(--caramel)}
+  .sub{color:var(--muted);margin:6px 0 18px;max-width:62ch}
+  h2{font-size:18px;margin:0 0 4px}
+  .hint{color:var(--muted);font-size:14px;margin:0 0 12px}
+  .card{ background:var(--card);border:1px solid var(--line);
+    border-radius:var(--radius);padding:18px;margin:0 0 16px; }
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+  /* ============ Verdict banner ============ */
+  .verdict{ border-radius:var(--radius);padding:14px 18px;margin:0 0 16px;
+    border:1px solid var(--line);background:var(--card2);font-size:16px; }
+  .verdict strong{display:block;font-size:18px;margin-bottom:2px}
+  .verdict.calm{border-color:#2f5c47;background:#1e2b1c}
+  .verdict.mild{border-color:#5c532f;background:#2b2716}
+  .verdict.warn{border-color:#7a4a1e;background:#33200f}
+  .verdict.high{border-color:#7a3524;background:#331a10}
+  .verdict.empty{border-color:var(--line);background:var(--card)}
+  /* ============ Chart ============ */
+  #chart{ display:block;width:100%;height:300px;border-radius:10px;
+    background:#241610;touch-action:pan-y;cursor:ew-resize; }
+  .chart-note{color:var(--faint);font-size:13px;margin:10px 2px 0}
+  /* ============ Stats ============ */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 16px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .stat .label{color:var(--muted);font-size:13px;margin:0 0 4px}
+  .stat .value{font-size:clamp(20px,4.5vw,27px);font-weight:700;margin:0;white-space:nowrap}
+  .stat .value small{font-size:14px;color:var(--muted);font-weight:500}
+  .stat.bed .value{color:var(--mint)}
+  /* ============ Sliders ============ */
+  .slider-row{margin:0 0 6px}
+  .slider-row label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:600;min-height:28px}
+  .slider-row output{color:var(--caramel);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .slider-row.bed output{color:var(--mint)}
+  input[type="range"]{width:100%;height:48px;margin:0;accent-color:var(--caramel);background:transparent}
+  .slider-row.bed input[type="range"]{accent-color:var(--mint)}
+  .explainer{color:var(--muted);font-size:14px;margin:2px 0 14px}
+  /* ============ Add a drink ============ */
+  .time-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+  .time-row label{font-weight:600}
+  input[type="time"],input[type="text"],input[type="number"]{
+    min-height:48px;background:#1d120b;border:1px solid var(--line);
+    border-radius:10px;padding:8px 12px;color:var(--cream);color-scheme:dark; }
+  .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .chip{ min-height:52px;text-align:left;background:var(--card2);
+    border:1px solid var(--line);border-radius:12px;padding:9px 13px; }
+  .chip:active{border-color:var(--caramel)}
+  .chip .n{display:block;font-weight:600}
+  .chip .m{display:block;color:var(--caramel);font-size:13px}
+  .custom{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+  .custom-grid{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end}
+  .field label{display:block;font-size:13px;color:var(--muted);margin:0 0 5px}
+  .field input{width:100%}
+  .btn{ min-height:48px;border-radius:12px;border:1px solid var(--line);
+    background:var(--card2);padding:10px 18px;font-weight:600; }
+  .btn.primary{background:var(--caramel);border-color:var(--caramel);color:#2a1806}
+  .btn.armed{background:#7a3524;border-color:var(--red);color:var(--cream)}
+  .form-msg{color:var(--amber);min-height:22px;margin:10px 0 0;font-size:14px}
+  /* ============ Dose list ============ */
+  .dose{ display:flex;align-items:center;gap:12px;padding:11px 2px; border-top:1px solid var(--line); }
+  .dose:first-of-type{border-top:none}
+  .dot{width:14px;height:14px;border-radius:50%;flex:none}
+  .dose .who{flex:1;min-width:0}
+  .dose .who .n{font-weight:600;overflow-wrap:anywhere}
+  .dose .who .d{color:var(--muted);font-size:13px}
+  .dose .left{text-align:right;color:var(--muted);font-size:13px;white-space:nowrap}
+  .dose .left b{display:block;color:var(--cream);font-size:15px}
+  .remove{ min-height:44px;min-width:44px;border-radius:10px;padding:8px 12px;
+    background:transparent;border:1px solid var(--line);color:var(--red);font-weight:600; }
+  .empty-list{color:var(--muted);margin:4px 0}
+  /* ============ Actions, toast, footer ============ */
+  .actions{display:flex;flex-wrap:wrap;gap:10px}
+  .actions .btn{flex:1 1 140px}
+  .keys{color:var(--faint);font-size:13px;margin:12px 0 0}
+  kbd{ background:#1d120b;border:1px solid var(--line);border-bottom-width:2px;
+    border-radius:5px;padding:1px 6px;font-family:inherit;font-size:12px; }
+  #toast{ position:fixed;left:50%;transform:translateX(-50%) translateY(16px);
+    bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:#3d2716;color:var(--cream);border:1px solid var(--caramel-dk);
+    border-radius:12px;padding:12px 18px;max-width:min(92vw,480px);
+    opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;
+    z-index:10;text-align:center; }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  footer{color:var(--faint);font-size:13px;margin-top:4px}
+  /* ============ Small screens & motion ============ */
+  @media (max-width:640px){
+    main{padding:16px 12px 36px}
+    .card{padding:15px}
+    #chart{height:262px}
+    .stats{grid-template-columns:1fr 1fr}
+    .chips{grid-template-columns:1fr 1fr}
+    .custom-grid{grid-template-columns:1fr 1fr}
+    .custom-grid .field:first-child{grid-column:1/-1}
+    .custom-grid .btn{grid-column:1/-1}
+    .dose .left{display:none}
+    .dose .left.keep{display:block} }
+  @media (prefers-reduced-motion:reduce){
+    #toast{transition:none} }
+</style>
+</head>
+<body>
+<main>
+  <h1>Caffeine <span class="cup">Curve</span></h1>
+  <p class="sub">Log the day&rsquo;s coffee, tea and cola, and see how much caffeine is
+    still on board hour by hour &mdash; and what&rsquo;s left when you go to bed.</p>
+  <div id="verdict" class="verdict" role="status"></div>
+  <!-- Chart -->
+  <section class="card" aria-label="Caffeine chart">
+    <canvas id="chart" aria-label="Chart of caffeine in your system from 5 AM to 2 AM. Drag sideways to move bedtime."></canvas>
+    <p class="chart-note">Drag sideways anywhere on the chart to move bedtime. Dots mark each drink; shading is sleep.</p>
+  </section>
+  <!-- Stats -->
+  <section class="stats" aria-label="Summary">
+    <div class="stat"><p class="label">Total today</p><p class="value" id="st-total">&ndash;</p></div>
+    <div class="stat"><p class="label">Peak on board</p><p class="value" id="st-peak">&ndash;</p></div>
+    <div class="stat bed"><p class="label">At bedtime</p><p class="value" id="st-bed">&ndash;</p></div>
+    <div class="stat"><p class="label">Below 50 mg</p><p class="value" id="st-below">&ndash;</p></div>
+  </section>
+  <!-- Sliders -->
+  <section class="card" aria-label="Bedtime and half-life">
+    <div class="slider-row bed">
+      <label for="bedtime">Bedtime <output id="bedtime-out" for="bedtime"></output></label>
+      <input type="range" id="bedtime" min="1080" max="1560" step="15" value="1380">
+    </div>
+    <div class="slider-row">
+      <label for="halflife">Caffeine half-life <output id="halflife-out" for="halflife"></output></label>
+      <input type="range" id="halflife" min="3" max="8" step="0.5" value="5">
+    </div>
+    <p class="explainer">Half-life is how long your body takes to clear half the caffeine:
+      after one half-life, half remains; after two, a quarter. Around 5 hours is typical,
+      but it varies a lot &mdash; faster for some people, much slower if you&rsquo;re pregnant
+      or on certain medicines. Slide it to match how <em>you</em> feel.</p>
+  </section>
+  <!-- Add a drink -->
+  <section class="card" aria-label="Add a drink">
+    <h2>Add a drink</h2>
+    <p class="hint">Pick a time, then tap a drink to log it instantly.</p>
+    <div class="time-row">
+      <label for="preset-time">Time</label>
+      <input type="time" id="preset-time" value="15:00">
+    </div>
+    <div class="chips" id="chips"></div>
+    <form class="custom" id="custom-form" novalidate>
+      <h2>Something else?</h2>
+      <p class="hint">Any drink, any amount, any time &mdash; it all works.</p>
+      <div class="custom-grid">
+        <div class="field">
+          <label for="c-name">Name</label>
+          <input type="text" id="c-name" placeholder="e.g. Cold brew" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="c-mg">Caffeine (mg)</label>
+          <input type="number" id="c-mg" min="1" max="1000" step="any" inputmode="decimal" placeholder="150">
+        </div>
+        <div class="field">
+          <label for="c-time">Time</label>
+          <input type="time" id="c-time" value="15:00">
+        </div>
+        <button class="btn primary" type="submit">Add drink</button>
+      </div>
+      <p class="form-msg" id="form-msg" role="status"></p>
+    </form>
+  </section>
+  <!-- Dose list -->
+  <section class="card" aria-label="Today's drinks">
+    <h2>Today&rsquo;s drinks</h2>
+    <p class="hint" id="list-hint"></p>
+    <div id="dose-list"></div>
+  </section>
+  <!-- Save / open / copy / reset -->
+  <section class="card" aria-label="Save and restore">
+    <div class="actions">
+      <button class="btn primary" id="btn-save" type="button">Save</button>
+      <button class="btn" id="btn-open" type="button">Open</button>
+      <button class="btn" id="btn-copy" type="button">Copy summary</button>
+      <button class="btn" id="btn-reset" type="button">Reset sample</button>
+    </div>
+    <input type="file" id="file-input" accept=".json,application/json" hidden>
+    <p class="keys">Keyboard: <kbd>S</kbd> save &middot; <kbd>O</kbd> open.
+      Your day also autosaves in this browser.</p>
+  </section>
+  <footer>Preset amounts are typical averages &mdash; real drinks vary. This is a rough
+    guide, not medical advice.</footer>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+/* ================= Constants & state ================= */
+var DAY_START = 300;            // 5:00 AM, in minutes from midnight
+var DAY_END   = 1560;           // 2:00 AM the next morning
+var BED_MIN = 1080, BED_MAX = 1560;   // 6:00 PM – 2:00 AM
+var MAX_DOSES = 50;
+var STORE_KEY = "caffeine-curve-v1";
+var COLOURS = ["#e8a04c","#7fd1ae","#f08a6b","#eec27a","#9ec7e8","#d9a7e8","#a8d97a","#f2b8c6"];
+var PRESETS = [
+  ["Drip coffee",95],["Espresso",63],["Double espresso",126],["Black tea",47],
+  ["Green tea",28],["Cola",34],["Energy drink",80],["Decaf",3]
+];
+function sampleState(){
+  return { version:1, halfLife:5, bedtime:1380, doses:[
+    { name:"Drip coffee", mg:95, minute:480 },    // 8:00 AM
+    { name:"Espresso",    mg:63, minute:780 }     // 1:00 PM
+  ]};
+}
+var state = sampleState();
+/* ================= Small helpers ================= */
+function $(id){ return document.getElementById(id); }
+function clamp(v,lo,hi){ return Math.min(hi,Math.max(lo,v)); }
+function fmtTime(mins){           // minutes (may exceed 1440) -> "11:00 PM"
+  var m = ((Math.round(mins) % 1440) + 1440) % 1440;
+  var h = Math.floor(m/60), mm = m % 60;
+  var ap = h < 12 ? "AM" : "PM";
+  var h12 = h % 12; if (h12 === 0) h12 = 12;
+  return h12 + ":" + (mm < 10 ? "0" : "") + mm + " " + ap;
+}
+function fmtMg(v){ return Math.round(v) + " mg"; }
+function parseTime(str){          // "15:00" -> 900, or null
+  var m = /^(\d{1,2}):(\d{2})$/.exec(str || "");
+  if (!m) return null;
+  var h = +m[1], mm = +m[2];
+  if (h > 23 || mm > 59) return null;
+  return h*60 + mm;
+}
+/* A dose before 5 AM belongs to the small hours at the end of the chart day. */
+function chartMinute(dose){ return dose.minute < DAY_START ? dose.minute + 1440 : dose.minute; }
+function sortedDoses(){
+  return state.doses.slice().sort(function(a,b){ return chartMinute(a) - chartMinute(b); });
+}
+/* ================= The maths ================= */
+/* mg remaining from one dose at chart-time t (0 before it is taken). */
+function doseAt(dose, t){
+  var start = chartMinute(dose);
+  if (t < start) return 0;
+  return dose.mg * Math.pow(0.5, ((t - start)/60) / state.halfLife);
+}
+function totalAt(t){
+  var sum = 0;
+  for (var i = 0; i < state.doses.length; i++) sum += doseAt(state.doses[i], t);
+  return sum;
+}
+function peakMg(){
+  var peak = 0;
+  for (var t = DAY_START; t <= DAY_END; t += 5) peak = Math.max(peak, totalAt(t));
+  state.doses.forEach(function(d){ peak = Math.max(peak, totalAt(chartMinute(d))); });
+  return peak;
+}
+/* First minute after which the curve stays below 50 mg; null if never over,
+   "late" if still at/over 50 at 2 AM. */
+function belowFifty(){
+  if (totalAt(DAY_END) >= 50) return "late";
+  for (var t = DAY_END; t >= DAY_START; t--){
+    if (totalAt(t) >= 50) return t + 1;
+  }
+  return null;
+}
+/* ================= Validation (files & storage) ================= */
+function isValidState(s){
+  if (!s || typeof s !== "object" || Array.isArray(s)) return false;
+  if (s.version !== 1) return false;
+  if (typeof s.halfLife !== "number" || !isFinite(s.halfLife) ||
+      s.halfLife < 3 || s.halfLife > 8) return false;
+  if (!Number.isInteger(s.bedtime) || s.bedtime < BED_MIN || s.bedtime > BED_MAX) return false;
+  if (!Array.isArray(s.doses) || s.doses.length > MAX_DOSES) return false;
+  for (var i = 0; i < s.doses.length; i++){
+    var d = s.doses[i];
+    if (!d || typeof d !== "object" || Array.isArray(d)) return false;
+    if (typeof d.name !== "string" || d.name.trim().length < 1 || d.name.length > 40) return false;
+    if (typeof d.mg !== "number" || !isFinite(d.mg) || d.mg < 1 || d.mg > 1000) return false;
+    if (!Number.isInteger(d.minute) || d.minute < 0 || d.minute > 1439) return false;
+  }
+  return true;
+}
+function cleanState(s){
+  return { version:1, halfLife:s.halfLife, bedtime:s.bedtime,
+    doses:s.doses.map(function(d){ return { name:d.name, mg:d.mg, minute:d.minute }; }) };
+}
+/* ================= Toast ================= */
+var toastTimer = null;
+function toast(msg){
+  var el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 3200);
+}
+/* ================= Chart ================= */
+var canvas = $("chart"), ctx = canvas.getContext("2d");
+var plot = null;   // geometry of the last draw, for dragging
+function drawChart(){
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== Math.round(w*dpr) || canvas.height !== Math.round(h*dpr)){
+    canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  var padL = 42, padR = 14, padT = 22, padB = 30;
+  var pw = w - padL - padR, ph = h - padT - padB;
+  var peak = peakMg();
+  var yMax = Math.max(100, Math.ceil((peak*1.15)/50)*50);
+  plot = { padL:padL, pw:pw };
+  function X(t){ return padL + (t - DAY_START)/(DAY_END - DAY_START) * pw; }
+  function Y(v){ return padT + ph - (v/yMax) * ph; }
+  /* Sleep shading after bedtime */
+  ctx.fillStyle = "rgba(127,209,174,0.10)";
+  ctx.fillRect(X(state.bedtime), padT, X(DAY_END) - X(state.bedtime), ph);
+  /* Horizontal gridlines + y labels */
+  var step = yMax > 250 ? 100 : 50;
+  ctx.font = "11px -apple-system,'Segoe UI',Roboto,sans-serif";
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (var v = 0; v <= yMax; v += step){
+    var y = Y(v);
+    if (v === 50){
+      ctx.strokeStyle = "rgba(232,160,76,0.75)"; ctx.setLineDash([5,4]); ctx.lineWidth = 1.2;
+    } else {
+      ctx.strokeStyle = "rgba(247,234,214,0.10)"; ctx.setLineDash([]); ctx.lineWidth = 1;
+    }
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(padL+pw,y); ctx.stroke();
+    ctx.fillStyle = v === 50 ? "#e8a04c" : "#a5835f";
+    ctx.fillText(v === 0 ? "0" : String(v), padL - 7, y);
+  }
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#e8a04c"; ctx.textAlign = "left";
+  ctx.fillText("50 mg", padL + 5, Y(50) - 10);
+  /* X labels */
+  var hours = w < 520 ? [300,540,780,1020,1260,1560] : [300,480,660,840,1020,1200,1380,1560];
+  ctx.fillStyle = "#a5835f"; ctx.textBaseline = "top";
+  hours.forEach(function(t,i){
+    ctx.textAlign = i === 0 ? "left" : (i === hours.length-1 ? "right" : "center");
+    ctx.fillText(fmtTime(t).replace(":00 "," "), X(t), padT + ph + 8);
+  });
+  /* Filled decay curve */
+  var grad = ctx.createLinearGradient(0,padT,0,padT+ph);
+  grad.addColorStop(0,"rgba(232,160,76,0.55)");
+  grad.addColorStop(1,"rgba(232,160,76,0.04)");
+  ctx.beginPath();
+  for (var t = DAY_START; t <= DAY_END; t += 4){
+    var x = X(t), yy = Y(totalAt(t));
+    if (t === DAY_START) ctx.moveTo(x,yy); else ctx.lineTo(x,yy);
+  }
+  ctx.lineTo(X(DAY_END), Y(0)); ctx.lineTo(X(DAY_START), Y(0)); ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+  ctx.beginPath();
+  for (var t2 = DAY_START; t2 <= DAY_END; t2 += 4){
+    var x2 = X(t2), y2 = Y(totalAt(t2));
+    if (t2 === DAY_START) ctx.moveTo(x2,y2); else ctx.lineTo(x2,y2);
+  }
+  ctx.strokeStyle = "#e8a04c"; ctx.lineWidth = 2.5; ctx.lineJoin = "round"; ctx.stroke();
+  /* Dose markers */
+  sortedDoses().forEach(function(d,i){
+    var cm = clamp(chartMinute(d), DAY_START, DAY_END);
+    var mx = X(cm), my = Y(totalAt(cm));
+    ctx.strokeStyle = "rgba(247,234,214,0.25)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(mx,my); ctx.lineTo(mx,Y(0)); ctx.stroke();
+    ctx.beginPath(); ctx.arc(mx,my,6,0,Math.PI*2);
+    ctx.fillStyle = COLOURS[i % COLOURS.length]; ctx.fill();
+    ctx.strokeStyle = "#1d120b"; ctx.lineWidth = 2; ctx.stroke();
+  });
+  /* Bedtime line, handle and label */
+  var bx = X(state.bedtime);
+  ctx.strokeStyle = "#7fd1ae"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(bx,padT); ctx.lineTo(bx,padT+ph); ctx.stroke();
+  var bedVal = totalAt(state.bedtime);
+  ctx.beginPath(); ctx.arc(bx,Y(bedVal),5,0,Math.PI*2);
+  ctx.fillStyle = "#7fd1ae"; ctx.fill();
+  ctx.strokeStyle = "#1d120b"; ctx.lineWidth = 2; ctx.stroke();
+  /* handle */
+  ctx.beginPath(); ctx.arc(bx,padT-2,10,0,Math.PI*2);
+  ctx.fillStyle = "#7fd1ae"; ctx.fill();
+  ctx.strokeStyle = "#1d120b"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(bx-3.5,padT-6); ctx.lineTo(bx-3.5,padT+2);
+  ctx.moveTo(bx+3.5,padT-6); ctx.lineTo(bx+3.5,padT+2);
+  ctx.stroke();
+  /* label pill, kept inside the plot */
+  var label = "Bed " + fmtTime(state.bedtime) + " · " + fmtMg(bedVal);
+  ctx.font = "600 12px -apple-system,'Segoe UI',Roboto,sans-serif";
+  var lw = ctx.measureText(label).width + 16;
+  var lx = clamp(bx - lw/2, padL, padL + pw - lw);
+  var ly = padT + 8;
+  ctx.fillStyle = "#7fd1ae";
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(lx,ly,lw,22,11); else ctx.rect(lx,ly,lw,22);
+  ctx.fill();
+  ctx.fillStyle = "#14301f"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(label, lx + lw/2, ly + 11.5);
+}
+/* Drag anywhere on the chart to move bedtime (15-minute snap). */
+var dragging = false;
+function bedtimeFromPointer(e){
+  if (!plot) return;
+  var rect = canvas.getBoundingClientRect();
+  var frac = (e.clientX - rect.left - plot.padL) / plot.pw;
+  var mins = DAY_START + frac * (DAY_END - DAY_START);
+  state.bedtime = clamp(Math.round(mins/15)*15, BED_MIN, BED_MAX);
+  render();
+}
+canvas.addEventListener("pointerdown", function(e){
+  dragging = true;
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  bedtimeFromPointer(e);
+});
+canvas.addEventListener("pointermove", function(e){ if (dragging) bedtimeFromPointer(e); });
+["pointerup","pointercancel"].forEach(function(ev){
+  canvas.addEventListener(ev, function(){ dragging = false; });
+});
+/* ================= Rendering: stats, verdict, list ================= */
+function verdictFor(bedMg){
+  if (state.doses.length === 0)
+    return ["empty","No caffeine logged yet",
+      "Add a drink below and the curve will show what\u2019s still on board at bedtime."];
+  if (bedMg < 25)
+    return ["calm","Calm night ahead",
+      "Only about " + fmtMg(bedMg) + " left at " + fmtTime(state.bedtime) +
+      " \u2014 roughly a sip of cola. Sleep should come easily."];
+  if (bedMg < 50)
+    return ["mild","A mild buzz at bedtime",
+      "About " + fmtMg(bedMg) + " still on board at " + fmtTime(state.bedtime) +
+      " \u2014 like a green tea. Most people sleep fine; sensitive sleepers may notice."];
+  if (bedMg < 100)
+    return ["warn","Still wired at bedtime",
+      "About " + fmtMg(bedMg) + " on board at " + fmtTime(state.bedtime) +
+      " \u2014 close to a fresh espresso. Expect lighter, later sleep."];
+  return ["high","A full coffee at bedtime",
+    "About " + fmtMg(bedMg) + " on board at " + fmtTime(state.bedtime) +
+    " \u2014 more than a fresh drip coffee. Tomorrow may start rough."];
+}
+function renderList(){
+  var list = $("dose-list");
+  list.innerHTML = "";
+  var doses = sortedDoses();
+  $("list-hint").textContent = doses.length
+    ? "Right column: how much of each drink is still in you at " + fmtTime(state.bedtime) + "."
+    : "";
+  if (!doses.length){
+    var p = document.createElement("p");
+    p.className = "empty-list";
+    p.textContent = "Nothing logged. Tap a drink above to start the curve.";
+    list.appendChild(p);
+    return;
+  }
+  doses.forEach(function(d,i){
+    var row = document.createElement("div"); row.className = "dose";
+    var dot = document.createElement("span");
+    dot.className = "dot"; dot.style.background = COLOURS[i % COLOURS.length];
+    var who = document.createElement("div"); who.className = "who";
+    var n = document.createElement("div"); n.className = "n"; n.textContent = d.name;
+    var det = document.createElement("div"); det.className = "d";
+    det.textContent = fmtMg(d.mg) + " at " + fmtTime(d.minute) +
+      (chartMinute(d) > state.bedtime ? " \u00B7 after bedtime" : "");
+    who.appendChild(n); who.appendChild(det);
+    var left = document.createElement("div"); left.className = "left keep";
+    var b = document.createElement("b"); b.textContent = fmtMg(doseAt(d, state.bedtime));
+    left.appendChild(b);
+    left.appendChild(document.createTextNode("at bedtime"));
+    var rm = document.createElement("button");
+    rm.type = "button"; rm.className = "remove"; rm.textContent = "Remove";
+    rm.setAttribute("aria-label", "Remove " + d.name);
+    rm.addEventListener("click", function(){
+      var idx = state.doses.indexOf(d);
+      if (idx >= 0) state.doses.splice(idx,1);
+      render();
+      toast("Removed " + d.name + ".");
+    });
+    row.appendChild(dot); row.appendChild(who); row.appendChild(left); row.appendChild(rm);
+    list.appendChild(row);
+  });
+}
+function render(){
+  /* sync controls */
+  $("bedtime").value = state.bedtime;
+  $("bedtime-out").textContent = fmtTime(state.bedtime);
+  $("halflife").value = state.halfLife;
+  $("halflife-out").textContent = state.halfLife + " hours";
+  var total = state.doses.reduce(function(s,d){ return s + d.mg; }, 0);
+  var bedMg = totalAt(state.bedtime);
+  var below = belowFifty();
+  $("st-total").innerHTML = Math.round(total) + " <small>mg</small>";
+  $("st-peak").innerHTML  = Math.round(peakMg()) + " <small>mg</small>";
+  $("st-bed").innerHTML   = Math.round(bedMg) + " <small>mg</small>";
+  $("st-below").textContent =
+    state.doses.length === 0 ? "\u2014" :
+    below === "late" ? "after 2 AM" :
+    below === null ? "never over" : fmtTime(below);
+  var v = verdictFor(bedMg);
+  var banner = $("verdict");
+  banner.className = "verdict " + v[0];
+  banner.innerHTML = "";
+  var strong = document.createElement("strong"); strong.textContent = v[1];
+  banner.appendChild(strong);
+  banner.appendChild(document.createTextNode(v[2]));
+  drawChart();
+  renderList();
+  autosave();
+}
+/* ================= Adding drinks ================= */
+function addDose(name, mg, minute){
+  if (state.doses.length >= MAX_DOSES){
+    toast("That\u2019s 50 drinks \u2014 remove one before adding another.");
+    return false;
+  }
+  state.doses.push({ name:name, mg:mg, minute:minute });
+  render();
+  toast("Added " + name + " (" + fmtMg(mg) + ") at " + fmtTime(minute) + ".");
+  return true;
+}
+PRESETS.forEach(function(p){
+  var btn = document.createElement("button");
+  btn.type = "button"; btn.className = "chip";
+  var n = document.createElement("span"); n.className = "n"; n.textContent = p[0];
+  var m = document.createElement("span"); m.className = "m"; m.textContent = p[1] + " mg";
+  btn.appendChild(n); btn.appendChild(m);
+  btn.addEventListener("click", function(){
+    var minute = parseTime($("preset-time").value);
+    if (minute === null){ toast("Pick a time first, then tap a drink."); return; }
+    addDose(p[0], p[1], minute);
+  });
+  $("chips").appendChild(btn);
+});
+$("custom-form").addEventListener("submit", function(e){
+  e.preventDefault();
+  var msg = $("form-msg");
+  var name = $("c-name").value.trim();
+  var mg = Number($("c-mg").value);
+  var minute = parseTime($("c-time").value);
+  if (!name){ msg.textContent = "Give your drink a name \u2014 anything you like."; return; }
+  if (name.length > 40){ msg.textContent = "That name is over 40 characters \u2014 shorten it a touch."; return; }
+  if ($("c-mg").value.trim() === "" || !isFinite(mg) || mg < 1 || mg > 1000){
+    msg.textContent = "Caffeine needs to be between 1 and 1000 mg."; return;
+  }
+  if (minute === null){ msg.textContent = "Pick a time for this drink."; return; }
+  msg.textContent = "";
+  if (addDose(name, mg, minute)){
+    $("c-name").value = ""; $("c-mg").value = "";
+  }
+});
+/* ================= Sliders ================= */
+$("bedtime").addEventListener("input", function(){
+  state.bedtime = +this.value; render();
+});
+$("halflife").addEventListener("input", function(){
+  state.halfLife = +this.value; render();
+});
+/* ================= Save / open / autosave ================= */
+function autosave(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (err) {}
+}
+function restore(){
+  try {
+    var raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    var parsed = JSON.parse(raw);
+    if (isValidState(parsed)) state = cleanState(parsed);
+    /* corrupt stored data: quietly keep the sample */
+  } catch (err) { /* storage unavailable: keep the sample */ }
+}
+function saveFile(){
+  var blob = new Blob([JSON.stringify(state, null, 2)], { type:"application/json" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = "caffeine-curve.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  toast("Saved caffeine-curve.json");
+}
+function openFile(){ $("file-input").click(); }
+$("file-input").addEventListener("change", function(){
+  var file = this.files && this.files[0];
+  this.value = "";
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var parsed = null;
+    try { parsed = JSON.parse(String(reader.result)); } catch (err) {}
+    if (!isValidState(parsed)){
+      toast("That file isn\u2019t a valid Caffeine Curve save \u2014 your current day is untouched.");
+      return;
+    }
+    state = cleanState(parsed);
+    render();
+    toast("Loaded " + state.doses.length + " drink" + (state.doses.length === 1 ? "" : "s") + ".");
+  };
+  reader.onerror = function(){ toast("Couldn\u2019t read that file \u2014 your current day is untouched."); };
+  reader.readAsText(file);
+});
+/* ================= Copy summary & reset ================= */
+function summaryText(){
+  var bedMg = totalAt(state.bedtime);
+  var below = belowFifty();
+  var lines = ["Caffeine Curve \u2014 " + fmtTime(state.bedtime) + " bedtime, " +
+               state.halfLife + "h half-life"];
+  sortedDoses().forEach(function(d){
+    lines.push("\u00B7 " + d.name + " " + fmtMg(d.mg) + " at " + fmtTime(d.minute) +
+               " (" + fmtMg(doseAt(d, state.bedtime)) + " left at bedtime)");
+  });
+  if (!state.doses.length) lines.push("\u00B7 No drinks logged.");
+  lines.push("Total " + fmtMg(state.doses.reduce(function(s,d){ return s+d.mg; },0)) +
+             " \u00B7 peak " + fmtMg(peakMg()) +
+             " \u00B7 " + fmtMg(bedMg) + " at bedtime \u00B7 below 50 mg: " +
+             (below === "late" ? "after 2 AM" : below === null ? "never over" : fmtTime(below)));
+  return lines.join("\n");
+}
+function copySummary(){
+  var text = summaryText();
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (err) {}
+    ta.remove();
+    toast(ok ? "Summary copied." :
+      "Copy isn\u2019t available here \u2014 your summary is on screen above.");
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(
+      function(){ toast("Summary copied."); }, fallback);
+  } else fallback();
+}
+var resetArmed = false, resetTimer = null;
+function resetSample(){
+  var btn = $("btn-reset");
+  if (!resetArmed){
+    resetArmed = true;
+    btn.textContent = "Tap again to reset";
+    btn.classList.add("armed");
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(function(){
+      resetArmed = false; btn.textContent = "Reset sample"; btn.classList.remove("armed");
+    }, 3000);
+    return;
+  }
+  clearTimeout(resetTimer);
+  resetArmed = false;
+  btn.textContent = "Reset sample"; btn.classList.remove("armed");
+  state = sampleState();
+  render();
+  toast("Back to the sample day.");
+}
+$("btn-save").addEventListener("click", saveFile);
+$("btn-open").addEventListener("click", openFile);
+$("btn-copy").addEventListener("click", copySummary);
+$("btn-reset").addEventListener("click", resetSample);
+/* ================= Keyboard: S save, O open ================= */
+document.addEventListener("keydown", function(e){
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  var t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
+            t.tagName === "SELECT" || t.isContentEditable)) return;
+  if (e.key === "s" || e.key === "S") saveFile();
+  else if (e.key === "o" || e.key === "O") openFile();
+});
+/* ================= Boot ================= */
+restore();
+render();
+var resizeTimer = null;
+window.addEventListener("resize", function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(drawChart, 80);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<!-- Day Mesh | Created 2026-12-14 (America/Los_Angeles)
+Purpose: Find shared dates for two schedules that repeat every fixed number of days.
+Interaction: Compare both schedules on a calendar, jump to a match, or shift one start when the cycles cannot align.
+Visual approach: A bold blue results banner, coral and indigo date markers, and a dense four-week calendar above the editor.
+Distinction: Solves all-day recurrence coincidences and schedule offsets, distinct from Common Hour and Timebridge's time zones and Dayblock's daily timeline.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f0eb">
+<title>Daily Build 2026-12-14 — Day Mesh</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23322b99'/%3E%3Crect x='6' y='9' width='13' height='13' rx='2' fill='%23fae058'/%3E%3Crect x='13' y='12' width='13' height='13' rx='2' fill='%23f8a988'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light;background:#f2f0eb;color:#272640;--ink:#272640;--paper:#fffef8;--blue:#322b99;--blue-ink:#292274;--peach:#f5c7b7;--red:#813f30;--yellow:#ffe47d;--muted:#585773;--line:#cbcad6;--mono:ui-monospace,Consolas,monospace;font:100%/1.45 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}h1,h2,h3,p,ol{margin:0}button,input,textarea{font:inherit}button,a{touch-action:manipulation}button,.jump{min-height:44px;border:1px solid #9b9ab3;background:var(--paper);color:var(--ink);font-weight:700;border-radius:5px;padding:8px 12px;cursor:pointer}button:hover,.jump:hover{border-color:var(--blue)}button:disabled{opacity:.46;cursor:default}button.primary{background:var(--blue);border-color:var(--blue);color:white}:focus-visible{outline:3px solid #a44f00;outline-offset:3px}[hidden]{display:none!important}
+.frame{max-width:1120px;margin:auto;padding-inline:clamp(10px,3.2vw,38px)}header{border-bottom:1px solid var(--line)}.top{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;min-height:65px;padding-block:7px}.brand{display:flex;align-items:center;gap:9px;font-weight:820;font-size:1.18rem}.logo{width:27px;height:27px;display:block}.actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.hero{margin-block:19px 13px;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(190px,1fr);gap:15px;background:var(--blue);color:white;border-radius:10px;padding:clamp(14px,3.3vw,38px)}.hero h1{font:800 clamp(2.05rem,5.7vw,4.3rem)/.94 system-ui,sans-serif;letter-spacing:-.069em;text-wrap:balance}.hero p{color:#eeeafd;margin-top:11px;max-width:48ch;font-size:.94rem}.hero .jump{display:inline-flex;align-items:center;margin-top:12px;color:white;background:transparent;border-color:#a19cdf;text-decoration:none;font-size:.85rem}.hero .jump:hover{border-color:white}.hero :focus-visible{outline-color:var(--yellow)}.dial{align-self:center;color:var(--ink);background:var(--yellow);border-radius:6px;padding:13px 16px;position:relative}.dial h2{font:740 .78rem var(--mono);text-transform:uppercase;letter-spacing:.035em}.dial strong{display:block;font:790 clamp(1.45rem,3.5vw,2.6rem)/1.05 system-ui,sans-serif;letter-spacing:-.055em;overflow-wrap:anywhere;margin-block:6px}.dial p{color:#463d44;font-size:.84rem;margin-top:7px}.status{font-size:.88rem;color:var(--muted);overflow-wrap:anywhere;margin-bottom:6px}.status:empty{display:none}.status.bad{color:var(--red)}
+.calendar,.panel{background:var(--paper);border:1px solid var(--line);border-radius:9px;min-width:0}.calendar{overflow:hidden}.calhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px}.calhead h2{font-size:1.06rem}.calhead button,.marks button,.repairs button{font-size:.83rem}.daygrid,.weekhead{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.weekhead span{color:var(--muted);font:680 .71rem var(--mono);text-transform:uppercase;background:#f0eff6;border-block:1px solid var(--line);text-align:center;padding:6px 0}.day{position:relative;min-width:0;min-height:57px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:4px clamp(3px,1vw,9px);display:flex;flex-direction:column;align-items:flex-start;gap:3px}.day:nth-child(7n){border-right:0}.day:nth-last-child(-n+7){border-bottom:0}.day.past{background:#f1f0ef}.day.both{background:#fff1ad;box-shadow:inset 0 0 0 1px #b19131}.day.anchor{box-shadow:inset 0 0 0 2px var(--blue)}.day time{white-space:nowrap;font-weight:750;font-size:.86rem;line-height:1.2}.day small{margin-left:4px;color:var(--muted);font:700 .64rem var(--mono);text-transform:uppercase}.badges{display:flex;gap:3px;align-items:center}.badge{display:inline-grid;place-items:center;min-width:18px;height:17px;border-radius:3px;padding:0 3px;font:780 .69rem var(--mono)}.badge.a{background:#e3deff;color:var(--blue-ink);border:1px solid #b3a8e7}.badge.b{background:#fce1d8;color:var(--red);border:1px solid #daa996}.legend{border-top:1px solid var(--line);display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;padding:8px 12px;font-size:.79rem;color:var(--muted)}.legend span{display:inline-flex;align-items:center;gap:4px;min-width:0;overflow-wrap:anywhere}.legend i{font-style:normal}.matchkey{width:15px;height:15px;border:1px solid #a88428;background:#fff1ad;border-radius:3px}
+.work{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(255px,1fr);gap:12px;margin-block:12px 24px}.panel{padding:clamp(12px,2.1vw,22px)}.panel h2{font-size:1.2rem;letter-spacing:-.025em}.panel p{color:var(--muted);font-size:.87rem;margin-top:5px}.panel .status.bad{color:var(--red)}.schedules{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-block:10px}.schedule{min-width:0;margin:0;padding:8px;border:1px solid var(--line);border-radius:6px;display:grid;gap:7px}.schedule legend{font-size:.84rem;font-weight:770;display:flex;gap:5px;align-items:center}.schedule label,.from{display:grid;gap:3px;font-size:.81rem;font-weight:690;min-width:0}.schedule input,.from input,textarea{font-size:1rem;min-height:44px;width:100%;min-width:0;padding:7px;background:white;color:var(--ink);border:1px solid #8e8ba8;border-radius:5px}.formfoot{display:flex;align-items:end;flex-wrap:wrap;gap:8px}.from{flex:1 1 150px}.marks,.repairs{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:5px}.marks button,.repairs button{width:100%;text-align:left;display:grid;gap:2px;font-weight:730;overflow-wrap:anywhere}.marks small,.repairs small{font-weight:520;color:var(--muted)}.marks [data-in-view=true]{border-color:var(--blue);background:#eeebff}.repairs button{background:#fff1ce;border-color:#bca463}.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+dialog{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:clamp(14px,3.7vw,24px);width:min(470px,calc(100% - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)));max-height:calc(100dvh - 26px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:#24223ac4}dialog p,dialog ol,dialog .actions{margin-top:9px}dialog li+li{margin-top:6px}dialog summary{min-height:44px;padding-block:10px;cursor:pointer}dialog textarea{display:block;font-family:var(--mono);min-height:116px}
+@media(max-width:680px){.hero{grid-template-columns:1fr;gap:9px}.hero p{margin-top:7px}.hero .jump{margin-top:8px}.dial{padding:9px 12px}.dial strong{display:inline-block;margin:4px 0 2px}.dial p{margin-top:3px}.work{grid-template-columns:1fr}.calendar .day{min-height:53px}.day small{display:none}.calhead{padding-inline:9px}}
+@media(max-width:365px){.top{justify-content:center}.brand{justify-content:center;width:100%}.hero{margin-top:10px}.day .badges{gap:2px}.badge{min-width:16px;padding-inline:2px}.calendar .day{min-height:48px}.schedules{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="frame top"><div class="brand"><svg class="logo" viewBox="0 0 27 27" aria-hidden="true"><rect width="27" height="27" rx="5" fill="#322b99"/><rect x="5" y="7" width="12" height="11" rx="2" fill="#ffe47d"/><rect x="10" y="10" width="12" height="11" rx="2" fill="#f5c7b7"/></svg>Day Mesh</div><div class="actions"><button id="guide" type="button">Guide</button><button id="open" type="button">Open</button><button id="save" class="primary" type="button">Save</button><input type="file" id="file" accept=".json,application/json" hidden></div></div></header>
+<main class="frame">
+<section class="hero"><div><h1>When do they line up?</h1><p>Compare two schedules that repeat every few days. See where they share a date, or move one start to bring them together.</p><a href="#editor" class="jump">Edit schedules ↓</a></div><div class="dial" role="status" aria-atomic="true"><h2 id="resultTitle">Next shared date</h2><strong id="resultDate">—</strong><p id="resultNote"></p></div></section>
+<p id="status" class="status" role="status"></p>
+<section class="calendar" aria-labelledby="windowTitle"><div class="calhead"><h2 id="windowTitle" tabindex="-1"></h2><div class="actions"><button type="button" id="back" aria-label="Previous four weeks">← Back</button><button type="button" id="forward" aria-label="Next four weeks">Next →</button></div></div>
+<div class="weekhead" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div id="days" class="daygrid" role="list" aria-label="Four-week calendar"></div>
+<div class="legend" aria-label="Calendar key"><span><i class="badge a" aria-hidden="true">A</i><span id="legendA"></span></span><span><i class="badge b" aria-hidden="true">B</i><span id="legendB"></span></span><span><i class="matchkey" aria-hidden="true"></i>Same day</span></div></section>
+<div class="work">
+<section class="panel" id="editor" aria-labelledby="editorTitle"><h2 id="editorTitle">Schedules</h2><p>Start dates are the first occurrences. Intervals count calendar days.</p>
+<form id="edit" novalidate><div class="schedules">
+<fieldset class="schedule"><legend><span class="badge a">A</span> Schedule A</legend><label>Name<input id="nameA" maxlength="36" required autocomplete="off"></label><label>First date<input id="startA" type="date" min="1900-01-01" max="2199-12-31" required></label><label>Repeat every (days)<input id="everyA" type="number" inputmode="numeric" min="1" max="180" step="1" required></label></fieldset>
+<fieldset class="schedule"><legend><span class="badge b">B</span> Schedule B</legend><label>Name<input id="nameB" maxlength="36" required autocomplete="off"></label><label>First date<input id="startB" type="date" min="1900-01-01" max="2199-12-31" required></label><label>Repeat every (days)<input id="everyB" type="number" inputmode="numeric" min="1" max="180" step="1" required></label></fieldset>
+</div><div class="formfoot"><label class="from">Find dates from<input id="from" type="date" min="1900-01-01" max="2199-12-31" required></label><button class="primary" type="submit" id="apply">Apply schedules</button></div><p class="status" id="editStatus" role="status"></p></form></section>
+<section class="panel" aria-labelledby="datesTitle"><h2 id="datesTitle" tabindex="-1">Shared dates</h2><p id="why"></p><ul class="marks" id="matches"></ul><ul class="repairs" id="repairs"></ul></section>
+</div>
+</main>
+<dialog id="guideDialog" aria-labelledby="guideTitle"><h2 id="guideTitle">Find a shared day</h2><ol><li>Set an exact interval of 1–180 days for each schedule. The first date is included.</li><li>Set the date to search from and apply the schedules. Select any shared date to jump to its week.</li><li>If there is no match, shift schedule B’s first date with one of the suggestions. Its interval stays the same.</li><li>Use Save to keep both schedules, the search date, and the visible calendar window.</li></ol><p>Day Mesh compares civil dates. Schedules repeat by days even across months, leap days and daylight-saving changes.</p><div class="actions"><button class="primary" type="button" data-close autofocus>Back to calendar</button></div></dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmText"><h2 id="confirmTitle">Replace this plan?</h2><p id="confirmText">The current plan has changes. Keep it and save a copy first if you want to preserve them.</p><div class="actions"><button type="button" id="keep" autofocus>Keep current</button><button class="primary" type="button" id="replace">Open file</button></div></dialog>
+<dialog id="saveDialog" aria-labelledby="saveTitle"><h2 id="saveTitle">Save your plan</h2><p id="saveInfo" role="status"></p><div class="actions"><button type="button" id="again">Download again</button><button type="button" id="share" hidden>Share to Files</button><button class="primary" type="button" data-close autofocus>Done</button></div><details><summary>Copy file text</summary><label for="saveText">Complete JSON file</label><textarea id="saveText" readonly></textarea><button type="button" id="selectText">Select all text</button></details></dialog>
+<script>
+(() => {
+'use strict';
+
+const dayMs=86400000;
+const windowDays=28;
+const maxProjectBytes=8192;
+const toDate=day=>new Date(day*dayMs);
+const iso=day=>toDate(day).toISOString().slice(0,10);
+const fromDate=text=>{
+if (typeof text!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(text)) return NaN;
+const day=Date.parse(text+'T00:00:00Z')/dayMs;
+return Number.isInteger(day)&&iso(day)===text?day:NaN;
+};
+const mod=(value,m)=>((value%m)+m)%m;
+const monday=day=>day-mod(day+3,7);
+const firstStart=fromDate('1900-01-01');
+const lastStart=fromDate('2199-12-31');
+const firstView=monday(firstStart);
+const lastView=monday(fromDate('2700-12-31'));
+const startsInRange=day=>Number.isInteger(day)&&day>=firstStart&&day<=lastStart;
+const occurs=(cycle,day)=>day>=cycle.start&&(day-cycle.start)%cycle.every===0;
+const dateHelp='Use a real date between 1900 and 2199.';
+let state={a:{name:'Supply pickup',start:fromDate('2026-12-14'),every:6},
+b:{name:'Studio visit',start:fromDate('2026-12-16'),every:10},
+from:fromDate('2026-12-14'),view:fromDate('2026-12-14')};
+
+function gcd(a,b) {
+while (b) [a,b]=[b,a%b];
+return a;
+}
+function alignment(a,b,from) {
+const common=gcd(a.every,b.every);
+if (mod(b.start-a.start,common)!==0) return {common,first:null,spacing:null};
+const limit=Math.max(a.start,b.start,from);
+let first=limit+mod(a.start-limit,a.every);
+// The harmonized pattern repeats after lcm days. At most 180 A dates need testing.
+while (!occurs(b,first)) first+=a.every;
+return {common,first,spacing:a.every*b.every/common};
+}
+function shifts(a,b,from,common) {
+const residue=mod(b.start-a.start,common);
+if (residue===0) return [];
+return [-residue,common-residue].map(delta=>({delta,start:b.start+delta})).filter(s=>startsInRange(s.start))
+.map(s=>({...s,first:alignment(a,{...b,start:s.start},from).first}))
+.sort((left,right)=>Math.abs(left.delta)-Math.abs(right.delta)||left.first-right.first);
+}
+
+function verifyCycle(cycle,key) {
+if (!cycle || typeof cycle.name!=='string' || !cycle.name.length || cycle.name.length>36 ||
+cycle.name!==cycle.name.trim() || /[\u0000-\u001f\u007f]/u.test(cycle.name)) {
+throw Error(`Give schedule ${key} a name of 1–36 characters.`);
+}
+if (!startsInRange(cycle.start)) throw Error(`Check schedule ${key}'s start. ${dateHelp}`);
+if (!Number.isInteger(cycle.every)||cycle.every<1||cycle.every>180) throw Error(`Use a whole interval of 1–180 days for schedule ${key}.`);
+return {name:cycle.name,start:cycle.start,every:cycle.every};
+}
+function serialize(project) {
+return JSON.stringify({app:'day-mesh',version:1,plan:project},null,2);
+}
+function parseProject(raw) {
+let file;
+try {file=JSON.parse(raw);} catch {throw Error('That file contains invalid JSON.');}
+if (file?.app!=='day-mesh'||file.version!==1) throw Error('Choose a Day Mesh version 1 plan.');
+const p=file.plan;
+if (!p || !startsInRange(p.from) || !Number.isInteger(p.view)||p.view<firstView||p.view>lastView||monday(p.view)!==p.view) {
+throw Error('That plan has invalid calendar dates.');
+}
+return {a:verifyCycle(p.a,'A'),b:verifyCycle(p.b,'B'),from:p.from,view:p.view};
+}
+
+
+const get=id=>document.getElementById(id);
+const dateLabel=new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
+const shortLabel=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+const monthLabel=new Intl.DateTimeFormat('en-US',{month:'short',timeZone:'UTC'});
+const calendarRows=Array.from({length:windowDays},()=>{
+const cell=document.createElement('div');
+cell.setAttribute('role','listitem');
+const time=document.createElement('time');
+const month=document.createElement('small');
+const tags=document.createElement('div');
+tags.className='badges';
+cell.append(time,month,tags);
+get('days').append(cell);
+return {cell,time,month,tags};
+});
+const nextMatches=[];
+const fields=['nameA','startA','everyA','nameB','startB','everyB','from'];
+
+function msg(id,text,bad=false) {
+get(id).textContent=text;
+get(id).classList.toggle('bad',bad);
+}
+function pill(key) {
+const badge=document.createElement('span');
+badge.className=`badge ${key}`;
+badge.textContent=key.toUpperCase();
+return badge;
+}
+function renderCalendar() {
+const begin=state.view;
+const end=begin+windowDays-1;
+const left=toDate(begin).getUTCFullYear()===toDate(end).getUTCFullYear()?shortLabel:dateLabel;
+get('windowTitle').textContent=`${left.format(toDate(begin))} – ${dateLabel.format(toDate(end))}`;
+get('back').disabled=begin===firstView;
+get('forward').disabled=begin===lastView;
+calendarRows.forEach(({cell,time,month,tags},i)=>{
+const day=begin+i;
+const a=occurs(state.a,day),b=occurs(state.b,day);
+const date=toDate(day);
+cell.className='day';
+cell.classList.toggle('both',a&&b);
+cell.classList.toggle('past',day<state.from);
+cell.classList.toggle('anchor',day===state.from);
+cell.setAttribute('aria-label',`${dateLabel.format(date)}. ${a&&b?'Both schedules':a?'Schedule A':b?'Schedule B':'No event'}${day===state.from?'. Search starts here':''}.`);
+time.dateTime=iso(day);
+time.textContent=String(date.getUTCDate());
+month.textContent=!i||date.getUTCDate()===1?monthLabel.format(date):'';
+month.hidden=!month.textContent;
+tags.replaceChildren(...(a?[pill('a')]:[]),...(b?[pill('b')]:[]));
+});
+for(const {button,day,label,sub} of nextMatches) {
+const inView=day>=begin&&day<=end;
+button.dataset.inView=String(inView);
+button.setAttribute('aria-label',`${label}. ${sub}.${inView?' Shown in the calendar.':''}`);
+}
+}
+function viewAt(day,focus) {
+state.view=Math.max(firstView,Math.min(lastView,monday(day)));
+renderCalendar();
+if (focus) get('windowTitle').focus();
+}
+function listButton(label,sub,action) {
+const button=document.createElement('button');
+button.type='button';
+button.textContent=label;
+const small=document.createElement('small');
+small.textContent=sub;
+button.append(small);
+button.addEventListener('click',action);
+const item=document.createElement('li');
+item.append(button);
+return {item,button};
+}
+const dayCount=count=>`${count} ${count===1?'day':'days'}`;
+
+function render() {
+const {a,b,from}=state;
+const result=alignment(a,b,from);
+get('legendA').textContent=a.name;
+get('legendB').textContent=b.name;
+get('resultTitle').textContent='Next shared date';
+const repairs=[];
+nextMatches.length=0;
+if (result.first===null) {
+get('resultDate').textContent='No overlap';
+get('resultNote').textContent='These schedules never share a date. Try shifting B below.';
+get('datesTitle').textContent='Shift schedule B';
+get('why').textContent=`The starts are ${dayCount(Math.abs(a.start-b.start))} apart. For these intervals to align, that gap must be a multiple of ${result.common}.`;
+for(const {delta,start,first} of shifts(a,b,from,result.common)) {
+const {item}=listButton(`Move B ${dayCount(Math.abs(delta))} ${delta<0?'earlier':'later'}`,`Next shared date ${dateLabel.format(toDate(first))}`,()=>{
+if (draftChanges()) {msg('editStatus','Apply or save your edits before moving the start date.',true);get('apply').focus();return;}
+state.b={...b,start};
+state.view=monday(first);
+loadEditor();
+render();
+msg('status',`Schedule B now starts ${dateLabel.format(toDate(start))}.`);
+get('windowTitle').focus();
+});
+repairs.push(item);
+}
+} else {
+get('resultDate').textContent=dateLabel.format(toDate(result.first));
+get('resultNote').textContent=`Repeats every ${dayCount(result.spacing)} when both schedules are active.`;
+get('datesTitle').textContent='Shared dates';
+get('why').textContent=`On or after ${dateLabel.format(toDate(from))}. Select a date to show it on the calendar.`;
+for(let i=0;i<4;i++) {
+const day=result.first+i*result.spacing;
+const label=dateLabel.format(toDate(day));
+const sub=day===from?'Same day as search start':`${dayCount(day-from)} after the search start`;
+const {item,button}=listButton(label,sub,()=>viewAt(day,true));
+nextMatches.push({day,item,button,label,sub});
+}
+}
+get('matches').replaceChildren(...nextMatches.map(({item})=>item));
+get('repairs').replaceChildren(...repairs);
+renderCalendar();
+}
+function values() {
+return {nameA:state.a.name,startA:iso(state.a.start),everyA:String(state.a.every),
+nameB:state.b.name,startB:iso(state.b.start),everyB:String(state.b.every),from:iso(state.from)};
+}
+function loadEditor() {
+for(const [id,value] of Object.entries(values())) get(id).value=value;
+}
+function draftChanges() {
+return Object.entries(values()).some(([id,value])=>get(id).value!==value);
+}
+function readCycle(key) {
+return verifyCycle({name:get('name'+key).value.trim(),start:fromDate(get('start'+key).value),every:get('every'+key).valueAsNumber},key);
+}
+function applyDraft(announce=true) {
+try {
+const a=readCycle('A'),b=readCycle('B'),from=fromDate(get('from').value);
+if (!startsInRange(from)) throw Error('Check the search start. '+dateHelp);
+const changed=JSON.stringify([a,b,from])!==JSON.stringify([state.a,state.b,state.from]);
+state={a,b,from,view:changed?monday(from):state.view};
+loadEditor();
+render();
+msg('editStatus',announce?'Schedules applied.':'');
+return true;
+} catch (error) {
+msg('editStatus',error.message,true);
+const field=fields.find(id=>!get(id).checkValidity());
+get(field||'editStatus').scrollIntoView({block:'nearest'});
+if (field) get(field).focus();
+return false;
+}
+}
+get('edit').addEventListener('submit',event=>{event.preventDefault();applyDraft();});
+get('edit').addEventListener('input',()=>msg('editStatus',draftChanges()?'Apply to update the calendar. Save applies valid edits too.':''));
+get('back').addEventListener('click',()=>viewAt(state.view-windowDays,state.view-windowDays<=firstView));
+get('forward').addEventListener('click',()=>viewAt(state.view+windowDays,state.view+windowDays>=lastView));
+// Preserve native activation and form submission. Ignore held Enter after the initial activation.
+document.addEventListener('keydown',event=>{
+if (event.repeat && event.key==='Enter' && !event.isComposing && !event.ctrlKey &&
+!event.metaKey && !event.shiftKey && !event.altKey &&
+event.target.matches?.('button, #edit input')) event.preventDefault();
+});
+loadEditor();
+render();
+
+
+const origins=new Map();
+let baseline=serialize(state);
+let pending=null;
+let prepared=null;
+let reading=false;
+const status=(text,bad)=>msg('status',text,bad);
+const dialogOpen=()=>document.querySelector('dialog[open]');
+
+function show(id,origin) {
+origins.set(id,origin);
+get(id).showModal();
+}
+for (const dialog of document.querySelectorAll('dialog')) {
+dialog.addEventListener('close',() => {
+if (dialog.open) return;
+if (dialog.id==='saveDialog') {
+prepared=null;
+get('saveText').value='';
+}
+if (dialog.id==='confirmDialog') pending=null;
+const origin=origins.get(dialog.id);
+const active=document.activeElement;
+if (origin?.isConnected && !origin.disabled && !dialogOpen() &&
+(active===document.body || dialog.contains(active))) origin.focus();
+});
+}
+for (const button of document.querySelectorAll('[data-close]')) {
+button.addEventListener('click',() => button.closest('dialog').close());
+}
+get('guide').addEventListener('click',event => show('guideDialog',event.currentTarget));
+
+function restore(next) {
+state=next;
+baseline=serialize(state);
+loadEditor();
+render();
+msg('editStatus','');
+status('Plan opened. Schedules, search date and calendar window restored.');
+}
+function keep() {
+pending=null;
+status('Current plan kept.');
+}
+get('confirmDialog').addEventListener('cancel',keep);
+get('keep').addEventListener('click',() => { keep();get('confirmDialog').close(); });
+get('replace').addEventListener('click',() => {
+const next=pending;
+pending=null;
+get('confirmDialog').close();
+if (next) restore(next);
+});
+get('open').addEventListener('click',() => {
+if (reading) return;
+get('file').value='';
+try { get('file').click(); }
+catch {status('The file picker could not open.',true);}
+});
+get('file').addEventListener('cancel',() => status('Open canceled. Current plan kept.'));
+get('file').addEventListener('change',async event => {
+const file=event.currentTarget.files?.[0];
+if (!file || reading) return;
+reading=true;
+get('open').disabled=true;
+try {
+if (file.size>maxProjectBytes) throw Error('Choose a Day Mesh file of 8 KB or less.');
+let text;
+try {text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());}
+catch {throw Error('The file could not be read as UTF-8.');}
+const next=parseProject(text);
+if (dialogOpen()) throw Error('Close the current dialog and try again.');
+if (serialize(state)!==baseline || draftChanges()) {
+pending=next;
+show('confirmDialog',get('open'));
+} else restore(next);
+} catch (error) {
+status(error.message+' Current plan kept.',true);
+} finally {
+get('file').value='';
+reading=false;
+get('open').disabled=false;
+if (document.activeElement===document.body && !dialogOpen()) get('open').focus();
+}
+});
+
+function download() {
+if (!prepared) return;
+const link=document.createElement('a');
+let url;
+try {
+try {if (prepared.blob) url=URL.createObjectURL(prepared.blob);} catch {}
+link.href=url || 'data:'+prepared.mime+';charset=utf-8,'+encodeURIComponent(prepared.text);
+link.download=prepared.name;
+document.body.append(link);
+link.click();
+get('saveInfo').textContent='Check Downloads for '+prepared.name+'.';
+} catch {
+get('saveInfo').textContent='Downloading is unavailable. Copy the complete file text below.';
+} finally {
+link.remove();
+if (url) setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+}
+function saveFile(origin) {
+if (reading) return;
+if (draftChanges() && !applyDraft(false)) return;
+status('');
+const text=serialize(state);
+const mime='application/json';
+const name='day-mesh-plan.json';
+prepared={text,mime,name,blob:null,file:null};
+try {
+prepared.blob=new Blob([text],{type:mime});
+const file=new File([prepared.blob],name,{type:mime});
+if (navigator.share && navigator.canShare?.({files:[file]})) prepared.file=file;
+} catch {}
+
+get('saveText').value=text;
+get('saveDialog').querySelector('details').open=false;
+get('share').hidden=!prepared.file;
+download();
+show('saveDialog',origin);
+}
+get('save').addEventListener('click',event => saveFile(event.currentTarget));
+get('again').addEventListener('click',download);
+get('selectText').addEventListener('click',()=>{get('saveText').focus();get('saveText').select();});
+get('share').addEventListener('click',async () => {
+const item=prepared;
+if (!item?.file) return;
+try {
+await navigator.share({files:[item.file]});
+if (item===prepared) get('saveInfo').textContent='Share sheet completed.';
+} catch (error) {
+if (item===prepared) get('saveInfo').textContent=error.name==='AbortError'?'Sharing canceled.':'Use Download again or copy the complete file text.';
+}
+});
+
+})();
+</script>
+</body>
+</html>

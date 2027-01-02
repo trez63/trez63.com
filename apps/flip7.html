@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Flip 7 scorekeeper</title>
+<meta name="description" content="Score keeper for the card games Flip 7 and Flip 7: With a Vengeance. Add players, enter each round, and save the whole game in a link or a JSON file.">
+<meta name="theme-color" content="#ffcf33">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23231942'/%3E%3Cpath d='M9 8h15L15 25' fill='none' stroke='%23ffcf33' stroke-width='4.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sun:#ffcf33;--night:#231942;--bg:#fffdf6;--card:#fff;--ink:#231942;--soft:#675f80;--line:#ddd6e6;--key:#f1edf7;--red:#c9182b;--teal:#006d77}
+@media(prefers-color-scheme:dark){:root{--bg:#171029;--card:#231a3d;--ink:#f6f2ff;--soft:#b9afd2;--line:#40345f;--key:#33284f;--red:#ff7a85;--teal:#5fd3dc}}
+.vg{--sun:#ff9566}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;padding-bottom:calc(32px + env(safe-area-inset-bottom));touch-action:manipulation}
+h1,h2,p{margin:0}h1{font-size:20px;font-weight:800}h2{font-size:20px;font-weight:700;line-height:1.15}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;background:var(--key);font-weight:500;cursor:pointer;padding:8px 14px;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button:active{transform:scale(.97)}button:disabled{opacity:.4;cursor:default;transform:none}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+input{width:100%;min-height:46px;font-size:17px;border:2px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px}
+.main{background:var(--ink);color:var(--bg);font-weight:700}
+.bad{color:var(--red)}.soft{color:var(--soft)}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+.el{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[hidden]{display:none!important}
+
+.top{background:var(--sun);color:#231942;position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top)}
+.bar{display:flex;align-items:center;gap:8px;padding-block:6px}
+.bar button{background:#2319421a;padding-inline:12px}
+.bar p{font-size:14px;line-height:1.2}
+.pod{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px;padding-bottom:12px}
+.pl{background:#fff;border-radius:12px;padding:8px 12px;line-height:1.15}
+.pl:first-child{background:#231942;color:var(--sun)}
+.pl b{display:block;font-size:clamp(30px,8vw,48px);font-weight:800;line-height:1}
+.pl span{display:block;font-weight:500}.pl small{font-size:13px;display:block}
+@media(max-height:480px){.pl{display:flex;gap:8px;align-items:center;padding:4px 10px}.pl b{font-size:24px;order:2;margin-left:auto}.pl small{display:none}.pod{padding-bottom:6px}.bar{padding-block:2px}}
+
+.grid{display:grid;gap:28px;padding-top:16px}
+@media(min-width:820px){.grid{grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:36px;align-items:start}.over{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.col{display:grid;gap:28px}
+.note{background:var(--key);border-radius:12px;padding:10px 14px;margin-top:14px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin:12px 0}
+.chip{display:flex;justify-content:space-between;gap:6px;align-items:center;background:var(--card);border:2px solid var(--line);padding:4px 10px;text-align:left}
+.chip.done{background:var(--key);border-color:transparent}.chip[aria-pressed=true]{border-color:var(--ink);background:var(--sun);color:#231942}
+.chip b{font-weight:700}
+.now{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;min-height:50px}
+.now .who{font-size:22px;font-weight:700}.now .big{margin-left:auto;font-size:42px;font-weight:800;line-height:1.1;white-space:nowrap}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--key);border-radius:12px;padding:3px;margin-bottom:8px}
+.seg button{min-height:38px;background:none}.seg [aria-pressed=true]{background:var(--card);font-weight:700;box-shadow:0 1px 3px #0003}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.keys button{min-height:50px;padding:4px;font-size:23px;font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cards button{padding:0;min-height:50px;font-size:20px;font-weight:700}.mods{grid-template-columns:repeat(6,1fr);margin-top:8px}.mods button{min-height:44px;font-size:17px;color:var(--teal)}
+.cards [aria-pressed=true],.f7[aria-pressed=true]{background:var(--sun);color:#231942}
+.acts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:8px 0}.acts button{padding-inline:4px}
+.acts .bust{background:#c9182b;color:#fff;font-weight:700}
+.foot{display:flex;gap:6px}.foot button{flex:1.35;min-height:54px;font-size:17px;line-height:1.15}.foot .rest{flex:1;font-size:15px;background:var(--sun);color:#231942;font-weight:700}
+.eight{grid-template-columns:repeat(8,1fr)}.eight button{font-size:18px}
+select{font:inherit;color:inherit;width:100%;min-height:46px;border:2px solid var(--line);border-radius:10px;background:var(--card);padding:6px 10px}
+.bonus{display:flex;gap:10px;align-items:center;margin-bottom:8px}.bonus select{flex:1;min-height:44px}.bonus span{white-space:nowrap;font-weight:500}
+.ed{grid-template-columns:1fr 1fr 1.3fr;margin:12px 0 0}.ed button{padding-inline:4px;font-size:15px;min-height:44px}
+.wide{width:100%;min-height:54px;font-size:18px}
+@media(max-width:819px){.foot{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:3}.foot button:disabled{opacity:1;background:var(--line);color:var(--soft)}.top h1{display:none}.top p{font-weight:700;font-size:16px}.top p span{display:block;font-weight:500;font-size:13px}.bar{gap:6px}.bar button{padding-inline:9px;font-size:15px}.pl{padding:6px 10px}.keys button,.cards button{min-height:44px}.chips{margin:8px 0}.now{min-height:46px;margin-bottom:4px}.grid{padding-top:10px}}
+.keyhint{display:none;font-size:14px;margin-top:8px}@media(hover:hover) and (pointer:fine){.keyhint{display:block}}
+
+.st{list-style:none;margin:10px 0 0;padding:0}
+.st li{display:grid;grid-template-columns:28px minmax(0,1fr) auto 62px;gap:8px;align-items:baseline;padding:9px 0 3px}
+.st .t{font-size:22px;font-weight:800;text-align:right}.st i{grid-column:1/-1;height:5px;border-radius:3px;background:var(--key);overflow:hidden}.st i u{display:block;height:100%}
+svg{display:block;width:100%;margin-top:8px}svg text{font:500 13px Rubik,system-ui,sans-serif;fill:var(--ink)}
+.scroll{overflow-x:auto;margin-top:8px}
+table{border-collapse:collapse;width:100%}th,td{padding:6px 9px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:14px;font-weight:500;color:var(--soft)}th span{display:block;max-width:84px;margin-left:auto}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--bg)}
+td button{padding:4px 12px}.f{background:var(--sun);color:#231942;border-radius:6px;padding:2px 6px;font-weight:700}
+
+.hero{background:var(--sun);color:#231942;padding-top:env(safe-area-inset-top)}
+.hero .wrap{padding-block:28px 24px}.hero h1{font-size:clamp(34px,8vw,52px);line-height:1.02}.hero p{margin-top:8px;font-size:17px}
+.list{display:grid;gap:8px;margin:12px 0}.list>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}
+.save{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.save button:first-child{text-align:left}.save small{display:block;color:var(--soft);font-weight:400;font-size:14px}
+.win{background:var(--sun);color:#231942;border-radius:18px;padding:24px 20px}.win h2{font-size:clamp(34px,8vw,50px);font-weight:800;line-height:1.02;overflow-wrap:anywhere}.win p{margin:8px 0 18px;font-size:17px}.win button{background:#23194222}.win .main{background:#231942;color:#fff}
+dialog{width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:18px;background:var(--card);color:var(--ink);padding:20px}dialog::backdrop{background:#120b25b0}
+dialog form,.stackd{display:grid;gap:10px}dialog .row:first-child{margin-bottom:6px}
+.guide{width:min(720px,calc(100vw - 24px))}.guide>.row:first-child{position:sticky;top:-20px;z-index:2;background:var(--card);margin:-20px -20px 6px;padding:14px 20px 8px}.jump{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}.jump button{font-size:15px;padding:4px 12px}
+.guide h3{font-size:16px;font-weight:700;margin:22px 0 8px;background:var(--sun);color:#231942;border-radius:8px;padding:5px 12px}
+.cardinfo{padding:10px 0 14px;border-bottom:1px solid var(--line);scroll-margin-top:72px}.cardinfo h4{font-size:19px;font-weight:700;margin:0 0 6px}
+.cardinfo dl{display:grid;gap:3px 14px;margin:0}.cardinfo dt{font-weight:500;color:var(--soft);font-size:14px}.cardinfo dd{margin:0 0 6px}
+@media(min-width:600px){.cardinfo dl{grid-template-columns:112px minmax(0,1fr)}.cardinfo dt{font-size:15px}}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#231942;color:#fff;border:1px solid #fff4;border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;z-index:20;width:max-content;max-width:calc(100vw - 24px);min-height:48px}
+#toast button{background:#ffcf33;color:#231942}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}button:active{transform:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg" aria-label="Game options"></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden aria-label="Open a saved game file">
+
+<script>
+'use strict';{
+/* ---------- Game model ----------
+   An entry is one player's result for one round, as a short string:
+   ""     not entered      "-"    sat out        "b"    bust
+   "30"   typed total (can be negative in Brutal Mode)
+   "30f"  typed total, plus the 15-point Flip 7 bonus
+   "cXXX" original deck cards, base-36 bitmask. Bits 0-12 = numbers, 13-17 = +2..+10, 18 = x2
+   "vXXX" Vengeance cards. Bits 0-13 = numbers, 14 = the second 13, 15-19 = -2..-10, 20 = divide by 2
+   "wXXX" the same in Brutal Mode (the score can go below zero)   "xXXX" bust in Brutal Mode, holding minus cards
+   A ".N" ending (Brutal Mode) means the Flip 7 took 15 from player N instead of adding 15. */
+const $=s=>document.querySelector(s), app=$('#app'), dlg=$('#dlg');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const COL=['#e6392f','#1f7fd6','#0a9b62','#d97b00','#a84fd0','#0a9fb0','#dd4a80','#7d8c0a','#9b6a3a','#6878e6','#7b8190','#c2500c'];
+const MODS=[2,4,6,8,10], MAXP=24, X2=1<<18, TWO13=1<<14, HALF=1<<20;
+const EDS=['Original','Vengeance','Vengeance, Brutal'], BEST=[171,91,91];
+const core=e=>e.split('.')[0], spent=e=>e.includes('.')?e.split('.')[1]:null, typed=e=>/^-?\d/.test(e);
+const isV=e=>/^[vwx]/.test(e), isC=e=>e[0]==='c', isB=e=>e==='b'||e[0]==='x';
+const mask=e=>isC(e)||isV(e)?parseInt(core(e).slice(1),36):0;
+const count=(m,to)=>{let n=0;for(let i=0;i<=to;i++)if(m>>i&1)n++;return n};
+const nums=e=>isC(e)?count(mask(e),12):isV(e)?count(mask(e),14):0;
+const isF=e=>typed(e)?core(e).endsWith('f'):nums(e)===7;
+function pts(e){ // what the player's own cards are worth
+  if(!e||e==='-'||e==='b')return 0;
+  const bonus=isF(e)&&spent(e)===null?15:0, m=mask(e);
+  if(typed(e))return(parseInt(e,10)||0)+bonus;
+  let s=0,mod=0;
+  if(isC(e)){
+    for(let i=0;i<13;i++)if(m>>i&1)s+=i;
+    if(m&X2)s*=2;
+    MODS.forEach((v,i)=>{if(m>>(13+i)&1)s+=v});
+    return s+bonus;
+  }
+  MODS.forEach((v,i)=>{if(m>>(15+i)&1)mod+=v});
+  if(e[0]==='x')return-mod||0;
+  if(m&1&&!isF(e))return 0; // The Zero: nothing unless you Flip 7
+  for(let i=0;i<14;i++)if(m>>i&1)s+=i;
+  if(m&TWO13)s+=13;
+  if(m&HALF)s=Math.floor(s/2);
+  s-=mod;if(e[0]==='v')s=Math.max(0,s);
+  return s+bonus;
+}
+const hit=(r,p)=>r.filter(e=>spent(e)===String(p)).length*15;   // points taken by someone else's Flip 7
+const rp=(r,p)=>pts(r[p])-hit(r,p);                             // round score
+const fm=n=>n<0?'−'+-n:String(n);
+const show=(r,p)=>{const e=r[p];return e===''?(hit(r,p)?fm(-hit(r,p)):''):e==='-'&&!hit(r,p)?'Out':isB(e)&&!rp(r,p)?'Bust':core(e)==='-0'?'−':fm(rp(r,p))};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const make=(names,target,ed)=>({id:newId(),t:Math.floor(Date.now()/1000),target,ed,names,rounds:[],draft:names.map(()=>'')});
+const totals=(g,n=g.rounds.length)=>g.names.map((_,p)=>g.rounds.slice(0,n).reduce((s,r)=>s+rp(r,p),0));
+function ranked(g){
+  const t=totals(g);
+  const a=g.names.map((name,p)=>({p,name,total:t[p]})).sort((x,y)=>y.total-x.total||x.p-y.p);
+  a.forEach(x=>x.rank=1+a.filter(y=>y.total>x.total).length);
+  return a;
+}
+function status(g){
+  const a=ranked(g);
+  if(!g.rounds.length||a[0].total<g.target)return'play';
+  return a[1]&&a[1].total===a[0].total?'tie':'over';
+}
+
+/* ---------- Save formats ---------- */
+const OK=/^(|-|b|-?\d{1,3}(f(\.\d{0,2})?)?|c[0-9a-z]{1,4}|[vwx][0-9a-z]{1,5}(\.\d{0,2})?)$/;
+function check(g){
+  const n=g.names;
+  if(!Array.isArray(n)||n.length<2||n.length>MAXP)throw Error('players');
+  g.names=n.map(x=>String(x).slice(0,24)||'Player');
+  g.ed=[1,2].includes(g.ed)?g.ed:0;
+  g.target=Math.round(Number(g.target));
+  if(!(g.target>=1&&g.target<=9999))throw Error('target');
+  if(g.draft.length!==n.length)g.draft=n.map(()=>'');
+  for(const r of[...g.rounds,g.draft]){
+    if(r.length!==n.length)throw Error('round');
+    for(const e of r)if(typeof e!=='string'||!OK.test(e)||isC(e)&&mask(e)>=1<<19||isV(e)&&mask(e)>=1<<21||nums(e)>7||+spent(e)>=n.length)throw Error('entry');
+  }
+  if(g.rounds.some(r=>r.includes('')))throw Error('gap');
+  g.id=String(g.id||newId()).replace(/[^a-z0-9]/gi,'').slice(0,20)||newId();
+  g.t=Number(g.t)||Math.floor(Date.now()/1000);
+  return g;
+}
+function encode(g){
+  const s=JSON.stringify([2,g.id,g.t,g.target,g.names,g.rounds.map(r=>r.join()).join('|'),g.draft.join(),g.ed]);
+  let b='';for(const c of new TextEncoder().encode(s))b+=String.fromCharCode(c);
+  return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function decode(code){
+  const b=atob(code.replace(/-/g,'+').replace(/_/g,'/'));
+  const a=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))));
+  if(a[0]!==1&&a[0]!==2)throw Error('version');
+  return check({id:a[1],t:a[2],target:a[3],names:a[4],rounds:a[5]?a[5].split('|').map(r=>r.split(',')):[],draft:a[6].split(','),ed:a[7]});
+}
+function cardNames(e){
+  const m=mask(e),v=isV(e),c=[];
+  for(let i=0;i<(v?14:13);i++)if(m>>i&1)c.push(String(i));
+  if(v&&m&TWO13)c.push('13');
+  MODS.forEach((x,i)=>{if(m>>((v?15:13)+i)&1)c.push((v?'-':'+')+x)});
+  if(v?m&HALF:m&X2)c.push(v?'/2':'x2');return c}
+const out=(e,p,r)=>{ // "code" is what gets read back; the rest is for people and spreadsheets
+  const o={result:e===''?'pending':e==='-'?'out':isB(e)?'bust':isF(e)?'flip7':'stay',score:rp(r,p),code:e};
+  if(mask(e))o.cards=cardNames(e);return o};
+function back(o){
+  if(typeof o.code==='string')return o.code; // files saved before the Vengeance update have no code
+  if(o.result==='pending')return'';if(o.result==='out')return'-';if(o.result==='bust')return'b';
+  if(o.cards){let m=0;for(const c of o.cards){const s=String(c);
+    if(s==='x2')m|=X2;else if(s[0]==='+'){const i=MODS.indexOf(+s.slice(1));if(i<0)throw Error('card');m|=1<<(13+i)}
+    else{if(!/^(\d|1[0-2])$/.test(s))throw Error('card');m|=1<<+s}}return'c'+m.toString(36)}
+  return o.result==='flip7'?(o.score-15)+'f':String(o.score);
+}
+const toJSON=g=>JSON.stringify({app:'flip7-scorekeeper',version:1,id:g.id,started:new Date(g.t*1000).toISOString(),targetScore:g.target,edition:EDS[g.ed],
+  players:ranked(g).sort((a,b)=>a.p-b.p).map(x=>({name:x.name,total:x.total})),rounds:g.rounds.map(r=>r.map(out)),currentRound:g.draft.map(out)},null,2);
+function fromJSON(s){
+  const j=JSON.parse(s);if(j.app!=='flip7-scorekeeper')throw Error('app');
+  return check({id:j.id,t:Math.floor(Date.parse(j.started)/1000),target:j.targetScore,ed:Math.max(0,EDS.indexOf(j.edition)),names:j.players.map(p=>p.name),rounds:j.rounds.map(r=>r.map(back)),draft:(j.currentRound||[]).map(back)});
+}
+
+/* ---------- Device storage (a convenience; the link is the real save) ---------- */
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem('f7.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('f7.'+k,JSON.stringify(v))}catch{}}};
+const saved=()=>{const a=ls.get('games',[]);return Array.isArray(a)?a:[]};
+function persist(){
+  const code=encode(G);
+  try{history.replaceState(null,'','#g='+code)}catch{}
+  ls.set('games',[{id:G.id,code,at:Date.now()},...saved().filter(x=>x.id!==G.id)].slice(0,12));
+}
+const link=()=>location.href.split('#')[0]+'#g='+encode(G);
+
+/* ---------- UI state ---------- */
+let G=null, sel=0, fresh=true, edit=null, newer=null, setup={names:[],target:200,ed:ls.get('ed',0)}, mode=ls.get('mode','type')==='cards'?'cards':'type', lock=null, tTimer;
+const cur=()=>edit?edit.d:G.draft;
+const firstOpen=()=>Math.max(0,cur().indexOf(''));
+
+function toast(msg,label,fn){
+  const t=$('#toast');clearTimeout(tTimer);t.innerHTML=`<span class="grow">${esc(msg)}</span>`;
+  if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{t.hidden=true;fn()};t.append(b)}
+  t.hidden=false;tTimer=setTimeout(()=>t.hidden=true,label?8000:3500);
+}
+function undoable(msg,fn){
+  const before=encode(G);fn();persist();render();
+  toast(msg,'Undo',()=>{G=decode(before);edit=null;sel=firstOpen();fresh=true;persist();render()});
+}
+function open(g){
+  G=g;edit=null;newer=null;sel=firstOpen();fresh=true;
+  const mine=saved().find(x=>x.id===g.id);
+  if(mine)try{const o=decode(mine.code);if(o.rounds.length>g.rounds.length)newer=o}catch{}
+  if(newer){try{history.replaceState(null,'','#g='+encode(g))}catch{}}else persist();
+  awake();render();scrollTo(0,0);
+}
+async function awake(){try{if(G&&(!lock||lock.released)&&document.visibilityState==='visible')lock=await navigator.wakeLock.request('screen')}catch{}}
+document.addEventListener('visibilitychange',awake);
+
+/* ---------- Views ---------- */
+function render(keep){
+  const id=keep&&document.activeElement?.id;
+  const vg=(G?G.ed:setup.ed)>0;document.body.classList.toggle('vg',vg);$('meta[name=theme-color]').content=vg?'#ff9566':'#ffcf33';
+  app.innerHTML=G?gameView():setupView();
+  if(G)chart();
+  if(id)document.getElementById(id)?.focus();
+}
+function setupView(){
+  const known=ls.get('known',[]).filter(n=>!setup.names.includes(n)).slice(0,12), games=saved();
+  return`<header class="hero"><div class="wrap"><h1>Flip 7 scorekeeper</h1><p>Add everyone at the table, set the target, and deal.</p></div></header>
+  <main class="wrap grid"><section><h2>Players</h2>
+  <div class="list">${setup.names.map((n,i)=>`<div><input id="n${i}" data-n="${i}" value="${esc(n)}" maxlength="24" aria-label="Player ${i+1} name" autocomplete="off">
+   <button data-a="up" data-i="${i}" ${i?'':'disabled'} aria-label="Move ${esc(n)} up">Up</button><button data-a="drop" data-i="${i}" class="bad" aria-label="Remove ${esc(n)}">Remove</button></div>`).join('')}</div>
+  <form id="add" class="save"><input id="addname" maxlength="24" placeholder="Player name" aria-label="New player name" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button>Add player</button></form>
+  ${known.length?`<p class="soft" style="margin:14px 0 6px">Played before</p><div class="row">${known.map(n=>`<button data-a="known" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
+  </section><section class="col"><div><h2>Edition</h2><div class="seg ed">${EDS.map((n,i)=>`<button data-a="ed" data-v="${i}" id="ed${i}" aria-pressed="${setup.ed===i}">${n}</button>`).join('')}</div>${setup.ed===2?'<p class="soft" style="margin-top:8px">Rounds can go below zero, busted players can be given minus cards, and a Flip 7 can take 15 from someone else.</p>':''}<button data-a="guide" style="margin-top:10px">What the cards do</button></div>
+  <div><h2>Play to</h2><div class="row" style="margin-top:12px">${[100,200,300].map(v=>`<button data-a="target" data-v="${v}">${v}</button>`).join('')}
+  <input id="target" class="grow" inputmode="numeric" maxlength="4" value="${setup.target}" aria-label="Target score"></div>
+  <button class="main wide" data-a="start" style="margin-top:14px">Start game</button></div>
+  <div><h2>Open a saved game</h2><div class="list">${games.map(x=>{try{const g=decode(x.code),a=ranked(g),s=status(g);
+    return`<div class="save"><button data-a="resume" data-v="${esc(x.id)}"><span class="el" style="display:block">${esc(g.names.join(', '))}</span><small>${new Date(x.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})}, ${s==='over'?`${esc(a[0].name)} won with ${a[0].total}`:g.rounds.length?`after round ${g.rounds.length}`:'not started'}${g.ed?', '+EDS[g.ed]:''}</small></button><button data-a="forget" data-v="${esc(x.id)}" class="bad" aria-label="Remove this saved game">Remove</button></div>`}catch{return''}}).join('')}</div>
+  <div class="row"><button data-a="file">Open JSON file</button><button data-a="paste">Paste a link</button></div></div></section></main>`;
+}
+function gameView(){
+  const a=ranked(G), s=status(G), n=G.rounds.length, t0=n>0;
+  const medal=['1st','2nd','3rd'];
+  return`<header class="top"><div class="wrap"><div class="bar"><h1 class="el">Flip 7${G.ed?`: ${EDS[G.ed]}`:''}</h1><p class="grow el">${s==='over'?'Final':`Round ${n+1}`} <span>to ${G.target}</span></p>
+   <button data-a="guide" id="bguide">Cards</button>   <button data-a="menu" id="bsave">Save</button><button data-a="settings" id="bset">Settings</button><button data-a="new" id="bnew">New</button></div>
+   <div class="pod" aria-label="Top three">${a.slice(0,3).map(x=>`<div class="pl"><small>${t0?(a.filter(y=>y.total===x.total).length>1?'Tied ':'')+medal[x.rank-1]:'Ready'}</small><b class="num">${fm(x.total)}</b><span class="el">${esc(x.name)}</span></div>`).join('')}</div></div></header>
+  <main class="wrap">${newer?`<div class="note row"><span class="grow">This link stops at round ${n}. This device has the same game through round ${newer.rounds.length}.</span><button data-a="newer">Use round ${newer.rounds.length}</button><button data-a="older">Keep this one</button></div>`:''}
+  ${s==='tie'&&!edit?`<div class="note"><b>Tied at ${a[0].total}.</b> Play another round. The game ends when one player leads alone.</div>`:''}
+  <div class="grid ${s==='over'&&!edit?'over':''}"><div class="col">${s==='over'&&!edit?winView(a):entryView()}</div>
+  <div class="col"><section><h2>Standings</h2><ol class="st">${a.map(x=>{const l=n?G.rounds[n-1]:null,v=n?show(l,x.p):'';
+    return`<li><span class="soft">${n?x.rank:''}</span><span class="el">${esc(x.name)}</span><span class="soft num">${/^\d/.test(v)?'+'+v:v}</span><span class="t num">${fm(x.total)}</span><i><u style="width:${Math.max(0,Math.min(100,x.total/G.target*100))}%;background:${COL[x.p%12]}"></u></i></li>`}).join('')}</ol></section>
+  ${n?`<section><h2>Score by round</h2><svg id="chart" role="img" aria-label="Line chart of running totals by round"></svg></section>
+  <section><h2>Rounds</h2><p class="soft">Select a round number to correct it.</p><div class="scroll"><table class="num"><thead><tr><th>Round</th>${G.names.map(x=>`<th><span class="el">${esc(x)}</span></th>`).join('')}</tr></thead>
+  <tbody>${G.rounds.map((r,i)=>`<tr><td><button data-a="edit" data-i="${i}" aria-label="Edit round ${i+1}">${i+1}</button></td>${r.map((e,p)=>`<td><span class="${isF(e)?'f':isB(e)||rp(r,p)<0?'bad':e==='-'?'soft':''}">${show(r,p)}</span></td>`).join('')}</tr>`).reverse().join('')}</tbody></table></div><p class="soft" style="font-size:14px;margin-top:6px"><span class="f">45</span> marks a Flip 7.</p></section>`:''}
+  </div></div></main>`;
+}
+function winView(a){
+  const rows=a.map(x=>{const q=G.rounds.filter(r=>r[x.p]!=='-'),r=q.map(r=>r[x.p]);
+    return{n:x.name,avg:r.length?(x.total/r.length).toFixed(1):'0',best:q.length?fm(Math.max(...q.map(r=>rp(r,x.p)))):'0',b:r.filter(isB).length,f:r.filter(isF).length}});
+  return`<section class="win"><h2>${esc(a[0].name)} wins</h2><p>${a[0].total} points in ${G.rounds.length} round${G.rounds.length>1?'s':''}, ${a[0].total-a[1].total} ahead of ${esc(a[1].name)}.</p>
+   <div class="row"><button class="main" data-a="rematch">Rematch, same players</button><button data-a="edit" data-i="${G.rounds.length-1}">Fix last round</button></div></section>
+  <section><h2>Game stats</h2><div class="scroll"><table class="num"><thead><tr><th>Player</th><th>Average</th><th>Best</th><th>Busts</th><th>Flip 7s</th></tr></thead><tbody>${rows.map(r=>`<tr><td><span class="el" style="display:block;max-width:120px">${esc(r.n)}</span></td><td>${r.avg}</td><td>${r.best}</td><td>${r.b}</td><td>${r.f}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+function entryView(){
+  const d=cur(), e=d[sel], V=G.ed>0, brutal=G.ed===2, same=V?isV(e):isC(e), m=same?mask(e):0, cnt=same?nums(e):0, left=d.filter(x=>x==='').length, full=cnt>=7, n=edit?edit.i+1:G.rounds.length+1;
+  const next=nextOpen(), other=isF(e)&&d.findIndex((x,i)=>i!==sel&&isF(x));
+  const label=!left?(edit?`Save changes to round ${n}`:`Save round ${n}`):next<0?`Enter a score for ${G.names[sel]}`:`Next: ${G.names[next]}`;
+  const rest=left===G.names.length?'All busted, save':left===1?`${G.names[d.indexOf('')]} busted, save`:`Other ${left} busted, save`;
+  const warn=pts(e)>BEST[G.ed]?`The most one player can score in a round is ${BEST[G.ed]}. Check this one.`:other!==false&&other>=0?`${G.names[other]} also has a Flip 7. Only one player can get it in a round.`:'';
+  return`<section id="entry"><div class="row"><h2 class="grow">${edit?'Correct round':'Round'} ${n}</h2>${edit?`<button data-a="delround" class="bad">Delete round</button><button data-a="cancel">Cancel</button>`:`<span class="soft">${G.names.length-left} of ${G.names.length} in</span>`}</div>
+  <div class="chips">${G.names.map((x,i)=>`<button class="chip ${d[i]!==''?'done':''}" id="c${i}" data-a="sel" data-i="${i}" aria-pressed="${i===sel}"><span class="el">${esc(x)}</span><b class="num">${show(d,i)}</b></button>`).join('')}</div>
+  <div class="now"><span class="who el">${esc(G.names[sel])}</span><span class="soft el">${[isB(e)&&show(d,sel)!=='Bust'?'bust':'',isF(e)&&spent(e)===null?'includes 15 bonus':'',V&&m&1&&!full&&!isB(e)?'Zero, needs a Flip 7':'',hit(d,sel)?'less 15 from a Flip 7':''].filter(Boolean).join(', ')}</span><span class="big num ${isB(e)?'bad':''}" aria-live="polite">${show(d,sel)||'<span class="soft">0</span>'}</span></div>
+  ${brutal&&isF(e)?`<label class="bonus"><span>Flip 7 bonus</span><select id="bonus"><option value="">Add 15 to ${esc(G.names[sel])}</option>${G.names.map((x,i)=>i===sel?'':`<option value="${i}" ${spent(e)===String(i)?'selected':''}>Take 15 from ${esc(x)}</option>`).join('')}</select></label>`:''}
+  <div class="seg"><button id="mt" data-a="mode" data-v="type" aria-pressed="${mode==='type'}">Type total</button><button id="mc" data-a="mode" data-v="cards" aria-pressed="${mode==='cards'}">Tap cards</button></div>
+  ${mode==='type'?`<div class="keys">${[1,2,3,'del',4,5,6,'clear',7,8,9,0].map(k=>k==='del'?'<button id="kb" data-a="del" style="font-size:16px">Delete</button>':k==='clear'?'<button id="kx" data-a="clear" style="font-size:16px">Clear</button>':`<button id="k${k}" data-a="key" data-v="${k}">${k}</button>`).join('')}</div>`
+  :`<div class="cards ${V?'eight':''}">${[...Array(V?15:13).keys()].map(i=>`<button id="n${i}" data-a="card" data-v="${i}" aria-pressed="${!!(m>>i&1)}" ${i===14?'aria-label="Second 13, allowed with the Lucky 13" style="font-size:13px"':''} ${(full||i===14&&cnt>5&&!(m>>13&1))&&!(m>>i&1)?'disabled':''}>${i===14?'2nd 13':i}</button>`).join('')}<button id="kx" data-a="clear" style="font-size:13px;font-weight:500">Clear</button></div>
+   <div class="cards mods">${MODS.map((v,i)=>`<button id="m${i}" data-a="card" data-v="${(V?15:13)+i}" aria-pressed="${!!(m>>((V?15:13)+i)&1)}">${V?'−':'+'}${v}</button>`).join('')}<button id="mx" data-a="card" data-v="${V?20:18}" aria-pressed="${!!(m&(V?HALF:X2))}">${V?'÷2':'x2'}</button></div>`}
+  <div class="acts"><button class="bust" id="ab" data-a="bust">Bust</button>${mode==='type'?`<button class="f7" id="af" data-a="f7" aria-pressed="${isF(e)}">Flip 7${brutal?'':', +15'}</button>${brutal?`<button id="an" data-a="neg" aria-pressed="${e[0]==='-'&&e!=='-'}">Minus</button>`:''}`:`<button class="f7" disabled aria-pressed="${full}" style="opacity:1">${full?'Flip 7'+(brutal?'':', +15'):cnt+' of 7'}</button>`}<button id="ao" data-a="out">Sat out</button></div>
+  ${warn?`<p class="bad" style="margin-bottom:8px">${esc(warn)}</p>`:''}
+  <div class="foot">${left?`<button class="rest" id="rest" data-a="rest">${esc(rest)}</button>`:''}<button class="main" id="go" data-a="next" ${left&&next<0?'disabled':''}>${esc(label)}</button></div>
+  <p class="soft keyhint">Keyboard: type the number, Enter for next, B for bust, F for Flip 7${brutal?', minus key for below zero':''}. Shift+Enter saves the round with everyone else busted. Press ? for the card guide.</p></section>`;
+}
+function nextOpen(){const d=cur(),n=d.length;for(let k=1;k<n;k++){const i=(sel+k)%n;if(d[i]==='')return i}return-1}
+function chart(){
+  const svg=$('#chart');if(!svg)return;
+  const W=svg.clientWidth||600,N=G.names.length,R=G.rounds.length,H=Math.max(250,N*17+50),L=36,T=14,B=H-26,RR=W-92;
+  const T_=Array.from({length:R+1},(_,i)=>totals(G,i)),top=Math.max(G.target,...T_[R])*1.05,low=Math.min(0,...T_.flat());
+  const x=i=>L+(RR-L)*i/R,y=v=>B-(B-T)*(v-low)/(top-low);
+  const step=[10,25,50,100,250,500,1000,2500].find(s=>top/s<=5)||5000;let h='';
+  for(let v=Math.ceil(low/step)*step;v<=top;v+=step)h+=`<line x1="${L}" x2="${RR}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" style="fill:var(--soft)">${fm(v||0)}</text>`;
+  const ev=Math.ceil(R/Math.max(4,(RR-L)/34));for(let i=0;i<=R;i+=ev)h+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" style="fill:var(--soft)">${i}</text>`;
+  h+=`<line x1="${L}" x2="${RR}" y1="${y(G.target)}" y2="${y(G.target)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 5"/><text x="${L+6}" y="${y(G.target)-5>10?y(G.target)-5:y(G.target)+15}">Target ${G.target}</text>`;
+  const lab=G.names.map((n,p)=>({n,p,y:y(T_[R][p])})).sort((a,b)=>a.y-b.y);
+  lab.forEach((l,i)=>{if(i)l.y=Math.max(l.y,lab[i-1].y+16)});
+  for(let i=lab.length-1,m=B+4;i>=0;i--,m-=16)lab[i].y=Math.min(lab[i].y,m);
+  G.names.forEach((_,p)=>{h+=`<polyline fill="none" stroke="${COL[p%12]}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${T_.map((t,i)=>x(i)+','+y(t[p])).join(' ')}"/><circle cx="${RR}" cy="${y(T_[R][p])}" r="4.5" fill="${COL[p%12]}"/>`});
+  lab.forEach(l=>{h+=`<line x1="${RR+4}" y1="${y(T_[R][l.p])}" x2="${RR+13}" y2="${l.y}" stroke="${COL[l.p%12]}" stroke-width="1.5"/><text x="${RR+16}" y="${l.y+4}">${esc(l.n.length>9?l.n.slice(0,8)+'…':l.n)}</text>`});
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';svg.innerHTML=h;
+}
+let lastW=innerWidth;addEventListener('resize',()=>{if(G&&innerWidth!==lastW){lastW=innerWidth;chart()}});
+
+/* ---------- Dialogs ---------- */
+/* Card guide: [name, what it does, when it can be played, special conditions]. Sources: The Op's rulebooks and FAQs. */
+const GUIDE=[{
+  intro:'Cards take effect as soon as they are flipped, including in the opening deal. The only card you can hold for later is Second Chance. An active player is one who has not stayed, busted or been frozen.',
+  sets:[['Action cards',[
+    ['Freeze','Ends one player’s round. They bank the points they have.','Right away when flipped. Give it to any active player, including yourself.','If you are the only active player left, you must freeze yourself. A Second Chance cannot block it. If it turns up during a Flip Three, it waits until all three cards are drawn, and is lost if that player busts.'],
+    ['Flip Three','Makes one player take the next three cards, one at a time.','Right away when flipped. Give it to any active player, including yourself.','Every kind of card counts toward the three. Stop early on a bust or a Flip 7. A Freeze or another Flip Three waits until the three are done. A Second Chance that turns up can be used at once. The last active player must take it themselves.'],
+    ['Second Chance','Saves you from one bust. Discard it along with the duplicate number.','Keep it in front of you. It is used when you flip a number you already have.','Hold only one. Give an extra to an active player who has none, or discard it if nobody qualifies. Using it ends your turn. Unused ones are discarded when the round ends.']]],
+   ['Modifier cards',[
+    ['+2, +4, +6, +8, +10','Adds that many points to your round.','It stays with the player who flips it and counts at scoring.','Added after x2. It cannot bust you and does not count toward a Flip 7. It scores even if you stay with no number cards, but is lost if you bust.'],
+    ['x2','Doubles the total of your number cards.','It stays with the player who flips it and counts at scoring.','It does not double the plus cards or the 15-point Flip 7 bonus. With no number cards it is worth nothing. It cannot bust you.']]]]
+ },{
+  intro:'Cards take effect as soon as they are flipped, and staying does not protect you: anyone who has not busted can be targeted, including you. You must play an action card if it has a legal target, even if it hurts you. With no legal target, discard it.',
+  sets:[['Action cards',[
+    ['Just One More','Makes one player take the next card, then stay.','Right away when flipped. Choose anyone who has not busted, including players who have stayed.','If the extra card is an action, play it first, then stay. If everyone else has busted, you must take it yourself. Given to someone holding The Zero, it can leave them stuck on zero.'],
+    ['Swap','Trades two face-up cards between two players.','Right away when flipped. Use one of your cards and someone else’s, or cards from two other players.','Modifiers and special numbers can be swapped too. A duplicate busts whoever receives it, so one swap can bust two players.'],
+    ['Steal','Takes one face-up card from another player and adds it to yours.','Right away when flipped. Take from anyone with face-up cards.','Any face-up card can be taken. If it matches a number you have, you bust, even if it was the only card you could steal.'],
+    ['Discard','Removes one card from a player. You pick the card.','Right away when flipped. Choose anyone who has not busted, including yourself.','Use it on yourself to drop a minus card or The Zero. Removing a special number ends its effect.'],
+    ['Flip Four','Makes one player take the next four cards, one at a time.','Right away when flipped. Choose anyone who has not busted, including players who have stayed.','Every kind of card counts toward the four. Stop early on a bust or a Flip 7. Actions and modifiers wait until all four are drawn, then resolve in order, and are lost on a bust. Unlucky 7 is the exception and acts at once. A player who had stayed is still out afterward.']]],
+   ['Modifier cards',[
+    ['−2, −4, −6, −8, −10','Takes that many points off a player’s round.','Right away when flipped. Give it to anyone who has not busted, or keep it. It counts at scoring.','Taken off after ÷2. It cannot push a round below zero, cannot bust anyone and does not count toward a Flip 7. If everyone else has busted, you keep it.'],
+    ['÷2','Halves the total of a player’s number cards, rounded down.','Right away when flipped. Give it to anyone who has not busted, or keep it. It counts at scoring.','Applied before the minus cards. It does not halve the 15-point Flip 7 bonus. If everyone else has busted, you keep it.']]],
+   ['Special number cards',[
+    ['The Zero','Your round is worth zero unless you Flip 7.','Takes effect as soon as you have it.','You must keep hitting while you hold it. It counts as one of your seven numbers. The effect moves with the card, so losing it frees you.'],
+    ['Unlucky 7','Discard all your other number and modifier cards. Keep only this 7.','Takes effect as soon as you receive it.','It cannot bust you, even if you already have a 7. Another 7 after that does. During a Flip Four, clear your cards first, then finish the flips.'],
+    ['Lucky 13','Lets you hold a second 13 without busting.','Works for as long as you have it.','Both 13s score, and both count toward a Flip 7. A third 13 busts you. The rules do not say what happens to your other 13s if this card is taken, so agree on that before you play.']]],
+   ['Brutal Mode changes',[
+    ['Brutal Mode','Rounds can score below zero. A Flip 7 can take 15 points from another player instead of giving you 15.','Agree on it before the game starts.','Modifier cards can be given to anyone, even a player who has already busted.']]]]
+ }];
+let gTab=0;
+function guide(){
+  const g=GUIDE[gTab],all=g.sets.flatMap(x=>x[1]);
+  dlg.className='guide';
+  dlg.innerHTML=dhead('What the cards do')+`<div class="seg"><button id="g0" data-a="gtab" data-v="0" aria-pressed="${!gTab}">Original</button><button id="g1" data-a="gtab" data-v="1" aria-pressed="${!!gTab}">Vengeance</button></div>
+  <p>${g.intro}</p><div class="jump">${all.map((c,i)=>`<button data-a="jump" data-v="${i}">${c[0].includes(',')?c[0].split(', ')[0]+' to '+c[0].split(', ').pop():c[0]}</button>`).join('')}</div>
+  ${g.sets.map(([t,cs])=>`<h3>${t}</h3>`+cs.map(c=>`<section class="cardinfo" id="card${all.indexOf(c)}" tabindex="-1">${t.startsWith('Brutal')?'':`<h4>${c[0]}</h4>`}<dl><dt>What it does</dt><dd>${c[1]}</dd><dt>When</dt><dd>${c[2]}</dd><dt>Special</dt><dd>${c[3]}</dd></dl></section>`).join('')).join('')}
+  <button data-a="top" style="margin-top:14px">Back to top</button>`;
+  if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
+}
+dlg.addEventListener('close',()=>dlg.className='');
+const dhead=t=>`<div class="row"><h2 class="grow">${t}</h2><button type="button" data-a="close">Close</button></div>`;
+function menu(){
+  dlg.innerHTML=dhead('Save this game')+`<div class="stackd"><p class="soft">The link holds every player, round and setting. It is a snapshot, so copy it again after more rounds.</p>
+  <input id="url" readonly value="${esc(link())}" aria-label="Game link">
+  <button class="main" data-a="copy">Copy link</button>${navigator.share?'<button data-a="share">Share link</button>':''}<button data-a="json">Download JSON</button>
+  <h2 style="margin-top:10px">Open another game</h2><button data-a="file">Open JSON file</button><button data-a="paste">Paste a link</button></div>`;
+  dlg.showModal();
+}
+function pasteDlg(){
+  if(dlg.open)dlg.close();
+  dlg.innerHTML=dhead('Paste a game link')+`<form id="pform"><input id="purl" placeholder="https://…#g=…" aria-label="Game link" autocomplete="off"><button class="main">Open game</button></form>`;
+  dlg.showModal();$('#purl').focus();
+}
+function settings(){
+  dlg.innerHTML=dhead('Game settings')+`<form id="sform"><label>Play to<input id="starget" inputmode="numeric" maxlength="4" value="${G.target}"></label><label>Edition<select id="sed">${EDS.map((n,i)=>`<option value="${i}" ${G.ed===i?'selected':''}>${n}</option>`).join('')}</select></label>
+  <p style="font-weight:500">Players</p>${G.names.map((n,i)=>`<div class="save"><input class="sn" value="${esc(n)}" maxlength="24" aria-label="Player ${i+1} name" autocomplete="off"><button type="button" class="bad" data-a="kick" data-i="${i}" ${G.names.length<3?'disabled':''} aria-label="Remove ${esc(n)}">Remove</button></div>`).join('')}
+  ${G.names.length<MAXP?'<label>Add a late player, starting at 0<input id="late" maxlength="24" placeholder="Player name" autocomplete="off"></label>':''}<button class="main">Save settings</button></form>`;
+  dlg.showModal();
+}
+const validT=v=>/^\d{1,4}$/.test(v)&&+v>0;
+const dupe=a=>{const l=a.map(x=>x.toLowerCase());return a.find((_,i)=>l.indexOf(l[i])!==i)};
+const remember=names=>ls.set('known',[...names,...ls.get('known',[]).filter(n=>!names.includes(n))].slice(0,20));
+function openLink(s){
+  const m=/(?:#?g=)([\w-]+)/.exec(s.trim());
+  try{const g=decode(m[1]);if(dlg.open)dlg.close();open(g);return true}catch{toast('That link is incomplete or damaged.');return false}
+}
+
+/* ---------- Actions ---------- */
+function setE(v){$('#toast').hidden=true;cur()[sel]=v;fresh=false;if(!edit)persist()}
+function go(){
+  if(!cur().includes(''))return save();
+  const nx=nextOpen();if(nx<0)return;
+  sel=nx;fresh=true;render();
+}
+function save(){ // anyone still blank is saved as a bust, worth 0
+  const left=cur().filter(e=>e==='').length, fill=d=>d.map(e=>e||'b'), tail=left?` ${left} marked as bust.`:'';
+  if(edit){const{i,d}=edit;edit=null;undoable(`Round ${i+1} updated.${tail}`,()=>{G.rounds[i]=fill(d);sel=firstOpen();fresh=true});return}
+  undoable(`Round ${G.rounds.length+1} saved.${tail}`,()=>{G.rounds.push(fill(G.draft));G.draft=G.names.map(()=>'');sel=0;fresh=true});
+  if(status(G)==='over')scrollTo(0,0);
+}
+const ty=e=>{const m=/^(-?)(\d+)(.*)$/.exec(e);return m&&{s:m[1],d:String(+m[2]),x:m[3]}};
+const A={
+  known:b=>addName(b.dataset.v), up:b=>{const i=+b.dataset.i,a=setup.names;[a[i-1],a[i]]=[a[i],a[i-1]];render()},
+  drop:b=>{setup.names.splice(+b.dataset.i,1);render()}, target:b=>{setup.target=+b.dataset.v;$('#target').value=setup.target},
+  start(){
+    const p=$('#addname').value.trim();if(p)setup.names.push(p);
+    const a=setup.names.map(x=>x.trim()).filter(Boolean),t=$('#target').value.trim();setup.names=a;
+    if(a.length<2){render();return toast('Add at least two players.')}
+    if(dupe(a)){render();return toast(`Two players are named ${dupe(a)}. Change one.`)}
+    if(!validT(t))return toast('The target must be a number from 1 to 9999.');
+    remember(a);ls.set('ed',setup.ed);open(make(a,+t,setup.ed));
+  },
+  resume:b=>{const x=saved().find(x=>x.id===b.dataset.v);if(x)open(decode(x.code))},
+  forget:b=>{const a=saved();ls.set('games',a.filter(x=>x.id!==b.dataset.v));render();toast('Saved game removed.','Undo',()=>{ls.set('games',a);render()})},
+  guide(){gTab=(G?G.ed:setup.ed)?1:0;guide()}, gtab(b){gTab=+b.dataset.v;guide()}, top(){dlg.scrollTop=0},
+  jump(b){const c=$('#card'+b.dataset.v);c.scrollIntoView();c.focus({preventScroll:true})},
+  file:()=>$('#file').click(), paste:pasteDlg, close:()=>dlg.close(), menu, settings,
+  new(){setup={names:[...G.names],target:G.target,ed:G.ed};G=null;edit=null;newer=null;try{lock?.release()}catch{}history.replaceState(null,'',location.href.split('#')[0]);render();scrollTo(0,0);toast('The last game is saved on this device.')},
+  rematch(){open(make([...G.names],G.target,G.ed))},
+  newer(){const g=newer;newer=null;open(g)}, older(){newer=null;persist();render()},
+  sel(b){sel=+b.dataset.i;fresh=true;render(1)}, mode(b){mode=b.dataset.v;ls.set('mode',mode);fresh=true;render(1)},
+  ed(b){setup.ed=+b.dataset.v;render(1)}, rest:save,
+  key(b){const t=ty(cur()[sel]),keep=t&&(!fresh||t.d==='0'&&(t.s||t.x)),base=keep&&t.d!=='0'?t.d:'',v=base+b.dataset.v;
+    if(v.length<=3)setE((keep?t.s:'')+v+(t?t.x:''));render(1)},
+  del(){const t=ty(cur()[sel]),v=t?t.d.slice(0,-1):'';setE(v?t.s+v+t.x:'');render(1)},
+  clear(){setE('');render(1)},
+  neg(){const t=ty(cur()[sel]);setE(t?(t.s?'':'-')+t.d+t.x:'-0');render(1)},
+  f7(){const t=ty(cur()[sel]);setE(t?t.s+t.d+(t.x?'':'f'):'0f');render(1)},
+  card(b){
+    const e=cur()[sel],V=G.ed>0,bit=+b.dataset.v;let m=((V?isV(e):isC(e))?mask(e):0)^1<<bit;
+    if(V&&bit===14&&m&TWO13)m|=1<<13;
+    if(V&&bit===13&&!(m>>13&1))m&=~TWO13;
+    // in Brutal Mode a busted player stays busted when given a minus card
+    const k=!V?'c':G.ed===1?'v':isB(e)&&bit>14?'x':'w';
+    let v=m?k+m.toString(36):k==='x'?'b':'';
+    if(spent(e)!==null&&isF(v))v+='.'+spent(e);
+    setE(v);render(1)},
+  bust(){const e=cur()[sel],m=G.ed===2&&isV(e)?mask(e)>>15<<15:0;setE(m?'x'+m.toString(36):'b');step()}, out(){setE('-');step()}, next:go,
+  edit(b){const i=+b.dataset.i;edit={i,d:[...G.rounds[i]]};sel=0;fresh=true;render();scrollTo(0,0)},
+  cancel(){edit=null;sel=firstOpen();fresh=true;render()},
+  delround(){const i=edit.i;edit=null;undoable(`Round ${i+1} deleted.`,()=>{G.rounds.splice(i,1)});sel=firstOpen()},
+  async copy(){const u=$('#url');try{await navigator.clipboard.writeText(u.value);dlg.close();toast('Link copied.')}catch{u.focus();u.select();toast('Press and hold the link to copy it.')}},
+  async share(){try{await navigator.share({title:'Flip 7 game',url:link()})}catch{}},
+  json(){const a=document.createElement('a'),d=new Date(),p=n=>String(n).padStart(2,'0');a.href=URL.createObjectURL(new Blob([toJSON(G)],{type:'application/json'}));
+    a.download=`flip7-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}-round${G.rounds.length}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9000)},
+  kick(b){const i=+b.dataset.i,n=G.names[i];dlg.close();edit=null;undoable(`${n} removed from the game.`,()=>{const cut=r=>{r.splice(i,1);return r.map(e=>{const t=spent(e);return!t||+t<i?e:core(e)+'.'+(+t===i?'':t-1)})};
+    G.names.splice(i,1);G.draft=cut(G.draft);G.rounds=G.rounds.map(cut);sel=firstOpen()})}
+};
+function step(){const nx=nextOpen();if(nx>=0){sel=nx;fresh=true}render(1)}
+function addName(n){
+  n=n.trim();if(!n)return;
+  if(setup.names.length>=MAXP)return toast(`The limit is ${MAXP} players.`);
+  if(dupe([...setup.names,n]))return toast(`${n} is already in the game.`);
+  setup.names.push(n);render();
+}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;
+  if(ev.detail)b.blur(); // a mouse or touch tap must not leave Enter bound to that button
+  A[b.dataset.a](b);
+});
+document.addEventListener('input',ev=>{const t=ev.target;
+  if(t.dataset.n!==undefined)setup.names[+t.dataset.n]=t.value;
+  if(t.id==='target')setup.target=t.value});
+document.addEventListener('change',ev=>{if(ev.target.id==='bonus'){const e=core(cur()[sel]),v=ev.target.value;setE(v===''?e:e+'.'+v);render(1)}});
+document.addEventListener('submit',ev=>{
+  ev.preventDefault();const f=ev.target.id;
+  if(f==='add'){addName($('#addname').value);$('#addname').focus()}
+  if(f==='pform')openLink($('#purl').value);
+  if(f==='sform'){
+    const names=[...dlg.querySelectorAll('.sn')].map(x=>x.value.trim()),late=$('#late')?.value.trim(),t=$('#starget').value.trim(),ed=$('#sed').value,all=late?[...names,late]:names;
+    const err=names.includes('')?'Every player needs a name.':dupe(all)?`Two players are named ${dupe(all)}.`:!validT(t)?'The target must be a number from 1 to 9999.':'';
+    if(err){dlg.close();toast(err);return}
+    dlg.close();edit=null;undoable('Settings saved.',()=>{G.names=names;G.target=+t;G.ed=+ed;if(late){G.names.push(late);G.draft.push('');G.rounds.forEach(r=>r.push('-'))}sel=firstOpen();fresh=true});remember(all);
+  }
+});
+$('#file').addEventListener('change',async ev=>{
+  const f=ev.target.files[0];ev.target.value='';if(!f)return;
+  try{const g=fromJSON(await f.text());if(dlg.open)dlg.close();open(g)}catch{if(dlg.open)dlg.close();toast('That file is not a saved game from this scorekeeper.')}
+});
+document.addEventListener('keydown',ev=>{
+  if(!G||dlg.open||ev.ctrlKey||ev.metaKey||ev.altKey||ev.target.matches('input,select')||!$('#entry'))return;
+  const k=ev.key.toLowerCase(),onBtn=document.activeElement?.matches('button');
+  if(/^\d$/.test(k)){if(mode!=='type'){mode='type';ls.set('mode',mode)}A.key({dataset:{v:k}})}
+  else if(k==='?')A.guide();else if(k==='backspace')A.del();else if(k==='b')A.bust();else if(k==='f'){mode='type';A.f7()}
+  else if(k==='-'&&G.ed===2){if(mode!=='type'){mode='type';ls.set('mode',mode)}A.neg()}
+  else if(k==='enter'&&ev.shiftKey){if(cur().includes(''))save()}
+  else if(k==='enter'&&!onBtn)go();else return;
+  ev.preventDefault();
+});
+addEventListener('hashchange',()=>{if(location.hash.startsWith('#g='))openLink(location.hash)});
+
+if(!(location.hash.startsWith('#g=')&&openLink(location.hash)))render();
+}</script>
+</body>
+</html>

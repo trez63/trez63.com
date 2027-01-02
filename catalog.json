@@ -4777,6 +4777,55 @@
         }
       ],
       "category": "image"
+    },
+    "flip7": {
+      "title": "Flip 7 scorekeeper",
+      "engine": "Claude",
+      "description": "A score keeper for Flip 7 and Flip 7: With a Vengeance. Type each round's total or tap the cards and let it do the math, save a round in one tap when everyone else busted, and keep the top three in view. It covers Brutal Mode, charts the race to 200, explains every special card, and packs the whole game into a link you can reopen on any device.",
+      "source_file": "flip7-claude.html",
+      "first_published": "2027-01-01",
+      "last_updated": "2027-01-01",
+      "version": 1,
+      "sha": "8882e07b6121",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2027-01-01",
+          "sha": "8882e07b6121"
+        }
+      ],
+      "category": "tool",
+      "thumb": {
+        "actions": [
+          {
+            "wait": 600
+          },
+          {
+            "eval": "location.hash='g=WzIsImRlbW83IiwxNzk4ODY2OTY2LDIwMCxbIkFuYSIsIkJlbiIsIkNsZW8iLCJEZXYiXSwiMzEsYiw0NCwxOHwyNyw1MixiLDM5ZnxiLDM4LDYxLDIyfDQ1LDE5LDMzLGIiLCIyOCxiLCwiLDBd'"
+          },
+          {
+            "wait": 1500
+          },
+          {
+            "selector_click": "#k3"
+          },
+          {
+            "wait": 500
+          },
+          {
+            "selector_click": "#k6"
+          },
+          {
+            "wait": 800
+          },
+          {
+            "selector_click": "#go"
+          },
+          {
+            "wait": 900
+          }
+        ]
+      }
     }
   },
   "generated": "2027-01-01"

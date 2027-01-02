@@ -4826,6 +4826,460 @@
           }
         ]
       }
+    },
+    "cribbage-score-keeper": {
+      "title": "Cribbage score keeper",
+      "engine": "Claude",
+      "description": "A cribbage board and hand counter for two to four players. Tap your cards and the starter, and it finds every fifteen, pair and run, then moves the pegs.",
+      "source_file": "cribbage-score-keeper-claude.html",
+      "first_published": "2027-01-02",
+      "last_updated": "2027-01-02",
+      "version": 1,
+      "sha": "569f6b1accd2",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2027-01-02",
+          "sha": "569f6b1accd2"
+        }
+      ],
+      "category": "tool",
+      "thumb": {
+        "actions": [
+          {
+            "wait": 600
+          },
+          {
+            "eval": "try{localStorage.setItem('sk.mode','\"cards\"')}catch(e){}"
+          },
+          {
+            "eval": "location.hash='g=WzEsImRlbW8iLDE3OTg4NjY5NjYsWyJBbmEiLCJCZW4iXSx7InYiOiJzdCJ9LFt7InAiOjAsImsiOiJwIiwibiI6MiwiaCI6W10sInMiOm51bGx9LHsicCI6MSwiayI6InAiLCJuIjoxLCJoIjpbXSwicyI6bnVsbH0seyJwIjoxLCJrIjoiaCIsIm4iOm51bGwsImgiOls3LDgsOCw5XSwicyI6NiwiZiI6MCwiaiI6ZmFsc2V9LHsicCI6MCwiayI6ImgiLCJuIjpudWxsLCJoIjpbNSwxMCwxMSwxMl0sInMiOjYsImYiOjAsImoiOmZhbHNlfSx7InAiOjAsImsiOiJwIiwibiI6MTIsImgiOltdLCJzIjpudWxsfSx7InAiOjEsImsiOiJwIiwibiI6MTIsImgiOltdLCJzIjpudWxsfV0seyJwIjowLCJrIjoiaCIsIm4iOm51bGwsImgiOls0LDUsNiw2XSwicyI6NSwiZiI6MCwiaiI6ZmFsc2V9XQ'"
+          },
+          {
+            "wait": 1200
+          },
+          {
+            "wait": 800
+          },
+          {
+            "eval": "document.querySelector('#toast').hidden=true"
+          },
+          {
+            "wait": 1600
+          }
+        ]
+      }
+    },
+    "euchre-score-keeper": {
+      "title": "Euchre score keeper",
+      "engine": "Claude",
+      "description": "A score keeper for Euchre that takes two taps a hand: who called trump and how it went. It covers loners, marches, lone defenders, cutthroat for three, and Bid Euchre.",
+      "source_file": "euchre-score-keeper-claude.html",
+      "first_published": "2027-01-02",
+      "last_updated": "2027-01-02",
+      "version": 1,
+      "sha": "cfd896d35fb3",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2027-01-02",
+          "sha": "cfd896d35fb3"
+        }
+      ],
+      "category": "tool",
+      "thumb": {
+        "actions": [
+          {
+            "wait": 600
+          },
+          {
+            "eval": "try{localStorage.setItem('sk.mode','\"cards\"')}catch(e){}"
+          },
+          {
+            "eval": "location.hash='g=WzEsImRlbW8iLDE3OTg4NjY5NjYsWyJBbmEiLCJCZW4iLCJDbGVvIiwiRGV2Il0seyJ2Ijoic3QifSxbeyJtIjowLCJyIjoiMyJ9LHsibSI6MSwiciI6IjUifSx7Im0iOjAsInIiOiI1IiwiYWwiOnRydWV9LHsibSI6MSwiciI6ImUifV0seyJtIjoxLCJyIjoiNSIsImFsIjp0cnVlLCJkYSI6ZmFsc2V9XQ'"
+          },
+          {
+            "wait": 1200
+          },
+          {
+            "wait": 800
+          },
+          {
+            "eval": "document.querySelector('#toast').hidden=true"
+          },
+          {
+            "wait": 1600
+          }
+        ]
+      }
+    },
+    "hearts-score-keeper": {
+      "title": "Hearts score keeper",
+      "engine": "Claude",
+      "description": "A score keeper for Hearts that spots a moon shot on its own. It also covers Omnibus Hearts, Black Maria and Spot Hearts, with switches for the common house rules.",
+      "source_file": "hearts-score-keeper-claude.html",
+      "first_published": "2027-01-02",
+      "last_updated": "2027-01-02",
+      "version": 1,
+      "sha": "cc98fb15decd",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2027-01-02",
+          "sha": "cc98fb15decd"
+        }
+      ],
+      "category": "tool",
+      "thumb": {
+        "actions": [
+          {
+            "wait": 600
+          },
+          {
+            "eval": "try{localStorage.setItem('sk.mode','\"cards\"')}catch(e){}"
+          },
+          {
+            "eval": "location.hash='g=WzEsImRlbW8iLDE3OTg4NjY5NjYsWyJBbmEiLCJCZW4iLCJDbGVvIiwiRGV2Il0seyJ2Ijoic3QifSxbeyJoIjpbNSwzLDQsMV0sInEiOjJ9LHsiaCI6WzEzLDAsMCwwXSwicSI6MH0seyJoIjpbMiw2LDEsNF0sInEiOjN9XSx7ImgiOls0LG51bGwsNixudWxsXSwicSI6MCwiayI6bnVsbCwiYSI6bnVsbCwiaiI6bnVsbCwibSI6bnVsbCwicyI6ZmFsc2V9XQ'"
+          },
+          {
+            "wait": 1200
+          },
+          {
+            "eval": "document.querySelector('#c1')?.click()"
+          },
+          {
+            "wait": 800
+          },
+          {
+            "eval": "document.querySelector('#toast').hidden=true"
+          },
+          {
+            "wait": 1600
+          }
+        ]
+      }
+    },
+    "monopoly-money-tracker": {
+      "title": "Monopoly money tracker",
+      "engine": "Claude",
+      "description": "A banker for Monopoly that replaces the paper money. It tracks cash, deeds, houses, rent, mortgages and trades for up to eight players, ranks everyone by net worth, and covers the current, pre-2008, speed die and short-game rules.",
+      "source_file": "monopoly-money-tracker-claude.html",
+      "first_published": "2027-01-02",
+      "last_updated": "2027-01-02",
+      "version": 1,
+      "sha": "f446da2f4d59",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2027-01-02",
+          "sha": "f446da2f4d59"
+        }
+      ],
+      "category": "tool",
+      "thumb": {
+        "actions": [
+          {
+            "wait": 600
+          },
+          {
+            "eval": "try{localStorage.setItem('sk.mode','\"cards\"')}catch(e){}"
+          },
+          {
+            "eval": "location.hash='g=WzEsImRlbW8iLDE3OTg4NjY5NjYsWyJBbmEiLCJCZW4iLCJDbGVvIl0seyJ2Ijoic3QifSxbeyJwIjowLCJrIjoiYnkiLCJxIjo4LCJuIjoxODB9LHsicCI6MCwiayI6ImJ5IiwicSI6OSwibiI6MTgwfSx7InAiOjAsImsiOiJieSIsInEiOjEwLCJuIjoyMDB9LHsicCI6MSwiayI6ImJ5IiwicSI6MjEsIm4iOjQwMH0seyJwIjoyLCJrIjoiYnkiLCJxIjoyMiwibiI6MjAwfSx7InAiOjAsImsiOiJiZCIsInMiOnsiOCI6MiwiOSI6MiwiMTAiOjN9fSx7InAiOjEsImsiOiJydCIsInEiOjEwLCJ0byI6MCwibiI6NjAwfSx7InAiOjEsImsiOiJnbyIsIngiOmZhbHNlfV0seyJwIjoxLCJrIjpudWxsfV0'"
+          },
+          {
+            "wait": 1200
+          },
+          {
+            "wait": 800
+          },
+          {
+            "eval": "document.querySelector('#toast').hidden=true"
+          },
+          {
+            "wait": 1600
+          }
+        ]
+      }
+    },
+    "phase-10-score-keeper": {
+      "title": "Phase 10 score keeper",
+      "engine": "Claude",
+      "description": "A score keeper for Phase 10 that tracks which phase everyone is on and the points left in their hands, with the shorter, even-phase, ten-hand and any-order versions.",
+      "source_file": "phase-10-score-keeper-claude.html",
+      "first_published": "2027-01-02",
+      "last_updated": "2027-01-02",
+      "version": 1,
+      "sha": "7d9c379d5517",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2027-01-02",
+          "sha": "7d9c379d5517"
+        }
+      ],
+      "category": "tool",
+      "thumb": {
+        "actions": [
+          {
+            "wait": 600
+          },
+          {
+            "eval": "try{localStorage.setItem('sk.mode','\"cards\"')}catch(e){}"
+          },
+          {
+            "eval": "location.hash='g=WzEsImRlbW8iLDE3OTg4NjY5NjYsWyJBbmEiLCJCZW4iLCJDbGVvIiwiRGV2Il0seyJ2Ijoic3QifSxbeyJ3IjowLCJjIjpbbnVsbCw0NSwyMCwxMF0sInAiOlt0cnVlLGZhbHNlLHRydWUsdHJ1ZV19LHsidyI6MiwiYyI6WzE1LDMwLG51bGwsNTBdLCJwIjpbdHJ1ZSx0cnVlLHRydWUsZmFsc2VdfV0seyJ3IjozLCJjIjpbNSxbIkwiLCJXIl0sbnVsbCxudWxsXSwicCI6W3RydWUsZmFsc2UsZmFsc2UsdHJ1ZV19XQ'"
+          },
+          {
+            "wait": 1200
+          },
+          {
+            "eval": "document.querySelector('#amode_cards')?.click()"
+          },
+          {
+            "eval": "document.querySelector('#c1')?.click()"
+          },
+          {
+            "wait": 800
+          },
+          {
+            "eval": "document.querySelector('#toast').hidden=true"
+          },
+          {
+            "wait": 1600
+          }
+        ]
+      }
+    },
+    "rummy-score-keeper": {
+      "title": "Rummy and Gin score keeper",
+      "engine": "Claude",
+      "description": "A score keeper for six kinds of rummy: Gin, Oklahoma, Hollywood, Straight Gin, basic Rummy and Rummy 500. It works out undercuts, boxes, shutouts and the game bonus.",
+      "source_file": "rummy-score-keeper-claude.html",
+      "first_published": "2027-01-02",
+      "last_updated": "2027-01-02",
+      "version": 1,
+      "sha": "32d53408817e",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2027-01-02",
+          "sha": "32d53408817e"
+        }
+      ],
+      "category": "tool",
+      "thumb": {
+        "actions": [
+          {
+            "wait": 600
+          },
+          {
+            "eval": "try{localStorage.setItem('sk.mode','\"cards\"')}catch(e){}"
+          },
+          {
+            "eval": "location.hash='g=WzEsImRlbW8iLDE3OTg4NjY5NjYsWyJBbmEiLCJCZW4iXSx7InYiOiJnaSJ9LFt7InciOjAsImsiOiJrIiwiYSI6NiwiYiI6MzF9LHsidyI6MSwiayI6ImciLCJiIjoyMn0seyJ3IjowLCJrIjoiayIsImEiOjksImIiOjd9XSx7InciOjAsImsiOiJrIiwiYSI6OCwiYiI6OCwicyI6ZmFsc2V9XQ'"
+          },
+          {
+            "wait": 1200
+          },
+          {
+            "eval": "document.querySelector('#amode_cards')?.click()"
+          },
+          {
+            "wait": 800
+          },
+          {
+            "eval": "document.querySelector('#toast').hidden=true"
+          },
+          {
+            "wait": 1600
+          }
+        ]
+      }
+    },
+    "scrabble-score-keeper": {
+      "title": "Scrabble score keeper",
+      "engine": "Claude",
+      "description": "A score keeper for Scrabble and Super Scrabble. Type the word, tap a tile to mark the premium square or blank under it, and it does the math, including the 50-point bonus and the leftover tiles at the end.",
+      "source_file": "scrabble-score-keeper-claude.html",
+      "first_published": "2027-01-02",
+      "last_updated": "2027-01-02",
+      "version": 1,
+      "sha": "f07fc150c90f",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2027-01-02",
+          "sha": "f07fc150c90f"
+        }
+      ],
+      "category": "tool",
+      "thumb": {
+        "actions": [
+          {
+            "wait": 600
+          },
+          {
+            "eval": "try{localStorage.setItem('sk.mode','\"cards\"')}catch(e){}"
+          },
+          {
+            "eval": "location.hash='g=WzEsImRlbW8iLDE3OTg4NjY5NjYsWyJBbmEiLCJCZW4iLCJDbGVvIl0seyJ2Ijoic3QifSxbeyJwIjowLCJrIjoidyIsImIiOmZhbHNlLCJuIjpudWxsLCJyIjpbXSwidyI6W3sidCI6IlBMQU5FVCIsImwiOiIwMDAyMDAiLCJtIjoyfV19LHsicCI6MSwiayI6InciLCJiIjpmYWxzZSwibiI6bnVsbCwiciI6W10sInciOlt7InQiOiJKT0xUIiwibCI6IjAwMDAiLCJtIjoxfV19LHsicCI6MiwiayI6IngiLCJiIjpmYWxzZSwibiI6bnVsbCwiciI6W10sInciOltdfSx7InAiOjAsImsiOiJ3IiwiYiI6ZmFsc2UsIm4iOm51bGwsInIiOltdLCJ3IjpbeyJ0IjoiT1hFTiIsImwiOiIwMzAwIiwibSI6MX1dfV0seyJwIjoxLCJrIjoidyIsInciOlt7InQiOiJRVUFSVFoiLCJsIjoiMjBiMDAzIiwibSI6Mn1dLCJiIjpmYWxzZSwibiI6bnVsbCwiciI6WyIiLCIiLCIiXX1d'"
+          },
+          {
+            "wait": 1200
+          },
+          {
+            "wait": 800
+          },
+          {
+            "eval": "document.querySelector('#toast').hidden=true"
+          },
+          {
+            "wait": 1600
+          }
+        ]
+      }
+    },
+    "spades-score-keeper": {
+      "title": "Spades score keeper",
+      "engine": "Claude",
+      "description": "A score keeper for Spades. Enter bids before the hand and tricks after, and it works out bags, penalties, nil and blind nil for partners, solo players or three teams of two.",
+      "source_file": "spades-score-keeper-claude.html",
+      "first_published": "2027-01-02",
+      "last_updated": "2027-01-02",
+      "version": 1,
+      "sha": "eb0fa313f3d6",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2027-01-02",
+          "sha": "eb0fa313f3d6"
+        }
+      ],
+      "category": "tool",
+      "thumb": {
+        "actions": [
+          {
+            "wait": 600
+          },
+          {
+            "eval": "try{localStorage.setItem('sk.mode','\"cards\"')}catch(e){}"
+          },
+          {
+            "eval": "location.hash='g=WzEsImRlbW8iLDE3OTg4NjY5NjYsWyJBbmEiLCJCZW4iLCJDbGVvIiwiRGV2Il0seyJ2IjoicHQifSxbeyJiIjpbMyw0LDQsMl0sInQiOls3LDZdLCJ4IjpbXX0seyJiIjpbIk4iLDMsNSw0XSwidCI6WzAsNyw2LDBdLCJ4IjpbXX0seyJiIjpbNCwyLDMsM10sInQiOls2LDddLCJ4IjpbXX1dLHsiYiI6WzMsIk4iLDQsM10sInQiOls4LG51bGwsbnVsbCxudWxsXSwieCI6W2ZhbHNlLGZhbHNlXX1d'"
+          },
+          {
+            "wait": 1200
+          },
+          {
+            "eval": "document.querySelector('#c1')?.click()"
+          },
+          {
+            "wait": 800
+          },
+          {
+            "eval": "document.querySelector('#toast').hidden=true"
+          },
+          {
+            "wait": 1600
+          }
+        ]
+      }
+    },
+    "uno-score-keeper": {
+      "title": "Uno score keeper",
+      "engine": "Claude",
+      "description": "A score keeper for Uno, Uno Flip and Uno No Mercy. Say who went out, then type each hand's points or tap the cards and let it add them up, with partner play and a lowest-score-wins option.",
+      "source_file": "uno-score-keeper-claude.html",
+      "first_published": "2027-01-02",
+      "last_updated": "2027-01-02",
+      "version": 1,
+      "sha": "d8e7e2701e56",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2027-01-02",
+          "sha": "d8e7e2701e56"
+        }
+      ],
+      "category": "tool",
+      "thumb": {
+        "actions": [
+          {
+            "wait": 600
+          },
+          {
+            "eval": "try{localStorage.setItem('sk.mode','\"cards\"')}catch(e){}"
+          },
+          {
+            "eval": "location.hash='g=WzEsImRlbW8iLDE3OTg4NjY5NjYsWyJBbmEiLCJCZW4iLCJDbGVvIiwiRGV2Il0seyJ2IjoiY2wifSxbeyJ3IjowLCJjIjpbbnVsbCwyNCw1Nyw4XX0seyJ3IjoyLCJjIjpbMTEsNDAsbnVsbCw2M119LHsidyI6MCwiYyI6W251bGwsMzUsMjAsOV19XSx7InciOjEsImMiOlsyMixudWxsLFsiVyIsN10sbnVsbF19XQ'"
+          },
+          {
+            "wait": 1200
+          },
+          {
+            "eval": "document.querySelector('#amode_cards')?.click()"
+          },
+          {
+            "eval": "document.querySelector('#c2')?.click()"
+          },
+          {
+            "wait": 800
+          },
+          {
+            "eval": "document.querySelector('#toast').hidden=true"
+          },
+          {
+            "wait": 1600
+          }
+        ]
+      }
+    },
+    "yahtzee-score-keeper": {
+      "title": "Yahtzee score keeper",
+      "engine": "Claude",
+      "description": "A score card for Yahtzee, Triple Yahtzee and Yatzy. Tap your five dice and every open box shows what it would score, with joker rules and bonuses handled for you.",
+      "source_file": "yahtzee-score-keeper-claude.html",
+      "first_published": "2027-01-02",
+      "last_updated": "2027-01-02",
+      "version": 1,
+      "sha": "553db5119e23",
+      "versions": [
+        {
+          "v": 1,
+          "date": "2027-01-02",
+          "sha": "553db5119e23"
+        }
+      ],
+      "category": "tool",
+      "thumb": {
+        "actions": [
+          {
+            "wait": 600
+          },
+          {
+            "eval": "try{localStorage.setItem('sk.mode','\"cards\"')}catch(e){}"
+          },
+          {
+            "eval": "location.hash='g=WzEsImRlbW8iLDE3OTg4NjY5NjYsWyJBbmEiLCJCZW4iLCJDbGVvIl0seyJ2IjoieSJ9LFt7InAiOjAsImsiOjYsImMiOjAsInMiOjE4LCJ5IjpmYWxzZSwiZCI6W119LHsicCI6MSwiayI6ImZoIiwiYyI6MCwicyI6MjUsInkiOmZhbHNlLCJkIjpbXX0seyJwIjoyLCJrIjoiY2giLCJjIjowLCJzIjoyMiwieSI6ZmFsc2UsImQiOltdfSx7InAiOjAsImsiOiJscyIsImMiOjAsInMiOjQwLCJ5IjpmYWxzZSwiZCI6W119LHsicCI6MSwiayI6MSwiYyI6MCwicyI6MiwieSI6ZmFsc2UsImQiOltdfV0seyJwIjoyLCJrIjoidGsiLCJjIjowLCJzIjoyNCwieSI6ZmFsc2UsImQiOls1LDUsNSw0LDVdfV0'"
+          },
+          {
+            "wait": 1200
+          },
+          {
+            "eval": "document.querySelector('#amode_cards')?.click()"
+          },
+          {
+            "wait": 800
+          },
+          {
+            "eval": "document.querySelector('#toast').hidden=true"
+          },
+          {
+            "wait": 1600
+          }
+        ]
+      }
     }
   },
   "generated": "2027-01-02"
